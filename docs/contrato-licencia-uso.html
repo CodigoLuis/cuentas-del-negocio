@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contrato de licencia de uso · Cuentas del Negocio</title>
+  <style>
+    :root {
+      --ink: #111111;
+      --muted: #555555;
+      --line: #333333;
+      --soft: #eeeeee;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: #d9dee3;
+      color: var(--ink);
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: 11.2pt;
+      line-height: 1.5;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .barra {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 10px 22px;
+      background: #1b4f72;
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 12px;
+    }
+    .barra strong { font-weight: 700; }
+    .barra button {
+      background: #f39c12;
+      color: #1a2433;
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .hoja {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 22px auto;
+      padding: 18mm 20mm 20mm;
+      background: #fff;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, .18);
+    }
+    h1, h2, h3, p { margin: 0; }
+    .titulo {
+      text-align: center;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .titulo .pequeno {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 8.5pt;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .titulo h1 {
+      font-size: 15.5pt;
+      line-height: 1.25;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+    }
+    .titulo .app {
+      font-size: 11pt;
+      font-style: italic;
+      margin-top: 5px;
+      color: #1b4f72;
+    }
+    .intro { text-align: justify; margin-bottom: 12px; }
+    .partes {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px;
+      font-size: 10.6pt;
+    }
+    .partes th {
+      background: var(--soft);
+      text-align: left;
+      font-size: 8.8pt;
+      letter-spacing: .8px;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border: 1px solid #cfd6dc;
+    }
+    .partes td {
+      padding: 8px 10px;
+      border: 1px solid #cfd6dc;
+      vertical-align: top;
+      width: 50%;
+    }
+    .partes .campo { display: block; margin-bottom: 6px; }
+    .partes .campo:last-child { margin-bottom: 0; }
+    .etiqueta {
+      display: block;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 7.8pt;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1px;
+    }
+    .blank {
+      display: inline-block;
+      min-width: 150px;
+      border-bottom: 1px solid var(--line);
+      height: 1.05em;
+      vertical-align: bottom;
+    }
+    .blank.sm { min-width: 80px; }
+    .blank.md { min-width: 115px; }
+    .blank.lg { min-width: 210px; }
+    .blank.full { display: block; width: 100%; min-width: 0; }
+    .clausula { margin-bottom: 9px; text-align: justify; }
+    .clausula h2 {
+      font-size: 10.4pt;
+      text-transform: uppercase;
+      letter-spacing: .3px;
+      margin-bottom: 2px;
+    }
+    .clausula h2 span { color: var(--muted); }
+    .clausula p { margin-bottom: 3px; }
+    .lista { margin: 3px 0 3px 18px; padding: 0; }
+    .lista li { margin-bottom: 2px; }
+    .nota {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-left: 3px solid #1b4f72;
+      background: #f4f7fa;
+      font-size: 9.4pt;
+      color: #33414f;
+      text-align: justify;
+    }
+    .firmas {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 26px 34px;
+      page-break-inside: avoid;
+    }
+    .firma {
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .firma .linea { border-top: 1px solid var(--ink); padding-top: 5px; font-size: 9.8pt; }
+    .firma .rol {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 8pt;
+      letter-spacing: .7px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .firma .dato { display: block; font-size: 9.4pt; }
+    .firma .dato b { font-weight: 700; }
+    .cierre { margin-top: 18px; font-size: 10.4pt; text-align: justify; }
+    .pie {
+      margin-top: 16px;
+      border-top: 1px solid #cfd6dc;
+      padding-top: 6px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 7.6pt;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .anexo { page-break-before: always; }
+    .anexo h2 {
+      font-size: 13pt;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .anexo .sub { color: var(--muted); font-size: 10pt; margin-bottom: 14px; }
+    .tabla-entrega {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10pt;
+      margin: 8px 0 16px;
+    }
+    .tabla-entrega th, .tabla-entrega td {
+      border: 1px solid #cfd6dc;
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .tabla-entrega th {
+      width: 34%;
+      background: #f4f7fa;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 8.4pt;
+      letter-spacing: .4px;
+      text-transform: uppercase;
+      color: #33414f;
+    }
+    .checklist { margin: 6px 0 0 18px; padding: 0; font-size: 10.4pt; }
+    .checklist li { margin-bottom: 5px; }
+    .caja-check {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border: 1px solid var(--line);
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+    @media print {
+      body { background: #fff; }
+      .barra { display: none; }
+      .hoja {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+      @page { size: A4; margin: 17mm 19mm 18mm; }
+      .clausula, .partes tr, .nota { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barra">
+    <strong>Contrato de licencia de uso · Cuentas del Negocio</strong>
+    <button onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+
+  <main class="hoja">
+    <div class="titulo">
+      <div class="pequeno">Documento privado entre las partes</div>
+      <h1>Contrato de licencia de uso personal<br/>y prohibición de venta o transferencia</h1>
+      <div class="app">Aplicación móvil «Cuentas del Negocio»</div>
+    </div>
+
+    <p class="intro">
+      Entre los ciudadanos que a continuación se identifican, mayores de edad, civilmente capaces y
+      con plena facultad para contratar, se ha convenido celebrar el presente contrato de licencia de
+      uso, que se regirá por las cláusulas siguientes:
+    </p>
+
+    <table class="partes">
+      <tr>
+        <th>Licenciante (autor y titular)</th>
+        <th>Licenciatario (usuario autorizado)</th>
+      </tr>
+      <tr>
+        <td>
+          <span class="campo"><span class="etiqueta">Nombre y apellido</span><span class="blank full"></span></span>
+          <span class="campo"><span class="etiqueta">Cédula de identidad</span><span class="blank full"></span></span>
+          <span class="campo"><span class="etiqueta">Domicilio</span><span class="blank full"></span></span>
+          <span class="campo"><span class="etiqueta">Teléfono</span><span class="blank full"></span></span>
+          <span class="campo"><span class="etiqueta">Correo electrónico</span><span class="blank full"></span></span>
+        </td>
+        <td>
+          <span class="campo"><span class="etiqueta">Nombre y apellido</span><span class="blank full"></span></span>
+          <span class="campo"><span class="etiqueta">Cédula de identidad</span><span class="blank full"></span></span>
+          <span class="campo"><span class="etiqueta">Domicilio</span><span class="blank full"></span></span>
+          <span class="campo"><span class="etiqueta">Teléfono</span><span class="blank full"></span></span>
+          <span class="campo"><span class="etiqueta">Correo electrónico</span><span class="blank full"></span></span>
+        </td>
+      </tr>
+    </table>
+
+    <div class="clausula">
+      <h2><span>Primera.</span> Objeto</h2>
+      <p>
+        El Licenciante es autor y titular de los derechos de autor y de explotación de la aplicación
+        móvil denominada «Cuentas del Negocio» (en adelante, «la App»), identificada en el Anexo A.
+        Por medio del presente contrato, el Licenciante otorga al Licenciatario una licencia de uso
+        personal sobre la App, en los términos y con las limitaciones aquí establecidos.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Segunda.</span> Titularidad</h2>
+      <p>
+        La propiedad intelectual, el código fuente, el diseño, el nombre, los iconos y cualquier otro
+        elemento de la App son y seguirán siendo propiedad exclusiva del Licenciante. Este contrato
+        no transfiere al Licenciatario la titularidad de la App ni derecho alguno distinto del uso
+        personal autorizado. El Licenciatario no adquiere derechos de autor, de explotación ni de
+        exclusividad sobre la App frente al Licenciante.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Tercera.</span> Alcance de la licencia</h2>
+      <p>
+        El Licenciatario queda autorizado a instalar y usar la App únicamente para la administración
+        de su propio negocio, en los dispositivos de su propiedad o bajo su control directo. El uso
+        es personal, intransferible, no sublicenciable y limitado a las necesidades de su negocio.
+        Podrá permitir su uso a personal que trabaje directamente con él, bajo su responsabilidad y
+        siempre que respeten las prohibiciones de este contrato.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Cuarta.</span> Prohibiciones</h2>
+      <p>El Licenciatario no podrá, por ningún medio ni bajo ninguna modalidad:</p>
+      <ul class="lista">
+        <li>Vender, arrendar, prestar, regalar, ceder, transferir o sublicenciar la App o el archivo instalable (APK).</li>
+        <li>Compartir, publicar o distribuir el APK por WhatsApp, redes sociales, correo, sitios web, tiendas de aplicaciones o cualquier otro canal.</li>
+        <li>Cobrar a terceros por el uso, instalación, soporte o acceso a la App.</li>
+        <li>Modificar, adaptar, traducir, descompilar, desensamblar o intentar obtener el código fuente.</li>
+        <li>Crear trabajos derivados, copiar funciones o reutilizar partes de la App en otro producto.</li>
+        <li>Eliminar o alterar los avisos de autoría, marcas o identificación del Licenciante.</li>
+        <li>Usar la App para actividades ilícitas o para almacenar información de terceros sin su autorización.</li>
+      </ul>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Quinta.</span> Condiciones económicas</h2>
+      <p>
+        La licencia se otorga
+        <span class="blank md"></span> (marcar: sin contraprestación / mediante pago).
+        En caso de existir un pago, el Licenciatario entrega la cantidad de
+        <span class="blank md"></span> <span class="blank sm"></span>
+        (moneda), que el Licenciante declara recibida a su entera satisfacción. El pago, si existe,
+        retribuye únicamente la licencia de uso y no transfiere la propiedad de la App.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Sexta.</span> Datos y respaldos</h2>
+      <p>
+        La información que el Licenciatario cargue en la App es de su exclusiva responsabilidad y
+        propiedad. El Licenciante no accede a esos datos ni responde por su pérdida, borrado o
+        alteración. El Licenciatario se obliga a mantener respaldos periódicos de la base de datos.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Séptima.</span> Soporte y actualizaciones</h2>
+      <p>
+        El Licenciante podrá, sin obligación de hacerlo, entregar actualizaciones o correcciones.
+        Salvo pacto escrito en contrario, el soporte técnico se limita a
+        <span class="blank md"></span> y no incluye daños causados por el uso indebido,
+        por el dispositivo o por terceros.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Octava.</span> Confidencialidad</h2>
+      <p>
+        El Licenciatario mantendrá en reserva el código, las claves, la documentación técnica y
+        cualquier información no pública de la App, y no la revelará a terceros sin autorización
+        escrita del Licenciante.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Novena.</span> Plazo y terminación</h2>
+      <p>
+        Este contrato entra en vigencia en la fecha de su firma y dura mientras el Licenciatario
+        cumpla sus obligaciones. El Licenciante podrá terminarlo de inmediato, mediante notificación
+        escrita, si el Licenciatario incumple cualquier cláusula. Al terminar, el Licenciatario deberá
+        dejar de usar la App, desinstalarla y eliminar todas las copias del APK y de la documentación
+        que tenga en su poder.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Décima.</span> Responsabilidad</h2>
+      <p>
+        La App se entrega «tal cual» y según sus funciones disponibles al momento de la entrega. El
+        Licenciante no garantiza resultados comerciales, ganancias ni la ausencia total de errores.
+        No será responsable por daños indirectos, lucro cesante, pérdida de datos o perjuicios
+        derivados del uso o de la imposibilidad de uso de la App.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Décima primera.</span> Prohibición de cesión</h2>
+      <p>
+        El Licenciatario no podrá ceder, transferir ni encomendar a terceros este contrato, total o
+        parcialmente, sin el consentimiento previo y por escrito del Licenciante.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Décima segunda.</span> Modificaciones</h2>
+      <p>
+        Cualquier cambio a este contrato deberá constar por escrito y estar firmado por ambas partes.
+        Las conversaciones, mensajes o acuerdos verbales no modifican lo aquí pactado.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Décima tercera.</span> Legislación y jurisdicción</h2>
+      <p>
+        Este contrato se rige por las leyes de la República Bolivariana de Venezuela, en especial por
+        las normas sobre derecho de autor. Cualquier controversia se someterá a los tribunales
+        competentes de <span class="blank lg"></span>, a cuya jurisdicción las partes se someten.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Décima cuarta.</span> Domicilio y notificaciones</h2>
+      <p>
+        Las partes fijan como domicilio para las notificaciones los indicados al inicio de este
+        documento. Cualquier cambio deberá comunicarse por escrito a la otra parte.
+      </p>
+    </div>
+
+    <div class="clausula">
+      <h2><span>Décima quinta.</span> Aceptación</h2>
+      <p>
+        Las partes declaran haber leído y comprendido todas las cláusulas, y firman el presente
+        contrato en dos (2) ejemplares de un mismo tenor y a un solo efecto, en
+        <span class="blank md"></span>, a los <span class="blank sm"></span> días del mes de
+        <span class="blank md"></span> de <span class="blank sm"></span>.
+      </p>
+    </div>
+
+    <div class="firmas">
+      <div class="firma">
+        <div class="linea">
+          <span class="rol">Licenciante · autor y titular</span>
+          <span class="dato">Nombre: <span class="blank full"></span></span>
+          <span class="dato">Cédula: <span class="blank full"></span></span>
+          <span class="dato">Firma: <span class="blank full"></span></span>
+          <span class="dato">Fecha: <span class="blank full"></span></span>
+        </div>
+      </div>
+      <div class="firma">
+        <div class="linea">
+          <span class="rol">Licenciatario · usuario autorizado</span>
+          <span class="dato">Nombre: <span class="blank full"></span></span>
+          <span class="dato">Cédula: <span class="blank full"></span></span>
+          <span class="dato">Firma: <span class="blank full"></span></span>
+          <span class="dato">Fecha: <span class="blank full"></span></span>
+        </div>
+      </div>
+      <div class="firma">
+        <div class="linea">
+          <span class="rol">Testigo 1 (opcional)</span>
+          <span class="dato">Nombre: <span class="blank full"></span></span>
+          <span class="dato">Cédula: <span class="blank full"></span></span>
+          <span class="dato">Firma: <span class="blank full"></span></span>
+        </div>
+      </div>
+      <div class="firma">
+        <div class="linea">
+          <span class="rol">Testigo 2 (opcional)</span>
+          <span class="dato">Nombre: <span class="blank full"></span></span>
+          <span class="dato">Cédula: <span class="blank full"></span></span>
+          <span class="dato">Firma: <span class="blank full"></span></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nota">
+      Modelo de referencia redactado para este caso. No constituye asesoría legal. Si las partes
+      desean mayor respaldo, pueden firmarlo ante un notario, incluir huellas dactilares o
+      anexar copias de las cédulas de identidad.
+    </div>
+
+    <div class="pie">
+      <span>Contrato de licencia de uso · Cuentas del Negocio</span>
+      <span>Firma de las partes</span>
+    </div>
+
+    <section class="anexo">
+      <h2>Anexo A · Identificación de la App y entrega</h2>
+      <p class="sub">Este anexo forma parte inseparable del contrato y se firma junto con él.</p>
+
+      <table class="tabla-entrega">
+        <tr><th>Nombre de la aplicación</th><td>Cuentas del Negocio</td></tr>
+        <tr><th>Paquete / identificador</th><td>com.cuentasnegocio.app</td></tr>
+        <tr><th>Versión entregada</th><td><span class="blank md"></span></td></tr>
+        <tr><th>Fecha de entrega</th><td><span class="blank md"></span></td></tr>
+        <tr><th>Medio de entrega</th><td>Archivo APK <span class="blank md"></span></td></tr>
+        <tr><th>Dispositivo autorizado</th><td><span class="blank full"></span></td></tr>
+        <tr><th>Nombre del archivo APK</th><td><span class="blank full"></span></td></tr>
+      </table>
+
+      <p><strong>El Licenciatario declara recibir:</strong></p>
+      <ul class="checklist">
+        <li><span class="caja-check"></span> El archivo instalable (APK) de la App, funcionando en su dispositivo.</li>
+        <li><span class="caja-check"></span> Las instrucciones básicas de uso y de respaldo de la información.</li>
+        <li><span class="caja-check"></span> Copia de este contrato firmada por ambas partes.</li>
+      </ul>
+
+      <p style="margin-top:14px;"><strong>El Licenciatario se compromete a:</strong></p>
+      <ul class="checklist">
+        <li><span class="caja-check"></span> No vender, regalar, compartir ni publicar el APK.</li>
+        <li><span class="caja-check"></span> No permitir su uso fuera de su negocio y de su personal directo.</li>
+        <li><span class="caja-check"></span> Mantener respaldos periódicos de su base de datos.</li>
+        <li><span class="caja-check"></span> Comunicar al Licenciante cualquier pérdida o uso no autorizado.</li>
+      </ul>
+
+      <div class="firmas" style="margin-top:34px;">
+        <div class="firma">
+          <div class="linea">
+            <span class="rol">Licenciante</span>
+            <span class="dato">Nombre: <span class="blank full"></span></span>
+            <span class="dato">Cédula: <span class="blank full"></span></span>
+            <span class="dato">Firma: <span class="blank full"></span></span>
+          </div>
+        </div>
+        <div class="firma">
+          <div class="linea">
+            <span class="rol">Licenciatario</span>
+            <span class="dato">Nombre: <span class="blank full"></span></span>
+            <span class="dato">Cédula: <span class="blank full"></span></span>
+            <span class="dato">Firma: <span class="blank full"></span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pie">
+        <span>Anexo A · Cuentas del Negocio</span>
+        <span>Firma de entrega</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
