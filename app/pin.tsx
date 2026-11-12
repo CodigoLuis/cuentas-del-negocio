@@ -3,7 +3,9 @@ import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,7 +13,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { borrarPin, existePin, guardarPin, verificarPin } from '../src/services/pinService';
+import { existePin, guardarPin, verificarPin } from '../src/services/pinService';
 import { obtenerContexto } from '../src/services/contextoService';
 import { useAppStore } from '../src/store/useAppStore';
 import { Button, Card, COLORS, Input } from '../src/components/ui';
@@ -34,6 +36,11 @@ export default function PantallaPin() {
   const [guardando, setGuardando] = useState(false);
   const ingresandoRef = useRef(false);
   const sesionIniciada = useRef(false);
+  const toquesRecuperacion = useRef<number[]>([]);
+  const [modalNuevoPin, setModalNuevoPin] = useState(false);
+  const [pinRecuperacion, setPinRecuperacion] = useState('');
+  const [pinRecuperacionConfirmacion, setPinRecuperacionConfirmacion] = useState('');
+  const [guardandoRecuperacion, setGuardandoRecuperacion] = useState(false);
 
   // La pantalla puede reutilizarse al bloquear y volver a entrar. Sin este
   // reinicio, `sesionIniciada` queda en true y el botón Ingresar no responde.
@@ -123,44 +130,44 @@ export default function PantallaPin() {
     }
   };
 
-  const confirmarRestablecimiento = () => {
-    Alert.alert(
-      'Restablecer PIN',
-      'Se borrará solo el PIN de acceso. Tus ventas, compras, clientes y demás datos NO se eliminan.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Continuar',
-          onPress: () => {
-            Alert.alert(
-              'Confirmación final',
-              '¿Confirmas que deseas borrar el PIN actual y crear uno nuevo?',
-              [
-                { text: 'No, volver', style: 'cancel' },
-                {
-                  text: 'Sí, restablecer',
-                  style: 'destructive',
-                  onPress: async () => {
-                    try {
-                      await borrarPin();
-                      setRecuperando(false);
-                      setRestableciendo(true);
-                      setPin('');
-                      setPinNuevo('');
-                      setPinConfirmacion('');
-                      setIntentos(0);
-                      setSegundosBloqueo(0);
-                    } catch (error: any) {
-                      Alert.alert('Error', error?.message ?? 'No se pudo borrar el PIN.');
-                    }
-                  },
-                },
-              ]
-            );
-          },
-        },
-      ]
-    );
+  const registrarToqueCamion = () => {
+    const ahora = Date.now();
+    const recientes = toquesRecuperacion.current.filter((toque) => ahora - toque <= 10_000);
+    recientes.push(ahora);
+    toquesRecuperacion.current = recientes;
+
+    if (recientes.length >= 8) {
+      toquesRecuperacion.current = [];
+      setPinRecuperacion('');
+      setPinRecuperacionConfirmacion('');
+      setModalNuevoPin(true);
+    }
+  };
+
+  const guardarPinRecuperacion = async () => {
+    if (pinRecuperacion.length < 4 || pinRecuperacion.length > 6) {
+      Alert.alert('PIN inválido', 'El PIN debe tener entre 4 y 6 dígitos.');
+      return;
+    }
+    if (pinRecuperacion !== pinRecuperacionConfirmacion) {
+      Alert.alert('PIN no coincide', 'La confirmación no coincide con el PIN nuevo.');
+      return;
+    }
+
+    try {
+      setGuardandoRecuperacion(true);
+      await guardarPin(pinRecuperacion);
+      setModalNuevoPin(false);
+      setRecuperando(false);
+      setPinRecuperacion('');
+      setPinRecuperacionConfirmacion('');
+      setDesbloqueado(true);
+      router.replace('/dashboard');
+    } catch (error: any) {
+      Alert.alert('Error', error?.message ?? 'No se pudo guardar el PIN.');
+    } finally {
+      setGuardandoRecuperacion(false);
+    }
   };
 
   const guardarNuevoPin = async () => {
@@ -194,6 +201,87 @@ export default function PantallaPin() {
       <View style={styles.center}>
         <StatusBar style="dark" hidden={false} />
         <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
+
+  if (recuperando) {
+    return (
+      <View style={styles.recoveryContainer}>
+        <StatusBar style="dark" hidden={false} />
+        <Pressable
+          onPress={() => {
+            toquesRecuperacion.current = [];
+            setRecuperando(false);
+          }}
+          style={styles.recoveryBack}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          hitSlop={8}
+        >
+          <Text style={styles.recoveryBackText}>‹</Text>
+        </Pressable>
+        <Pressable
+          onPress={registrarToqueCamion}
+          style={styles.truckButton}
+          accessibilityRole="button"
+          accessibilityLabel="Camión"
+        >
+          <Text style={styles.recoveryTruck}>🚚</Text>
+        </Pressable>
+
+        <Modal
+          visible={modalNuevoPin}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setModalNuevoPin(false)}
+          statusBarTranslucent
+        >
+          <KeyboardAvoidingView
+            style={styles.modalOverlay}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => setModalNuevoPin(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar"
+            />
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Nuevo PIN</Text>
+              <Input
+                label="PIN nuevo (4 a 6 dígitos)"
+                value={pinRecuperacion}
+                onChangeText={setPinRecuperacion}
+                keyboardType="numeric"
+                secureTextEntry
+                maxLength={6}
+                placeholder="••••"
+                autoFocus
+              />
+              <Input
+                label="Confirmar PIN nuevo"
+                value={pinRecuperacionConfirmacion}
+                onChangeText={setPinRecuperacionConfirmacion}
+                keyboardType="numeric"
+                secureTextEntry
+                maxLength={6}
+                placeholder="••••"
+              />
+              <Button
+                label={guardandoRecuperacion ? 'Guardando...' : 'Guardar PIN y entrar'}
+                onPress={guardarPinRecuperacion}
+                loading={guardandoRecuperacion}
+              />
+              <Button
+                label="Cancelar"
+                variant="ghost"
+                onPress={() => setModalNuevoPin(false)}
+                style={{ marginTop: 4 }}
+              />
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
       </View>
     );
   }
@@ -248,21 +336,6 @@ export default function PantallaPin() {
               loading={guardando}
             />
           </Card>
-        ) : recuperando ? (
-          <Card style={styles.card}>
-            <Text style={styles.warningTitle}>Recuperar acceso</Text>
-            <Text style={styles.warningText}>
-              Si olvidaste tu PIN, puedes restablecerlo. Esta acción no borra la base de datos del
-              negocio, pero sí elimina la clave actual.
-            </Text>
-            <Button label="Restablecer PIN" variant="danger" onPress={confirmarRestablecimiento} />
-            <Button
-              label="Volver al ingreso"
-              variant="outline"
-              onPress={() => setRecuperando(false)}
-              style={{ marginTop: 10 }}
-            />
-          </Card>
         ) : (
           <Card style={styles.card}>
             <Input
@@ -295,7 +368,10 @@ export default function PantallaPin() {
             <Button
               label="Olvidé mi PIN"
               variant="ghost"
-              onPress={() => setRecuperando(true)}
+              onPress={() => {
+                toquesRecuperacion.current = [];
+                setRecuperando(true);
+              }}
               style={{ marginTop: 6 }}
             />
           </Card>
@@ -327,6 +403,45 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   card: { padding: 18 },
+  recoveryContainer: { flex: 1, backgroundColor: '#FFFFFF' },
+  recoveryBack: {
+    position: 'absolute',
+    top: 44,
+    left: 20,
+    zIndex: 2,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recoveryBackText: {
+    fontSize: 34,
+    lineHeight: 36,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+  },
+  truckButton: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  recoveryTruck: { fontSize: 64 },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+  },
+  modalCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 18,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: COLORS.primary,
+    marginBottom: 12,
+  },
   lockText: {
     fontSize: 12,
     color: COLORS.danger,
@@ -338,13 +453,6 @@ const styles = StyleSheet.create({
     color: COLORS.accent,
     fontWeight: '700',
     marginBottom: 10,
-  },
-  warningTitle: { fontSize: 17, fontWeight: '800', color: COLORS.danger },
-  warningText: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    lineHeight: 19,
-    marginVertical: 10,
   },
   footer: {
     fontSize: 11,
