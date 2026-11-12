@@ -193,7 +193,7 @@ export default function RootLayout() {
         const tiempoFuera = Date.now() - bloqueoEnSegundoPlano.current;
         bloqueoEnSegundoPlano.current = null;
         // Evita bloquear al abrir el selector de archivos, compartir o una cámara.
-        if (tiempoFuera >= 60_000) {
+        if (tiempoFuera >= 10 * 60_000) {
           setDesbloqueado(false);
           router.replace('/pin');
         }
