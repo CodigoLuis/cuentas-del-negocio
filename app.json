@@ -23,6 +23,7 @@
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
         "backgroundColor": "#1B4F72",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
