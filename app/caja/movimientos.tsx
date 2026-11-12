@@ -175,19 +175,25 @@ export default function MovimientosCaja() {
           text: 'Continuar',
           style: 'destructive',
           onPress: () => {
-            Alert.alert('Confirmación final', '¿Confirmas que deseas anular este cambio?', [
-              { text: 'No, volver', style: 'cancel' },
-              {
-                text: 'Sí, anular',
-                style: 'destructive',
-                onPress: () => {
-                  void ejecutarAnulacionConversion(conversionId);
+            Alert.alert(
+              'Confirmación final',
+              '¿Confirmas que deseas anular este cambio?',
+              [
+                { text: 'No, volver', style: 'cancel' },
+                {
+                  text: 'Sí, anular',
+                  style: 'destructive',
+                  onPress: () => {
+                    void ejecutarAnulacionConversion(conversionId);
+                  },
                 },
-              },
-            ]);
+              ],
+              { cancelable: true }
+            );
           },
         },
-      ]
+      ],
+      { cancelable: true }
     );
   };
 

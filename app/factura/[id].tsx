@@ -290,11 +290,13 @@ export default function DetalleFactura() {
                     void ejecutarAnulacionDocumento();
                   },
                 },
-              ]
+              ],
+              { cancelable: true }
             );
           },
         },
-      ]
+      ],
+      { cancelable: true }
     );
   };
 
@@ -325,19 +327,25 @@ export default function DetalleFactura() {
           text: 'Continuar',
           style: 'destructive',
           onPress: () => {
-            Alert.alert('Confirmación final', '¿Confirmas que deseas anular este pago?', [
-              { text: 'No, volver', style: 'cancel' },
-              {
-                text: 'Sí, anular',
-                style: 'destructive',
-                onPress: () => {
-                  void ejecutarAnulacionAbono(abonoId);
+            Alert.alert(
+              'Confirmación final',
+              '¿Confirmas que deseas anular este pago?',
+              [
+                { text: 'No, volver', style: 'cancel' },
+                {
+                  text: 'Sí, anular',
+                  style: 'destructive',
+                  onPress: () => {
+                    void ejecutarAnulacionAbono(abonoId);
+                  },
                 },
-              },
-            ]);
+              ],
+              { cancelable: true }
+            );
           },
         },
-      ]
+      ],
+      { cancelable: true }
     );
   };
 

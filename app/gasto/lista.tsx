@@ -72,25 +72,35 @@ export default function ListaGastos() {
   };
 
   const confirmarAnulacion = (gasto: GastoListado) => {
-    Alert.alert('Anular gasto', 'Se devolverá el monto a la caja y el gasto dejará de contar.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Continuar',
-        style: 'destructive',
-        onPress: () => {
-          Alert.alert('Confirmación final', '¿Confirmas que deseas anular este gasto?', [
-            { text: 'No, volver', style: 'cancel' },
-            {
-              text: 'Sí, anular',
-              style: 'destructive',
-              onPress: () => {
-                void ejecutarAnulacion(gasto);
-              },
-            },
-          ]);
+    Alert.alert(
+      'Anular gasto',
+      'Se devolverá el monto a la caja y el gasto dejará de contar.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Continuar',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              'Confirmación final',
+              '¿Confirmas que deseas anular este gasto?',
+              [
+                { text: 'No, volver', style: 'cancel' },
+                {
+                  text: 'Sí, anular',
+                  style: 'destructive',
+                  onPress: () => {
+                    void ejecutarAnulacion(gasto);
+                  },
+                },
+              ],
+              { cancelable: true }
+            );
+          },
         },
-      },
-    ]);
+      ],
+      { cancelable: true }
+    );
   };
 
   const filtrados = useMemo(
