@@ -9,7 +9,7 @@
  * la fila de encabezado, autofiltro y formatos de moneda/número.
  */
 
-export type TipoCelda = 'texto' | 'moneda' | 'numero' | 'centro';
+export type TipoCelda = 'texto' | 'moneda' | 'numero' | 'cantidad' | 'entero' | 'centro';
 
 export interface CeldaEspecial {
   valor: string | number;
@@ -47,6 +47,8 @@ const ESTILOS_CELDA: Record<TipoCelda, [number, number]> = {
   centro: [5, 6],
   moneda: [3, 7],
   numero: [4, 8],
+  cantidad: [11, 12],
+  entero: [9, 10],
 };
 
 function escaparXml(valor: string): string {
@@ -70,7 +72,7 @@ function normalizarCelda(
 
   if (typeof celda === 'object') {
     const tipo = celda.tipo;
-    if (tipo === 'moneda' || tipo === 'numero') {
+    if (tipo === 'moneda' || tipo === 'numero' || tipo === 'cantidad' || tipo === 'entero') {
       const numero = Number(celda.valor);
       if (Number.isFinite(numero)) return { valor: numero, tipo };
     }
@@ -80,7 +82,12 @@ function normalizarCelda(
     };
   }
 
-  if (tipoColumna === 'moneda' || tipoColumna === 'numero') {
+  if (
+    tipoColumna === 'moneda' ||
+    tipoColumna === 'numero' ||
+    tipoColumna === 'cantidad' ||
+    tipoColumna === 'entero'
+  ) {
     const numero = Number(celda);
     if (Number.isFinite(numero)) return { valor: numero, tipo: tipoColumna };
   }
@@ -95,7 +102,9 @@ function longitudCelda(celda: CeldaXlsx, tipoColumna: TipoCelda): number {
   if (celda === null || celda === undefined) return 0;
   const { valor, tipo } = normalizarCelda(celda, tipoColumna);
   if (typeof valor === 'number') {
-    return tipo === 'moneda' ? valor.toFixed(2).length + 2 : String(valor).length;
+    if (tipo === 'moneda') return valor.toFixed(4).length + 2;
+    if (tipo === 'cantidad') return valor.toFixed(2).length;
+    return String(valor).length;
   }
   return String(valor).length;
 }
@@ -233,9 +242,11 @@ ${autofiltro}
 function construirEstilos(): string {
   return `${XML_DECLARACION}
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="2">
-<numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/>
-<numFmt numFmtId="165" formatCode="#,##0.00"/>
+<numFmts count="4">
+<numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.0000"/>
+<numFmt numFmtId="165" formatCode="#,##0.0000"/>
+<numFmt numFmtId="166" formatCode="#,##0"/>
+<numFmt numFmtId="167" formatCode="#,##0.00"/>
 </numFmts>
 <fonts count="3">
 <font><sz val="11"/><color rgb="FF1A2433"/><name val="Calibri"/><family val="2"/></font>
@@ -255,7 +266,7 @@ function construirEstilos(): string {
 <cellStyleXfs count="1">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
 </cellStyleXfs>
-<cellXfs count="9">
+<cellXfs count="13">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
@@ -265,6 +276,10 @@ function construirEstilos(): string {
 <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
 <xf numFmtId="164" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
 <xf numFmtId="165" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+<xf numFmtId="166" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+<xf numFmtId="167" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+<xf numFmtId="167" fontId="2" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
 </cellXfs>
 <cellStyles count="1">
 <cellStyle name="Normal" xfId="0" builtinId="0"/>

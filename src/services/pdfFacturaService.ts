@@ -34,26 +34,37 @@ export function construirHtmlFactura(
     0;
   const totalUsd = Number(factura.totalUsd) || 0;
   const totalBs = totalUsd * tasa;
-  const abonadoUsd = abonos.reduce((acc, abono) => acc + (Number(abono.montoUsd) || 0), 0);
+  // Lo efectivamente pagado sale del saldo: así también cuenta el pago de
+  // contado de las compras, que no genera una fila de abono.
+  const pagadoUsd = Math.max(0, totalUsd - (Number(saldoUsd) || 0));
   const numero = factura.numeroFactura || `${esCompra ? 'Compra' : 'Factura'} #${factura.id}`;
-  const titulo = recibo ? 'RECIBO' : esCompra ? 'COMPRA' : 'FACTURA DE VENTA';
-  const subtitulo = recibo
-    ? 'Estado de cuenta de la factura'
+  const titulo = recibo
+    ? esCompra
+      ? 'RECIBO DE COMPRA'
+      : 'RECIBO DE VENTA'
     : esCompra
-      ? 'Documento de compra'
-      : 'Documento de venta';
+      ? 'COMPRA'
+      : 'FACTURA';
+  const subtitulo = recibo
+    ? esCompra
+      ? 'Comprobante de pago al proveedor'
+      : 'Comprobante de pago'
+    : esCompra
+      ? 'Comprobante de compra'
+      : 'Gracias por su compra';
   const negocio = contexto.negocio;
   const dueno = contexto.dueno;
-  const nombrePrincipal = dueno?.nombre || negocio.nombreComercial;
+  const nombrePrincipal = negocio.nombreComercial;
   const nombreSecundario =
-    dueno?.nombre && negocio.nombreComercial !== dueno.nombre ? negocio.nombreComercial : '';
+    dueno?.nombre && dueno.nombre !== negocio.nombreComercial ? `Atendido por ${dueno.nombre}` : '';
   const contactoNegocio = datosContacto([
+    nombreSecundario,
     negocio.rif ? `RIF: ${negocio.rif}` : null,
     negocio.telefonoContacto ? `Tel: ${negocio.telefonoContacto}` : null,
     negocio.direccionFiscal,
   ]);
   const contactoPersona = datosContacto([
-    persona.documentoId ? `Documento: ${persona.documentoId}` : null,
+    persona.documentoId ? `C.I./RIF: ${persona.documentoId}` : null,
     persona.telefono ? `Tel: ${persona.telefono}` : null,
     persona.direccion,
   ]);
@@ -67,8 +78,8 @@ export function construirHtmlFactura(
             ${item.estado ? `<span class="muted"> · ${escaparHtml(item.estado)}</span>` : ''}
           </td>
           <td class="right">${formatearNumeroHtml(Number(item.cantidad) || 0, 2)} ${escaparHtml(item.unidad || '')}</td>
-          <td class="right">$${formatearMonedaHtml(Number(item.precioUnitarioUsd) || 0)}</td>
-          <td class="right">$${formatearMonedaHtml(Number(item.subtotalUsd) || 0)}</td>
+          <td class="right">$${formatearMonedaHtml(Number(item.precioUnitarioUsd) || 0, 4)}</td>
+          <td class="right">$${formatearMonedaHtml(Number(item.subtotalUsd) || 0, 4)}</td>
         </tr>
       `
     )
@@ -84,13 +95,22 @@ export function construirHtmlFactura(
                 <td>${escaparHtml(etiquetaMetodo(abono.metodo))}</td>
                 <td>${abono.referencia ? escaparHtml(abono.referencia) : '—'}</td>
                 <td class="right">Bs. ${formatearTasaHtml(Number(abono.tasaBsUsd ?? abono.tasaGlobalBsUsd) || tasa)}</td>
-                <td class="right">$${formatearMonedaHtml(Number(abono.montoUsd) || 0)}</td>
-                <td class="right">Bs. ${formatearMonedaHtml(Number(abono.montoBs) || 0)}</td>
+                <td class="right">$${formatearMonedaHtml(Number(abono.montoUsd) || 0, 4)}</td>
+                <td class="right">Bs. ${formatearMonedaHtml(Number(abono.montoBs) || 0, 4)}</td>
               </tr>
             `
           )
           .join('')
-      : `<tr><td colspan="6" class="muted">Sin movimientos registrados.</td></tr>`;
+      : pagadoUsd > 0.0001
+        ? `<tr>
+            <td>${formatearFecha(factura.fechaEmision)}</td>
+            <td>${escaparHtml(etiquetaFormaPago(factura.metodoPago, factura.estado))}</td>
+            <td>—</td>
+            <td class="right">Bs. ${formatearTasaHtml(tasa)}</td>
+            <td class="right">$${formatearMonedaHtml(pagadoUsd, 4)}</td>
+            <td class="right">Bs. ${formatearMonedaHtml(pagadoUsd * tasa, 4)}</td>
+          </tr>`
+        : `<tr><td colspan="6" class="muted">Sin movimientos registrados.</td></tr>`;
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -113,9 +133,19 @@ export function construirHtmlFactura(
     .meta > div { flex: 1 1 45%; background: #F4F6F9; border-radius: 8px; padding: 10px 12px; }
     .meta strong { display: block; color: #8A96A6; font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 3px; }
     .meta span { line-height: 1.5; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-    th { background: #1B4F72; color: #FFFFFF; text-align: left; padding: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
-    td { border-bottom: 1px solid #E3E8EF; padding: 8px; vertical-align: top; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; }
+    th { background: #1B4F72; color: #FFFFFF; text-align: left; padding: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; overflow-wrap: anywhere; }
+    td { border-bottom: 1px solid #E3E8EF; padding: 8px; vertical-align: top; overflow-wrap: anywhere; }
+    th:nth-child(1) { width: 42%; }
+    th:nth-child(2) { width: 18%; }
+    th:nth-child(3) { width: 20%; }
+    th:nth-child(4) { width: 20%; }
+    .section table th:nth-child(1) { width: 20%; }
+    .section table th:nth-child(2) { width: 16%; }
+    .section table th:nth-child(3) { width: 16%; }
+    .section table th:nth-child(4) { width: 16%; }
+    .section table th:nth-child(5) { width: 16%; }
+    .section table th:nth-child(6) { width: 16%; }
     .right { text-align: right; white-space: nowrap; }
     .muted { color: #8A96A6; }
     .decimal { color: #8A96A6; }
@@ -148,11 +178,11 @@ export function construirHtmlFactura(
       <span>${escaparHtml(persona.nombre)}<br/>${contactoPersona}</span>
     </div>
     <div>
-      <strong>Emisión</strong>
+      <strong>Fecha de emisión</strong>
       <span>${formatearFecha(factura.fechaEmision)}</span>
     </div>
     <div>
-      <strong>Vencimiento</strong>
+      <strong>Vence</strong>
       <span>${factura.fechaVencimiento ? formatearFecha(factura.fechaVencimiento) : 'Sin vencimiento'}</span>
     </div>
     <div>
@@ -174,16 +204,16 @@ export function construirHtmlFactura(
   </table>
 
   <div class="totals">
-    <div><span>Total en dólares</span><strong>$${formatearMonedaHtml(totalUsd)}</strong></div>
-    <div><span>Total en bolívares</span><strong>Bs. ${formatearMonedaHtml(totalBs)}</strong></div>
-    <div><span>${esCompra ? 'Pagado' : 'Abonado'}</span><strong>$${formatearMonedaHtml(abonadoUsd)}</strong></div>
-    <div class="grand"><span>${esCompra ? 'Saldo por pagar' : 'Saldo por cobrar'}</span><strong>$${formatearMonedaHtml(saldoUsd)}</strong></div>
+    <div><span>Total en dólares</span><strong>$${formatearMonedaHtml(totalUsd, 4)}</strong></div>
+    <div><span>Total en bolívares</span><strong>Bs. ${formatearMonedaHtml(totalBs, 4)}</strong></div>
+    <div><span>Pagado</span><strong>$${formatearMonedaHtml(pagadoUsd, 4)}</strong></div>
+    <div class="grand"><span>Saldo pendiente</span><strong>$${formatearMonedaHtml(saldoUsd, 4)}</strong></div>
   </div>
 
   ${factura.nota ? `<div class="note"><strong>Nota:</strong> ${textoHtml(factura.nota)}</div>` : ''}
 
   <div class="section">
-    <h3>${esCompra ? 'Pagos realizados' : 'Abonos realizados'}</h3>
+    <h3>${esCompra ? 'Pagos realizados' : 'Pagos y abonos'}</h3>
     <table>
       <thead>
         <tr>
@@ -200,8 +230,9 @@ export function construirHtmlFactura(
   </div>
 
   <div class="footer">
-    Tasa de la factura: Bs. ${formatearTasaHtml(tasa)} por dólar · Documento generado el ${formatearFechaHora(new Date().toISOString())}<br/>
-    Cuentas del Negocio · Información local del negocio
+    <strong>${esCompra ? '¡Gracias por su apoyo!' : '¡Gracias por su compra!'}</strong><br/>
+    Tasa aplicada: Bs. ${formatearTasaHtml(tasa)} por dólar · Emitido el ${formatearFechaHora(new Date().toISOString())}<br/>
+    ${escaparHtml(nombrePrincipal)}${negocio.telefonoContacto ? ` · Tel: ${escaparHtml(negocio.telefonoContacto)}` : ''}
   </div>
 </body>
 </html>`;

@@ -8,6 +8,8 @@ export type CategoriaProducto = typeof categoriaProducto.$inferSelect;
 
 export interface ProductoConStock extends ProductoBase {
   stock: number;
+  /** Costo promedio de compra por unidad (kilo, litro, etc.). */
+  costoPromedioUsd: number;
 }
 
 /**
@@ -38,6 +40,20 @@ function expresionStock() {
   )`;
 }
 
+/** Costo promedio ponderado de las compras no anuladas de un producto. */
+function expresionCostoPromedio() {
+  return sql<number>`(
+    SELECT CASE WHEN SUM(fi.cantidad) > 0
+      THEN SUM(fi.cantidad * fi.precio_unitario_usd) / SUM(fi.cantidad)
+      ELSE 0
+    END
+    FROM factura_item fi
+    INNER JOIN factura f ON f.id = fi.factura_id
+    WHERE f.tipo = 'compra' AND f.estado <> 'anulada'
+      AND fi.producto_base_id = producto_base.id
+  )`;
+}
+
 /** Productos activos con su stock actual. */
 export async function obtenerProductosConStock(): Promise<ProductoConStock[]> {
   const filas = await db
@@ -49,12 +65,17 @@ export async function obtenerProductosConStock(): Promise<ProductoConStock[]> {
       activo: productoBase.activo,
       creadoEn: productoBase.creadoEn,
       stock: expresionStock(),
+      costoPromedioUsd: expresionCostoPromedio(),
     })
     .from(productoBase)
     .where(eq(productoBase.activo, true))
     .orderBy(productoBase.nombre);
 
-  return filas.map((fila) => ({ ...fila, stock: Number(fila.stock) || 0 }));
+  return filas.map((fila) => ({
+    ...fila,
+    stock: Number(fila.stock) || 0,
+    costoPromedioUsd: Number(fila.costoPromedioUsd) || 0,
+  }));
 }
 
 /**

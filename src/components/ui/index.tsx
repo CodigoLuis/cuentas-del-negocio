@@ -15,6 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export const COLORS = {
   primary: '#1B4F72',
@@ -247,6 +248,7 @@ export function Select<T extends string | number>({
 }: SelectProps<T>) {
   const [visible, setVisible] = useState(false);
   const [busqueda, setBusqueda] = useState('');
+  const insets = useSafeAreaInsets();
   const seleccionada = options.find((option) => option.value === value);
   const opcionesFiltradas = busqueda.trim()
     ? options.filter((option) => option.label.toLowerCase().includes(busqueda.trim().toLowerCase()))
@@ -305,7 +307,7 @@ export function Select<T extends string | number>({
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <Pressable style={StyleSheet.absoluteFill} onPress={cerrar} />
-          <View style={styles.selectSheet}>
+          <View style={[styles.selectSheet, { paddingBottom: Math.max(18, insets.bottom + 12) }]}>
             <View style={styles.selectSheetHeader}>
               <Text style={styles.selectSheetTitle}>{label ?? 'Seleccionar'}</Text>
               <Pressable onPress={cerrar} accessibilityRole="button" accessibilityLabel="Cerrar">
@@ -736,6 +738,7 @@ const styles = StyleSheet.create({
   },
   selectList: {
     maxHeight: 360,
+    flexShrink: 1,
   },
   selectOption: {
     flexDirection: 'row',

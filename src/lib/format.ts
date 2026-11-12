@@ -36,8 +36,8 @@ export function formatearTasaHtml(tasa: number): string {
 }
 
 /** Igual que `formatearMoneda`, pero marca los decimales para HTML/PDF. */
-export function formatearMonedaHtml(monto: number): string {
-  return formatearNumeroHtml(monto, 2);
+export function formatearMonedaHtml(monto: number, decimales = 2): string {
+  return formatearNumeroHtml(monto, decimales);
 }
 
 /** Convierte una tasa a texto editable con coma decimal: `36,5`. */

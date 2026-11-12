@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -130,7 +131,11 @@ export function ModalTasaGlobal({ visible, onClose, onUpdated }: ModalTasaGlobal
               <ActivityIndicator size="small" color={COLORS.primary} />
             </View>
           ) : (
-            <>
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              style={styles.body}
+            >
               <Input
                 label="Nueva tasa (Bs por dólar)"
                 value={tasa}
@@ -159,7 +164,7 @@ export function ModalTasaGlobal({ visible, onClose, onUpdated }: ModalTasaGlobal
               >
                 <Text style={styles.linkText}>Ver historial de tasas ›</Text>
               </Pressable>
-            </>
+            </ScrollView>
           )}
         </View>
       </KeyboardAvoidingView>
@@ -172,6 +177,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 20,
+  },
+  body: {
+    flexShrink: 1,
   },
   backdrop: {
     position: 'absolute',
@@ -187,6 +195,7 @@ const styles = StyleSheet.create({
     padding: 18,
     width: '100%',
     maxWidth: 480,
+    maxHeight: '92%',
     alignSelf: 'center',
     shadowColor: '#000',
     shadowOpacity: 0.2,

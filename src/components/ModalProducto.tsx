@@ -256,6 +256,7 @@ const styles = StyleSheet.create({
   },
   body: {
     maxHeight: 430,
+    flexShrink: 1,
     marginBottom: 10,
   },
 });

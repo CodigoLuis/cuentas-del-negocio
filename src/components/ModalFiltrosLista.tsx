@@ -132,6 +132,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   closeText: { fontSize: 14, fontWeight: '700', color: COLORS.textSecondary },
-  body: { maxHeight: 440 },
+  body: { maxHeight: 440, flexShrink: 1 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 12 },
 });

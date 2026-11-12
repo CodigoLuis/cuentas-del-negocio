@@ -45,6 +45,7 @@ import {
   formatearFecha,
   formatearFechaHora,
   formatearMoneda,
+  formatearNumero,
   formatearTasa,
   hoyFechaInput,
   parsearFechaInput,
@@ -173,8 +174,10 @@ export default function DetalleFactura() {
             ? 'Vencida'
             : 'Pendiente';
 
+      const pagadoUsd = Math.max(0, totalUsd - detalle.saldoUsd);
+
       const lineas: string[] = [
-        esCompra ? '🧾 RECIBO DE COMPRA' : '🧾 FACTURA DE VENTA',
+        esCompra ? '🧾 RECIBO DE COMPRA' : '🧾 RECIBO DE VENTA',
         `🛒 ${contexto.negocio.nombreComercial}`,
       ];
       const etiquetaPersona = esCompra ? 'Proveedor' : 'Cliente';
@@ -205,34 +208,37 @@ export default function DetalleFactura() {
         const unidad = esUnidad ? (item.cantidad === 1 ? 'unidad' : 'unidades') : item.unidad;
         const conector = esUnidad ? ' ' : ' de ';
         lineas.push(
-          `• ${item.cantidad} ${unidad}${conector}${item.producto}${
-            item.estado ? ` (${item.estado})` : ''
-          } — $${formatearMoneda(Number(item.subtotalUsd))}`
+          `• ${formatearNumero(Number(item.cantidad) || 0, 2)} ${unidad}${conector}${
+            item.producto
+          }${item.estado ? ` (${item.estado})` : ''} — $${formatearNumero(
+            Number(item.subtotalUsd) || 0,
+            4
+          )}`
         );
       }
 
       lineas.push(
         '',
         '💰 RESUMEN DE PAGO',
-        `• Total USD: $${formatearMoneda(totalUsd)}`,
-        `• Tasa del día: Bs. ${formatearTasa(tasaFactura)} / $`,
-        `• Total Bs: Bs. ${formatearMoneda(totalReciboBs)}`
+        `• Total: $${formatearNumero(totalUsd, 4)}`,
+        `• Tasa aplicada: Bs. ${formatearTasa(tasaFactura)} / $`,
+        `• Total en bolívares: Bs. ${formatearNumero(totalReciboBs, 4)}`
       );
 
-      let estadoLinea = `📌 ESTADO: ${formaPago} / ${estadoTexto}`;
+      if (pagadoUsd > 0.0001) {
+        lineas.push(`• Pagado: $${formatearNumero(pagadoUsd, 4)}`);
+      }
+      if (detalle.saldoUsd > 0.0001) {
+        lineas.push(`• Saldo pendiente: $${formatearNumero(detalle.saldoUsd, 4)}`);
+      }
+
+      let estadoLinea = `📌 Forma de pago: ${formaPago} · Estado: ${estadoTexto}`;
       if (detalle.saldoUsd > 0.0001 && factura.fechaVencimiento) {
         estadoLinea += ` · Vence: ${formatearFecha(factura.fechaVencimiento)}`;
       }
       lineas.push('', estadoLinea);
 
-      if (detalle.saldoUsd > 0.0001) {
-        lineas.push(
-          `• Abonado: $${formatearMoneda(Math.max(0, totalUsd - detalle.saldoUsd))}`,
-          `• 🔴 Saldo pendiente: $${formatearMoneda(detalle.saldoUsd)}`
-        );
-      }
-
-      lineas.push('', '✨ ¡Gracias por su compra!');
+      lineas.push('', esCompra ? '✨ ¡Gracias por su apoyo!' : '✨ ¡Gracias por su compra!');
 
       await Share.share({
         message: lineas.join('\n'),

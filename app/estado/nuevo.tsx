@@ -74,7 +74,8 @@ export default function NuevoEstado() {
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <Text style={styles.title}>Estados de producto</Text>
         <Text style={styles.subtitle}>
-          Sirven para diferenciar calidades o presentaciones: limpia, sucia, verde, maduro, etc.
+          Sirven para diferenciar calidades o presentaciones: limpio/a, sucio/a, verde, maduro/a,
+          fresco/a, etc.
         </Text>
 
         <Card style={styles.card}>
@@ -82,7 +83,7 @@ export default function NuevoEstado() {
             label="Nombre del estado *"
             value={nombre}
             onChangeText={setNombre}
-            placeholder="Ej: Verde, Maduro, Primera calidad"
+            placeholder="Ej: Verde, Maduro/a, Primera calidad"
           />
           <Button
             label={guardando ? 'Guardando...' : 'Crear estado'}

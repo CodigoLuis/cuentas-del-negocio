@@ -30,6 +30,7 @@ import {
 } from '../../src/components/ui';
 import {
   formatearMoneda,
+  formatearNumero,
   hoyFechaInput,
   parsearFechaInput,
   tasaParaInput,
@@ -494,9 +495,19 @@ export default function NuevaVenta() {
             </View>
 
             {producto ? (
-              <Text style={styles.stockHint}>
-                Stock disponible: {producto.stock} {producto.unidadDefault}
-              </Text>
+              <View style={styles.productHints}>
+                <Text style={styles.stockHint}>
+                  Stock disponible: {producto.stock} {producto.unidadDefault}
+                </Text>
+                <Text style={styles.costHint}>
+                  Precio de compra:{' '}
+                  {producto.costoPromedioUsd > 0
+                    ? `$${formatearNumero(producto.costoPromedioUsd, 4)} / ${
+                        producto.unidadDefault ?? 'kg'
+                      }`
+                    : 'sin compras registradas'}
+                </Text>
+              </View>
             ) : null}
 
             <Button
@@ -757,6 +768,8 @@ const styles = StyleSheet.create({
   },
   twoColumns: { flexDirection: 'row', gap: 10, marginTop: 6 },
   stockHint: { fontSize: 12, color: COLORS.textSecondary, marginTop: 10 },
+  costHint: { fontSize: 12, color: COLORS.primary, fontWeight: '700', marginTop: 2 },
+  productHints: { marginTop: 10, gap: 2 },
   emptyText: { fontSize: 13, color: COLORS.textMuted, fontStyle: 'italic' },
   paymentHint: { fontSize: 12, color: COLORS.textSecondary, lineHeight: 18 },
   paymentPaid: { fontSize: 12, color: COLORS.secondary, fontWeight: '700', marginTop: 8 },

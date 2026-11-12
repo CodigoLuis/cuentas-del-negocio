@@ -276,6 +276,7 @@ const styles = StyleSheet.create({
   },
   body: {
     maxHeight: 420,
+    flexShrink: 1,
   },
   option: {
     flexDirection: 'row',

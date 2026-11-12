@@ -76,7 +76,7 @@ export function ModalEstado({ visible, onClose, onCreated, estado }: ModalEstado
               <Text style={styles.subtitle}>
                 {estado
                   ? 'Cambia el nombre del estado. El historial se conserva.'
-                  : 'Clasifica el producto: limpia, sucia, seleccionada, verde, maduro, etc.'}
+                  : 'Clasifica el producto: limpio/a, sucio/a, verde, maduro/a, fresco/a, etc.'}
               </Text>
             </View>
             <Pressable

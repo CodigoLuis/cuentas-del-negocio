@@ -192,6 +192,73 @@
       text-align: center; font-size: 8px; font-weight: 800;
       color: var(--primary-light); margin-top: 8px;
     }
+    /* ===== Presentación tipo teléfono ===== */
+    :root { --phone-scale: .88; }
+    body { background: #0B1B26; }
+
+    .page {
+      width: 430px;
+      min-height: 860px;
+      height: auto;
+      padding: 28px 16px 62px;
+      margin: 30px auto;
+      border-radius: 46px;
+      border: 11px solid #0A1620;
+      box-shadow: 0 0 0 3px #24394A, 0 26px 60px rgba(0, 0, 0, .55);
+      overflow: hidden;
+      page-break-after: always;
+    }
+    .page::before {
+      content: "";
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 128px;
+      height: 24px;
+      background: #0A1620;
+      border-radius: 0 0 16px 16px;
+      z-index: 5;
+    }
+    .page::after {
+      content: "";
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 118px;
+      height: 5px;
+      border-radius: 999px;
+      background: #0A1620;
+      opacity: .85;
+    }
+    .page-footer {
+      bottom: 26px;
+      left: 24px;
+      right: 24px;
+      font-size: 7px;
+    }
+    .cover { min-height: 860px; }
+    .cover h1 { font-size: 30px; max-width: none; }
+    .cover p { font-size: 13px; max-width: none; }
+    .view-header {
+      flex-direction: column;
+      gap: 6px;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .scale-note { text-align: left; }
+    h2 { font-size: 22px; }
+    .view-grid { grid-template-columns: 1fr; gap: 16px; }
+    .phone-wrap { width: 344px; height: 745px; margin: 0 auto; }
+    .phone { border-radius: 38px; }
+    .index-list { grid-template-columns: 1fr; }
+    .index-row { grid-template-columns: 22px 1fr auto; }
+    .index-route { display: none; }
+    .map-grid { grid-template-columns: 1fr; }
+    .details { font-size: 11.5px; }
+    .page-footer { border-top-color: #D5DEE7; }
+
     @media print {
       body { background: #fff; }
       .toolbar { display: none; }
@@ -207,14 +274,14 @@
   </div>
 
   <section class="page cover">
-    <div class="eyebrow">Documento de revisión · 25 vistas</div>
+    <div class="eyebrow">Documento de revisión · 29 vistas</div>
     <h1>Cuentas del Negocio<br/>Inventario visual de vistas</h1>
-    <p>Recorrido hoja por hoja de todas las pantallas de la aplicación, con una maqueta a escala y una ficha de propósito, contenido, acciones y navegación.</p>
+    <p>Recorrido pantalla por pantalla de todas las funciones de la aplicación, presentado como una vista de teléfono, con una maqueta y una ficha de propósito, contenido, acciones y navegación.</p>
     <div class="cover-meta">
-      <div><b>Fecha</b><span>03/11/2026</span></div>
-      <div><b>Vistas</b><span>25</span></div>
-      <div><b>Escala de maqueta</b><span>0.72</span></div>
-      <div><b>Formato</b><span>A4 · una vista por hoja</span></div>
+      <div><b>Fecha</b><span>12/11/2026</span></div>
+      <div><b>Vistas</b><span>29</span></div>
+      <div><b>Formato</b><span>Teléfono · una vista por pantalla</span></div>
+      <div><b>Uso</b><span>Personal · Android</span></div>
     </div>
     <div class="legend">
       <span>Pública</span><span>Principal</span><span>Secundaria</span><span>Avanzada</span>
@@ -376,6 +443,30 @@
         <span class="index-route">src/components/ModalTasaGlobal.tsx</span>
         <span class="index-type">Modal</span>
       </a>
+      <a class="index-row" href="#ganancias">
+        <span class="index-num">26</span>
+        <span class="index-title">Ganancias del negocio</span>
+        <span class="index-route">app/ganancias.tsx</span>
+        <span class="index-type">Reporte</span>
+      </a>
+      <a class="index-row" href="#analisis">
+        <span class="index-num">27</span>
+        <span class="index-title">Análisis rápido</span>
+        <span class="index-route">app/analisis.tsx</span>
+        <span class="index-type">Reporte</span>
+      </a>
+      <a class="index-row" href="#caja-ingreso">
+        <span class="index-num">28</span>
+        <span class="index-title">Registrar ingreso</span>
+        <span class="index-route">app/caja/ingreso.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#pedido-lista">
+        <span class="index-num">29</span>
+        <span class="index-title">Lista de pedidos</span>
+        <span class="index-route">app/pedido/lista.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
     </div>
     <div class="note" style="margin-top:18px;">Usa Ctrl/Cmd + clic en cada vista para saltar a su hoja. Para imprimir o guardar en PDF, usa el botón superior.</div>
     <div class="page-footer">Cuentas del Negocio · Índice</div>
@@ -411,7 +502,12 @@
     <div class="map-card">
       <h3>Inventario y caja</h3>
       <p>Configuración → Producto / Estado / Merma</p>
-      <p>Inicio → Caja / Conversión / Gastos</p>
+      <p>Inicio → Caja / Conversión / Gastos / Ingreso</p>
+    </div>
+    <div class="map-card">
+      <h3>Pedidos y reportes</h3>
+      <p>Menú → Pedidos → Nuevo pedido / Lista</p>
+      <p>Menú → Ganancias / Análisis → PDF o Excel</p>
     </div>
     <div class="map-card">
       <h3>Sistema</h3>
@@ -430,7 +526,7 @@
           <h2>Arranque</h2>
           <div class="route">app/index.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -461,7 +557,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 01 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 01 / 29</div>
     </section>
     <section class="page view-page" id="onboarding">
       <div class="view-header">
@@ -470,7 +566,7 @@
           <h2>Configuración inicial</h2>
           <div class="route">app/onboarding.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -556,7 +652,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 02 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 02 / 29</div>
     </section>
     <section class="page view-page" id="pin">
       <div class="view-header">
@@ -565,7 +661,7 @@
           <h2>Ingreso con PIN</h2>
           <div class="route">app/pin.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -598,11 +694,11 @@
         <div class="details">
           <div class="detail-block">
             <h3>Para qué sirve</h3>
-            <p>Protege el acceso local. Permite ingresar, recuperar el PIN y crear uno nuevo si no existe.</p>
+            <p>Protege el acceso local. Permite ingresar, recuperar el PIN con la secuencia secreta del camión y crear uno nuevo si no existe.</p>
           </div>
           <div class="detail-block">
             <h3>Qué muestra</h3>
-            <ul><li>Campo de PIN</li><li>Intentos fallidos</li><li>Bloqueo temporal</li><li>Recuperación de acceso</li></ul>
+            <ul><li>Campo de PIN</li><li>Intentos fallidos</li><li>Bloqueo temporal</li><li>Recuperación con 8 toques al camión</li><li>Modal para PIN nuevo</li></ul>
           </div>
           <div class="detail-block">
             <h3>Acciones principales</h3>
@@ -615,7 +711,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 03 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 03 / 29</div>
     </section>
     <section class="page view-page" id="dashboard">
       <div class="view-header">
@@ -624,7 +720,7 @@
           <h2>Panel principal</h2>
           <div class="route">app/(tabs)/dashboard.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -712,7 +808,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 04 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 04 / 29</div>
     </section>
     <section class="page view-page" id="facturas">
       <div class="view-header">
@@ -721,7 +817,7 @@
           <h2>Facturas</h2>
           <div class="route">app/(tabs)/facturas.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -796,7 +892,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 05 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 05 / 29</div>
     </section>
     <section class="page view-page" id="compras">
       <div class="view-header">
@@ -805,7 +901,7 @@
           <h2>Compras</h2>
           <div class="route">app/(tabs)/compras.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -862,7 +958,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 06 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 06 / 29</div>
     </section>
     <section class="page view-page" id="clientes">
       <div class="view-header">
@@ -871,7 +967,7 @@
           <h2>Directorio</h2>
           <div class="route">app/(tabs)/clientes.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -932,7 +1028,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 07 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 07 / 29</div>
     </section>
     <section class="page view-page" id="configuracion">
       <div class="view-header">
@@ -941,7 +1037,7 @@
           <h2>Configuración</h2>
           <div class="route">app/(tabs)/configuracion.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1046,7 +1142,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 08 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 08 / 29</div>
     </section>
     <section class="page view-page" id="caja">
       <div class="view-header">
@@ -1055,7 +1151,7 @@
           <h2>Caja y movimientos</h2>
           <div class="route">app/caja/movimientos.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1132,7 +1228,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 09 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 09 / 29</div>
     </section>
     <section class="page view-page" id="conversion">
       <div class="view-header">
@@ -1141,7 +1237,7 @@
           <h2>Convertir moneda</h2>
           <div class="route">app/conversion/nueva.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1222,7 +1318,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 10 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 10 / 29</div>
     </section>
     <section class="page view-page" id="gasto-lista">
       <div class="view-header">
@@ -1231,7 +1327,7 @@
           <h2>Listado de gastos</h2>
           <div class="route">app/gasto/lista.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1287,7 +1383,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 11 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 11 / 29</div>
     </section>
     <section class="page view-page" id="gasto-nuevo">
       <div class="view-header">
@@ -1296,7 +1392,7 @@
           <h2>Registrar gasto</h2>
           <div class="route">app/gasto/nuevo.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1374,7 +1470,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 12 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 12 / 29</div>
     </section>
     <section class="page view-page" id="respaldo">
       <div class="view-header">
@@ -1383,7 +1479,7 @@
           <h2>Respaldo</h2>
           <div class="route">app/respaldo.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1437,11 +1533,11 @@
           </div>
           <div class="detail-block">
             <h3>Qué muestra</h3>
-            <ul><li>Resumen de datos</li><li>Facturas/personas/productos/movimientos</li><li>Exportación .db</li><li>Restauración validada</li></ul>
+            <ul><li>Resumen de datos</li><li>Facturas/personas/productos/movimientos</li><li>Exportación .db a carpeta o para compartir</li><li>Restauración validada de 17 tablas</li></ul>
           </div>
           <div class="detail-block">
             <h3>Acciones principales</h3>
-            <ul><li>Exportar copia</li><li>Restaurar copia</li><li>Confirmar dos veces</li></ul>
+            <ul><li>Exportar copia a una carpeta del teléfono</li><li>Exportar y compartir el archivo .db</li><li>Restaurar copia con confirmación</li><li>Pausar el auto-bloqueo durante la copia</li></ul>
           </div>
           <div class="detail-block">
             <h3>Navegación</h3>
@@ -1450,7 +1546,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 13 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 13 / 29</div>
     </section>
     <section class="page view-page" id="venta">
       <div class="view-header">
@@ -1459,7 +1555,7 @@
           <h2>Nueva venta</h2>
           <div class="route">app/venta/nueva.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1556,7 +1652,7 @@
           </div>
           <div class="detail-block">
             <h3>Qué muestra</h3>
-            <ul><li>Tasa editable de esta venta</li><li>Cliente</li><li>Producto/estado/cantidad/precio</li><li>Resumen de líneas</li><li>Fecha/vencimiento</li><li>Forma de pago</li><li>Total</li></ul>
+            <ul><li>Tasa editable de esta venta</li><li>Cliente</li><li>Producto/estado/cantidad/precio</li><li>Costo de compra por kilo del producto</li><li>Resumen de líneas</li><li>Fecha/vencimiento</li><li>Forma de pago</li><li>Total</li></ul>
           </div>
           <div class="detail-block">
             <h3>Acciones principales</h3>
@@ -1569,7 +1665,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 14 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 14 / 29</div>
     </section>
     <section class="page view-page" id="cliente-nuevo">
       <div class="view-header">
@@ -1578,7 +1674,7 @@
           <h2>Nueva persona</h2>
           <div class="route">app/cliente/nuevo.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1648,7 +1744,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 15 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 15 / 29</div>
     </section>
     <section class="page view-page" id="cliente-detalle">
       <div class="view-header">
@@ -1657,7 +1753,7 @@
           <h2>Cuenta de la persona</h2>
           <div class="route">app/cliente/[id].tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1731,7 +1827,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 16 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 16 / 29</div>
     </section>
     <section class="page view-page" id="compra">
       <div class="view-header">
@@ -1740,7 +1836,7 @@
           <h2>Registrar compra</h2>
           <div class="route">app/compra/nueva.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1850,7 +1946,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 17 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 17 / 29</div>
     </section>
     <section class="page view-page" id="pedido">
       <div class="view-header">
@@ -1859,46 +1955,72 @@
           <h2>Pedidos y encargos</h2>
           <div class="route">app/pedido/nuevo.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Encargos del cliente<br/><span>Se guardan sin mover stock</span></div>
       </div>
 
       <div class="view-grid">
         <div class="phone-wrap">
           <div class="phone">
             <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
-            
-  <div class="m-header">
-    <div class="m-back">‹</div>
-    <div class="m-header-text">
-      <div class="m-title">Pedidos y encargos</div>
-      <div class="m-sub">Próxima fase</div>
-    </div>
-  </div>
-      <div class="m-center"><div class="m-big-icon">📝</div><div class="m-title">Pedidos y encargos</div><div class="m-muted">Esta función estará disponible en una próxima fase.</div><div class="m-btn outline">Volver</div></div>
+            <div class="m-header">
+              <div class="m-back">‹</div>
+              <div class="m-header-text">
+                <div class="m-title">Nuevo pedido</div>
+                <div class="m-sub">Pedidos y encargos</div>
+              </div>
+            </div>
+            <div class="m-section"><span>Cliente</span><span class="m-action">+ Cliente</span></div>
+            <div class="m-field">
+              <div class="m-label">Cliente *</div>
+              <div class="m-input m-select"><span>Thomas Pardo</span><span>▾</span></div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Fecha del pedido *</div>
+              <div class="m-input">2026-11-12</div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Entrega estimada (opcional)</div>
+              <div class="m-input">2026-11-14</div>
+            </div>
+            <div class="m-section"><span>Productos del pedido</span><span class="m-action">+ Producto</span></div>
+            <div class="m-field">
+              <div class="m-label">Producto *</div>
+              <div class="m-input m-select"><span>Manzanas (0 kg)</span><span>▾</span></div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Estado (opcional)</div>
+              <div class="m-input m-select"><span>Maduro/a</span><span>▾</span></div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Cantidad (kg) *</div>
+              <div class="m-input">10,00</div>
+            </div>
+            <div class="m-btn secondary">Agregar a la lista</div>
+            <div class="m-btn">Registrar pedido</div>
           </div>
         </div>
 
         <div class="details">
           <div class="detail-block">
             <h3>Para qué sirve</h3>
-            <p>Pantalla reservada para una próxima fase.</p>
+            <p>Anota lo que un cliente encarga para después. No mueve inventario ni caja hasta que se registre la venta.</p>
           </div>
           <div class="detail-block">
             <h3>Qué muestra</h3>
-            <ul><li>Mensaje de función no disponible</li></ul>
+            <ul><li>Cliente y fecha del pedido</li><li>Entrega estimada</li><li>Producto, estado y cantidad</li><li>Comentario por producto</li><li>Nota general</li></ul>
           </div>
           <div class="detail-block">
             <h3>Acciones principales</h3>
-            <ul><li>Volver</li></ul>
+            <ul><li>Crear cliente o producto sin salir</li><li>Agregar varios productos</li><li>Registrar el pedido</li><li>Ver pedidos registrados</li></ul>
           </div>
           <div class="detail-block">
             <h3>Navegación</h3>
-            <ul class="nav-list"><li>Desde menú de clientes</li><li>→ Volver</li></ul>
+            <ul class="nav-list"><li>Desde el menú lateral</li><li>→ Lista de pedidos</li><li>→ Cliente / Producto / Estado</li></ul>
           </div>
-          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+          <div class="note">El formulario se limpia al guardar o cancelar para evitar pedidos duplicados.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 18 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 18 / 29</div>
     </section>
     <section class="page view-page" id="tasa">
       <div class="view-header">
@@ -1907,7 +2029,7 @@
           <h2>Tasa de cambio</h2>
           <div class="route">app/tasa/nueva.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -1985,7 +2107,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 19 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 19 / 29</div>
     </section>
     <section class="page view-page" id="factura-detalle">
       <div class="view-header">
@@ -1994,7 +2116,7 @@
           <h2>Detalle de factura</h2>
           <div class="route">app/factura/[id].tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -2072,11 +2194,11 @@
           </div>
           <div class="detail-block">
             <h3>Qué muestra</h3>
-            <ul><li>Número y estado</li><li>Cliente/proveedor</li><li>Emisión/vencimiento</li><li>Forma de pago</li><li>Tasa de la factura y de cada abono</li><li>Productos</li><li>Abonos</li><li>Saldo</li></ul>
+            <ul><li>Número y estado</li><li>Cliente/proveedor</li><li>Emisión/vencimiento</li><li>Forma de pago</li><li>Tasa de la factura y de cada abono</li><li>Productos</li><li>Abonos y monto pagado</li><li>Saldo</li><li>Recibo simple para el cliente</li><li>PDF con 4 decimales</li></ul>
           </div>
           <div class="detail-block">
             <h3>Acciones principales</h3>
-            <ul><li>Actualizar tasa global</li><li>Compartir recibo PDF</li><li>Editar datos del documento</li><li>Registrar abono/pago</li></ul>
+            <ul><li>Actualizar tasa global</li><li>Compartir factura PDF</li><li>Compartir recibo simple</li><li>Editar datos del documento</li><li>Registrar abono/pago</li><li>Anular documento o abono</li></ul>
           </div>
           <div class="detail-block">
             <h3>Navegación</h3>
@@ -2085,7 +2207,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 20 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 20 / 29</div>
     </section>
     <section class="page view-page" id="producto">
       <div class="view-header">
@@ -2094,7 +2216,7 @@
           <h2>Nuevo producto</h2>
           <div class="route">app/producto/nuevo.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -2166,7 +2288,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 21 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 21 / 29</div>
     </section>
     <section class="page view-page" id="estado">
       <div class="view-header">
@@ -2175,7 +2297,7 @@
           <h2>Nuevo estado</h2>
           <div class="route">app/estado/nuevo.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -2207,7 +2329,7 @@
         <div class="details">
           <div class="detail-block">
             <h3>Para qué sirve</h3>
-            <p>Crea estados para clasificar productos: limpia, sucia, verde, maduro, etc.</p>
+            <p>Crea estados para clasificar productos: limpio/a, sucio/a, verde, maduro/a, fresco/a, tierno/a, pintón/a, pasado/a o dañado/a.</p>
           </div>
           <div class="detail-block">
             <h3>Qué muestra</h3>
@@ -2224,7 +2346,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 22 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 22 / 29</div>
     </section>
     <section class="page view-page" id="merma-lista">
       <div class="view-header">
@@ -2233,7 +2355,7 @@
           <h2>Mermas de inventario</h2>
           <div class="route">app/merma/lista.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -2282,7 +2404,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 23 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 23 / 29</div>
     </section>
     <section class="page view-page" id="merma-nueva">
       <div class="view-header">
@@ -2291,7 +2413,7 @@
           <h2>Registrar merma</h2>
           <div class="route">app/merma/nueva.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -2356,7 +2478,7 @@
           <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 24 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 24 / 29</div>
     </section>
 
     <section class="page view-page" id="modal-tasa">
@@ -2366,7 +2488,7 @@
           <h2>Actualizar tasa global</h2>
           <div class="route">src/components/ModalTasaGlobal.tsx</div>
         </div>
-        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+        <div class="scale-note">Vista de teléfono<br/><span>Una función por pantalla</span></div>
       </div>
 
       <div class="view-grid">
@@ -2434,7 +2556,281 @@
           <div class="note">La tasa propia de una venta o compra ya iniciada no se sobrescribe. La pantalla completa de tasa se conserva para el historial.</div>
         </div>
       </div>
-      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 25 / 25</div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 25 / 29</div>
+    </section>
+
+    <section class="page view-page" id="ganancias">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 26 · Reporte</div>
+          <h2>Ganancias del negocio</h2>
+          <div class="route">app/ganancias.tsx</div>
+        </div>
+        <div class="scale-note">Reporte por período<br/><span>Ventas, costo, merma y gastos</span></div>
+      </div>
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            <div class="m-header">
+              <div class="m-back">‹</div>
+              <div class="m-header-text">
+                <div class="m-title">Ganancias</div>
+                <div class="m-sub">Reporte del negocio</div>
+              </div>
+            </div>
+            <div class="m-chips">
+              <span class="m-pill active">Semana</span><span class="m-pill">Mes</span>
+              <span class="m-pill">Año</span><span class="m-pill">Personalizado</span>
+            </div>
+            <div class="m-hero">
+              <div class="m-hero-label">GANANCIA NETA DEL PERÍODO</div>
+              <div class="m-hero-value">$163,20</div>
+              <div class="m-hero-sub">Ganancia bruta − mermas − gastos operativos</div>
+            </div>
+            <div class="m-section"><span>Ventas e inversión</span></div>
+            <div class="m-card">
+              <div class="m-row"><span class="m-label">Ventas del período</span><span class="m-value ok">$420,00</span></div>
+              <div class="m-row"><span class="m-label">Inversión (costo vendido)</span><span class="m-value danger">$210,00</span></div>
+              <div class="m-row"><span class="m-label">Ganancia bruta</span><span class="m-value ok">$210,00</span></div>
+            </div>
+            <div class="m-section"><span>Pérdidas y gastos</span></div>
+            <div class="m-card">
+              <div class="m-row"><span class="m-label">Mermas</span><span class="m-value danger">-$6,80</span></div>
+              <div class="m-row"><span class="m-label">Gastos operativos</span><span class="m-value danger">-$40,00</span></div>
+              <div class="m-row"><span class="m-label">Gastos personales</span><span class="m-value">$25,00</span></div>
+            </div>
+            <div class="m-actions">
+              <div class="m-btn outline">Compartir PDF</div>
+              <div class="m-btn outline">Excel</div>
+            </div>
+          </div>
+        </div>
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Calcula cuánto ganó el negocio en una semana, un mes, un año o un rango de fechas propio.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Ganancia neta del período</li><li>Ventas y costo de lo vendido</li><li>Ganancia bruta</li><li>Mermas y gastos operativos</li><li>Gastos personales</li><li>Compras y ticket promedio</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Cambiar período</li><li>Consultar rango personalizado</li><li>Compartir PDF del reporte</li><li>Exportar Excel</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde el menú lateral</li><li>→ Reporte PDF o Excel</li><li>→ Volver</li></ul>
+          </div>
+          <div class="note">Los importes usan 4 decimales en los reportes para no perder centavos en kilos y precios fraccionados.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 26 / 29</div>
+    </section>
+
+    <section class="page view-page" id="analisis">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 27 · Reporte</div>
+          <h2>Análisis rápido</h2>
+          <div class="route">app/analisis.tsx</div>
+        </div>
+        <div class="scale-note">Foto del negocio<br/><span>Balance, indicadores y caja</span></div>
+      </div>
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            <div class="m-header">
+              <div class="m-back">‹</div>
+              <div class="m-header-text">
+                <div class="m-title">Análisis</div>
+                <div class="m-sub">Balance del negocio</div>
+              </div>
+            </div>
+            <div class="m-hero">
+              <div class="m-hero-label">ANÁLISIS DEL NEGOCIO</div>
+              <div class="m-hero-value">$245,80</div>
+              <div class="m-hero-sub">Patrimonio actual en caja</div>
+            </div>
+            <div class="m-section"><span>Balance</span></div>
+            <div class="m-card">
+              <div class="m-row"><span class="m-label">Por cobrar</span><span class="m-value ok">$180,00</span></div>
+              <div class="m-row"><span class="m-label">Por pagar</span><span class="m-value danger">$95,00</span></div>
+              <div class="m-row"><span class="m-label">Ventas del mes</span><span class="m-value">$620,00</span></div>
+              <div class="m-row"><span class="m-label">Ganancia neta</span><span class="m-value ok">$163,20</span></div>
+            </div>
+            <div class="m-section"><span>Indicadores del mes</span></div>
+            <div class="m-totals">
+              <div><b>TICKET PROMEDIO</b><strong>$21,00</strong></div>
+              <div><b>MARGEN</b><strong>38,6%</strong></div>
+            </div>
+            <div class="m-section"><span>Composición de caja</span></div>
+            <div class="m-pockets">
+              <div class="m-pocket"><b>💵</b><span>Dólares</span><strong>$120,00</strong></div>
+              <div class="m-pocket"><b>🏦</b><span>Banco Bs</span><strong>Bs. 4.500</strong></div>
+              <div class="m-pocket"><b>💵</b><span>Efectivo Bs</span><strong>Bs. 1.200</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Resume en una sola pantalla la salud del negocio: qué tienes, qué te deben, qué debes y cuánto ganas.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Patrimonio en caja</li><li>Cuentas por cobrar y por pagar</li><li>Ventas y ganancia neta del mes</li><li>Ticket promedio y margen</li><li>Composición de la caja por bolsillo</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Actualizar la vista</li><li>Abrir caja para mover dinero</li><li>Volver al panel</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde el menú lateral</li><li>→ Caja y movimientos</li><li>→ Volver</li></ul>
+          </div>
+          <div class="note">Los valores se recalculan al entrar a la pantalla con los datos guardados en el teléfono.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 27 / 29</div>
+    </section>
+
+    <section class="page view-page" id="caja-ingreso">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 28 · Secundaria</div>
+          <h2>Registrar ingreso</h2>
+          <div class="route">app/caja/ingreso.tsx</div>
+        </div>
+        <div class="scale-note">Entrada de dinero<br/><span>Efectivo, banco o divisas</span></div>
+      </div>
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            <div class="m-header">
+              <div class="m-back">‹</div>
+              <div class="m-header-text">
+                <div class="m-title">Registrar ingreso</div>
+                <div class="m-sub">Dinero que entra a caja</div>
+              </div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Moneda</div>
+              <div class="m-input m-select"><span>💵 Dólares</span><span>▾</span></div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Bolsillo que recibe el dinero</div>
+              <div class="m-input m-select"><span>💵 Dólares</span><span>▾</span></div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Monto</div>
+              <div class="m-input">0,00</div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Fecha del ingreso</div>
+              <div class="m-input">2026-11-12</div>
+            </div>
+            <div class="m-field">
+              <div class="m-label">Motivo o nota (opcional)</div>
+              <div class="m-input">Ej: transferencia que me debían</div>
+            </div>
+            <div class="m-btn secondary">Registrar ingreso</div>
+          </div>
+        </div>
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Registra dinero que entra a la caja sin ser una venta: préstamos, aportes, cobros pendientes o devoluciones.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Moneda del ingreso</li><li>Bolsillo que lo recibe</li><li>Monto</li><li>Fecha</li><li>Motivo o nota</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Elegir moneda y bolsillo</li><li>Registrar el ingreso</li><li>Cancelar y volver</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde caja o el menú lateral</li><li>→ Movimientos de caja al guardar</li></ul>
+          </div>
+          <div class="note">El formulario se limpia después de guardar y el teclado no tapa los campos.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 28 / 29</div>
+    </section>
+
+    <section class="page view-page" id="pedido-lista">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 29 · Secundaria</div>
+          <h2>Lista de pedidos</h2>
+          <div class="route">app/pedido/lista.tsx</div>
+        </div>
+        <div class="scale-note">Encargos de clientes<br/><span>Pendientes y realizados</span></div>
+      </div>
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            <div class="m-header">
+              <div class="m-back">‹</div>
+              <div class="m-header-text">
+                <div class="m-title">Pedidos</div>
+                <div class="m-sub">Encargos y apartados</div>
+              </div>
+            </div>
+            <div class="m-section"><span>Pedidos</span><span class="m-action">+ Nuevo pedido</span></div>
+            <div class="m-chips">
+              <span class="m-pill active">Todos</span><span class="m-pill">Pendientes</span>
+              <span class="m-pill">Realizados</span><span class="m-pill">Descartados</span>
+            </div>
+            <div class="m-list-item">
+              <div class="m-list-main">
+                <div class="m-list-title">Thomas Pardo</div>
+                <div class="m-list-sub">10 kg de manzana · para el viernes</div>
+                <div class="m-list-sub">📅 14/11/2026</div>
+              </div>
+              <div class="m-list-right"><span class="m-pill warn">Pendiente</span></div>
+            </div>
+            <div class="m-list-item">
+              <div class="m-list-main">
+                <div class="m-list-title">María Pérez</div>
+                <div class="m-list-sub">5 kg de patilla · sin tallo</div>
+                <div class="m-list-sub">📅 12/11/2026</div>
+              </div>
+              <div class="m-list-right"><span class="m-pill">Realizado</span></div>
+            </div>
+            <div class="m-actions">
+              <div class="m-btn outline">Marcar realizado</div>
+              <div class="m-btn outline">Descartar</div>
+            </div>
+          </div>
+        </div>
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Lleva el control de lo que los clientes encargan y todavía no se ha entregado.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Pedidos con cliente, producto y cantidad</li><li>Fecha de entrega</li><li>Nota del pedido</li><li>Estado: pendiente, realizado o descartado</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Crear pedido</li><li>Filtrar por estado</li><li>Marcar como realizado</li><li>Descartar pedido</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde el menú lateral</li><li>→ Nuevo pedido</li><li>→ Volver</li></ul>
+          </div>
+          <div class="note">Al marcar un pedido como realizado no se descuenta stock: la venta se registra aparte.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 29 / 29</div>
     </section>
 </body>
 </html>
