@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { existePin, guardarPin, verificarPin } from '../src/services/pinService';
 import { obtenerContexto } from '../src/services/contextoService';
 import { useAppStore } from '../src/store/useAppStore';
@@ -24,6 +25,7 @@ const SEGUNDOS_BLOQUEO = 30;
 export default function PantallaPin() {
   const router = useRouter();
   const params = useLocalSearchParams<{ recuperar?: string }>();
+  const insets = useSafeAreaInsets();
   const setDesbloqueado = useAppStore((state) => state.setDesbloqueado);
   const [verificando, setVerificando] = useState(true);
   const [pin, setPin] = useState('');
@@ -214,7 +216,7 @@ export default function PantallaPin() {
             toquesRecuperacion.current = [];
             setRecuperando(false);
           }}
-          style={styles.recoveryBack}
+          style={[styles.recoveryBack, { top: insets.top + 16 }]}
           accessibilityRole="button"
           accessibilityLabel="Volver"
           hitSlop={8}
@@ -289,12 +291,13 @@ export default function PantallaPin() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}
     >
       <StatusBar style="dark" hidden={false} />
       <ScrollView
         style={styles.container}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 40 }]}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.hero}>

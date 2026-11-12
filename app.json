@@ -19,6 +19,7 @@
     },
     "android": {
       "package": "com.cuentasnegocio.app",
+      "softwareKeyboardLayoutMode": "resize",
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",

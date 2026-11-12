@@ -1,5 +1,6 @@
 import { Tabs, useNavigation } from 'expo-router';
 import { StyleSheet, Text, TouchableOpacity, View, type ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DrawerActions } from 'expo-router/react-navigation';
 import { COLORS } from '../../src/components/ui';
 
@@ -13,6 +14,8 @@ function TabIcon({ icon, color, focused }: { icon: string; color: ColorValue; fo
 
 export default function TabsLayout() {
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
+  const paddingBottom = Math.max(insets.bottom, 8);
 
   return (
     <Tabs
@@ -25,8 +28,8 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: COLORS.textMuted,
         tabBarLabelStyle: styles.label,
         tabBarStyle: {
-          height: 70,
-          paddingBottom: 8,
+          height: 58 + paddingBottom,
+          paddingBottom,
           paddingTop: 8,
           backgroundColor: '#FFF',
           borderTopColor: '#E3E8EF',

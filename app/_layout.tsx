@@ -13,6 +13,7 @@ import {
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { DrawerActions } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useDatabase } from '../src/hooks/useDatabase';
 import { useAppStore } from '../src/store/useAppStore';
 import { obtenerContexto } from '../src/services/contextoService';
@@ -139,6 +140,7 @@ export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const desbloqueado = useAppStore((state) => state.desbloqueado);
+  const operacionExterna = useAppStore((state) => state.operacionExterna);
   const setDesbloqueado = useAppStore((state) => state.setDesbloqueado);
   const [verificandoAcceso, setVerificandoAcceso] = useState(true);
   const [hayNegocio, setHayNegocio] = useState(false);
@@ -181,7 +183,7 @@ export default function RootLayout() {
   }, [desbloqueado, esRutaPublica, hayNegocio, router, verificandoAcceso]);
 
   useEffect(() => {
-    if (!desbloqueado) return;
+    if (!desbloqueado || operacionExterna) return;
 
     const suscripcion = AppState.addEventListener('change', (estado) => {
       if (estado === 'background') {
@@ -201,7 +203,7 @@ export default function RootLayout() {
     });
 
     return () => suscripcion.remove();
-  }, [desbloqueado, router, setDesbloqueado]);
+  }, [desbloqueado, operacionExterna, router, setDesbloqueado]);
 
   if (error) {
     return (
@@ -223,81 +225,83 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <StatusBar style="light" hidden={false} />
-      <View style={styles.appContainer}>
-        <Drawer
-          drawerContent={(props) => <CustomDrawerContent {...props} />}
-          screenOptions={{
-            headerStyle: { backgroundColor: COLORS.primary },
-            headerTintColor: '#FFFFFF',
-            headerTitleStyle: { fontWeight: '700' },
-            drawerStyle: { backgroundColor: COLORS.bg, width: 288 },
-            swipeEdgeWidth: 60,
-          }}
-        >
-          <Drawer.Screen name="(tabs)" options={{ headerShown: false, swipeEnabled: true }} />
-          <Drawer.Screen
-            name="index"
-            options={{
-              headerShown: false,
-              swipeEnabled: false,
-              drawerItemStyle: { display: 'none' },
+      <SafeAreaProvider>
+        <StatusBar style="light" hidden={false} />
+        <View style={styles.appContainer}>
+          <Drawer
+            drawerContent={(props) => <CustomDrawerContent {...props} />}
+            screenOptions={{
+              headerStyle: { backgroundColor: COLORS.primary },
+              headerTintColor: '#FFFFFF',
+              headerTitleStyle: { fontWeight: '700' },
+              drawerStyle: { backgroundColor: COLORS.bg, width: 288 },
+              swipeEdgeWidth: 60,
             }}
-          />
-          <Drawer.Screen
-            name="onboarding"
-            options={{
-              headerShown: false,
-              swipeEnabled: false,
-              drawerItemStyle: { display: 'none' },
-            }}
-          />
-          <Drawer.Screen
-            name="pin"
-            options={{
-              headerShown: false,
-              swipeEnabled: false,
-              drawerItemStyle: { display: 'none' },
-            }}
-          />
-          <Drawer.Screen name="caja/movimientos" options={{ title: 'Caja y Bolsillos' }} />
-          <Drawer.Screen name="caja/ingreso" options={{ title: 'Registrar ingreso' }} />
-          <Drawer.Screen name="ganancias" options={{ title: 'Ganancias' }} />
-          <Drawer.Screen name="analisis" options={{ title: 'Análisis del negocio' }} />
-          <Drawer.Screen name="conversion/nueva" options={{ title: 'Cambiar moneda' }} />
-          <Drawer.Screen name="gasto/nuevo" options={{ title: 'Registrar gasto' }} />
-          <Drawer.Screen name="gasto/lista" options={{ title: 'Gastos' }} />
-          <Drawer.Screen name="respaldo" options={{ title: 'Backup y restauración' }} />
-          <Drawer.Screen name="cobro/datos" options={{ title: 'Datos de cobro' }} />
-          <Drawer.Screen name="venta/nueva" options={{ title: 'Nueva venta' }} />
-          <Drawer.Screen name="cliente/nuevo" options={{ title: 'Cliente / Proveedor' }} />
-          <Drawer.Screen
-            name="cliente/[id]"
-            options={{ title: 'Cuenta de la persona', headerLeft: renderHeaderLeft }}
-          />
-          <Drawer.Screen name="compra/nueva" options={{ title: 'Registrar compra' }} />
-          <Drawer.Screen name="merma/lista" options={{ title: 'Mermas de inventario' }} />
-          <Drawer.Screen name="merma/nueva" options={{ title: 'Registrar merma' }} />
-          <Drawer.Screen name="pedido/nuevo" options={{ title: 'Pedido' }} />
-          <Drawer.Screen name="pedido/lista" options={{ title: 'Pedidos y encargos' }} />
-          <Drawer.Screen name="tasa/nueva" options={{ title: 'Tasa de cambio' }} />
-          <Drawer.Screen
-            name="factura/[id]"
-            options={{ title: 'Detalle de factura', headerLeft: renderHeaderLeft }}
-          />
-          <Drawer.Screen name="producto/nuevo" options={{ title: 'Nuevo producto' }} />
-          <Drawer.Screen name="producto/lista" options={{ title: 'Catálogo y estados' }} />
-          <Drawer.Screen name="estado/nuevo" options={{ title: 'Nuevo estado' }} />
-        </Drawer>
-        {mostrarBarraInferior ? <BottomNav /> : null}
-      </View>
-
-      {verificandoAcceso || (!esRutaPublica && !desbloqueado) ? (
-        <View style={styles.accessOverlay}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Verificando acceso...</Text>
+          >
+            <Drawer.Screen name="(tabs)" options={{ headerShown: false, swipeEnabled: true }} />
+            <Drawer.Screen
+              name="index"
+              options={{
+                headerShown: false,
+                swipeEnabled: false,
+                drawerItemStyle: { display: 'none' },
+              }}
+            />
+            <Drawer.Screen
+              name="onboarding"
+              options={{
+                headerShown: false,
+                swipeEnabled: false,
+                drawerItemStyle: { display: 'none' },
+              }}
+            />
+            <Drawer.Screen
+              name="pin"
+              options={{
+                headerShown: false,
+                swipeEnabled: false,
+                drawerItemStyle: { display: 'none' },
+              }}
+            />
+            <Drawer.Screen name="caja/movimientos" options={{ title: 'Caja y Bolsillos' }} />
+            <Drawer.Screen name="caja/ingreso" options={{ title: 'Registrar ingreso' }} />
+            <Drawer.Screen name="ganancias" options={{ title: 'Ganancias' }} />
+            <Drawer.Screen name="analisis" options={{ title: 'Análisis del negocio' }} />
+            <Drawer.Screen name="conversion/nueva" options={{ title: 'Cambiar moneda' }} />
+            <Drawer.Screen name="gasto/nuevo" options={{ title: 'Registrar gasto' }} />
+            <Drawer.Screen name="gasto/lista" options={{ title: 'Gastos' }} />
+            <Drawer.Screen name="respaldo" options={{ title: 'Backup y restauración' }} />
+            <Drawer.Screen name="cobro/datos" options={{ title: 'Datos de cobro' }} />
+            <Drawer.Screen name="venta/nueva" options={{ title: 'Nueva venta' }} />
+            <Drawer.Screen name="cliente/nuevo" options={{ title: 'Cliente / Proveedor' }} />
+            <Drawer.Screen
+              name="cliente/[id]"
+              options={{ title: 'Cuenta de la persona', headerLeft: renderHeaderLeft }}
+            />
+            <Drawer.Screen name="compra/nueva" options={{ title: 'Registrar compra' }} />
+            <Drawer.Screen name="merma/lista" options={{ title: 'Mermas de inventario' }} />
+            <Drawer.Screen name="merma/nueva" options={{ title: 'Registrar merma' }} />
+            <Drawer.Screen name="pedido/nuevo" options={{ title: 'Pedido' }} />
+            <Drawer.Screen name="pedido/lista" options={{ title: 'Pedidos y encargos' }} />
+            <Drawer.Screen name="tasa/nueva" options={{ title: 'Tasa de cambio' }} />
+            <Drawer.Screen
+              name="factura/[id]"
+              options={{ title: 'Detalle de factura', headerLeft: renderHeaderLeft }}
+            />
+            <Drawer.Screen name="producto/nuevo" options={{ title: 'Nuevo producto' }} />
+            <Drawer.Screen name="producto/lista" options={{ title: 'Catálogo y estados' }} />
+            <Drawer.Screen name="estado/nuevo" options={{ title: 'Nuevo estado' }} />
+          </Drawer>
+          {mostrarBarraInferior ? <BottomNav /> : null}
         </View>
-      ) : null}
+
+        {verificandoAcceso || (!esRutaPublica && !desbloqueado) ? (
+          <View style={styles.accessOverlay}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.loadingText}>Verificando acceso...</Text>
+          </View>
+        ) : null}
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

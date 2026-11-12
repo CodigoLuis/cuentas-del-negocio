@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { crearNegocioInicial } from '../src/services/onboardingService';
 import { guardarPin } from '../src/services/pinService';
 import { obtenerContexto } from '../src/services/contextoService';
@@ -26,6 +27,7 @@ import { parsearDecimal, parsearMonto } from '../src/lib/numeros';
 
 export default function Onboarding() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const setContexto = useAppStore((state) => state.setContexto);
   const setDesbloqueado = useAppStore((state) => state.setDesbloqueado);
 
@@ -238,10 +240,17 @@ export default function Onboarding() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={0}
     >
       <StatusBar style="dark" hidden={false} />
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 60 },
+        ]}
+      >
         <View style={styles.hero}>
           <Text style={styles.heroIcon}>🏪</Text>
           <Text style={styles.heroTitle}>Cuentas del Negocio</Text>

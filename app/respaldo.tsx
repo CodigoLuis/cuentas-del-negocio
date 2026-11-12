@@ -13,6 +13,7 @@ import {
   type DestinoCopia,
 } from '../src/services/backupService';
 import { Button, Card, COLORS, Divider, KeyValueRow, SectionTitle } from '../src/components/ui';
+import { useAppStore } from '../src/store/useAppStore';
 import { formatearEntero } from '../src/lib/format';
 
 interface ResumenBackup {
@@ -29,6 +30,7 @@ export default function Respaldo() {
   const [loading, setLoading] = useState(true);
   const [exportando, setExportando] = useState(false);
   const [restaurando, setRestaurando] = useState(false);
+  const setOperacionExterna = useAppStore((state) => state.setOperacionExterna);
 
   const cargar = useCallback(async () => {
     try {
@@ -62,6 +64,7 @@ export default function Respaldo() {
 
   const ejecutarExportacion = async (destino: DestinoCopia) => {
     try {
+      setOperacionExterna(true);
       setExportando(true);
       const resultado = await exportarCopiaBaseDatos(destino);
       Alert.alert(
@@ -74,6 +77,7 @@ export default function Respaldo() {
       Alert.alert('No se pudo exportar', error?.message ?? 'Inténtalo de nuevo.');
     } finally {
       setExportando(false);
+      setOperacionExterna(false);
     }
   };
 
@@ -101,6 +105,7 @@ export default function Respaldo() {
 
   const ejecutarRestauracion = async (copia: CopiaSeleccionada) => {
     try {
+      setOperacionExterna(true);
       setRestaurando(true);
       await restaurarCopiaBaseDatos(copia);
       Alert.alert(
@@ -112,6 +117,7 @@ export default function Respaldo() {
       Alert.alert('No se pudo restaurar', error?.message ?? 'La copia no se pudo aplicar.');
     } finally {
       setRestaurando(false);
+      setOperacionExterna(false);
     }
   };
 

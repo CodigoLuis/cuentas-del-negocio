@@ -3,12 +3,14 @@ import { create } from 'zustand';
 interface AppState {
   hasNegocio: boolean;
   desbloqueado: boolean;
+  operacionExterna: boolean;
   negocioId: number | null;
   nombreNegocio: string;
   tasaActual: number;
   tasaId: number | null;
   setHasNegocio: (value: boolean) => void;
   setDesbloqueado: (value: boolean) => void;
+  setOperacionExterna: (value: boolean) => void;
   setContexto: (contexto: {
     negocioId: number;
     nombreNegocio: string;
@@ -25,12 +27,14 @@ interface AppState {
 export const useAppStore = create<AppState>((set) => ({
   hasNegocio: false,
   desbloqueado: false,
+  operacionExterna: false,
   negocioId: null,
   nombreNegocio: '',
   tasaActual: 0,
   tasaId: null,
   setHasNegocio: (value) => set({ hasNegocio: value }),
   setDesbloqueado: (value) => set({ desbloqueado: value }),
+  setOperacionExterna: (value) => set({ operacionExterna: value }),
   setContexto: (contexto) =>
     set({
       hasNegocio: true,
@@ -43,6 +47,7 @@ export const useAppStore = create<AppState>((set) => ({
     set({
       hasNegocio: false,
       desbloqueado: false,
+      operacionExterna: false,
       negocioId: null,
       nombreNegocio: '',
       tasaActual: 0,

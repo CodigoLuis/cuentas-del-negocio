@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter, type Href } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { obtenerSeccion, type SeccionMenu } from '../lib/navegacion';
 import { COLORS } from './ui';
 
@@ -27,10 +28,12 @@ const ITEMS: ItemBarra[] = [
 export function BottomNav() {
   const router = useRouter();
   const pathname = usePathname();
+  const insets = useSafeAreaInsets();
   const activa = obtenerSeccion(pathname);
+  const paddingBottom = Math.max(insets.bottom, 8);
 
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { height: 58 + paddingBottom, paddingBottom }]}>
       {ITEMS.map((item) => {
         const seleccionada = item.seccion === activa;
         const color = seleccionada ? COLORS.primary : COLORS.textMuted;
