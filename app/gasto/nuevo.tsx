@@ -119,6 +119,9 @@ export default function NuevoGasto() {
     setFecha(hoyFechaInput());
     setFechaError(null);
     setNota('');
+    setCategoria(tipo === 'operativo' ? CATEGORIAS_OPERATIVAS[0] : CATEGORIAS_PERSONALES[0]);
+    setMoneda('VES');
+    setUbicacion('efectivo');
     router.replace({ pathname: '/gasto/lista', params: { tipo } });
   };
 

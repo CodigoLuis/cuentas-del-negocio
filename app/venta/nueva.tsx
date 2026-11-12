@@ -276,6 +276,26 @@ export default function NuevaVenta() {
     setModalConfirmacion(true);
   };
 
+  const cancelarOperacion = () => {
+    Alert.alert(
+      'Cancelar venta',
+      'Se descartarán los datos que llevas en este formulario.',
+      [
+        { text: 'Seguir editando', style: 'cancel' },
+        {
+          text: 'Sí, cancelar',
+          style: 'destructive',
+          onPress: () => {
+            setModalConfirmacion(false);
+            limpiarFormulario();
+            router.replace('/facturas');
+          },
+        },
+      ],
+      { cancelable: true }
+    );
+  };
+
   const guardarConfirmado = async () => {
     const datos = validarFormulario();
     const ctx = contexto;
@@ -625,6 +645,12 @@ export default function NuevaVenta() {
         onPress={solicitarConfirmacion}
         loading={guardando}
         disabled={!cliente || items.length === 0}
+      />
+      <Button
+        label="Cancelar venta"
+        variant="outline"
+        onPress={cancelarOperacion}
+        style={{ marginTop: 10 }}
       />
       <View style={{ height: 30 }} />
 

@@ -92,6 +92,16 @@ export default function NuevoPedido() {
     setNotaLinea('');
   };
 
+  const limpiarFormulario = () => {
+    setClienteId(null);
+    setFecha(hoyFechaInput());
+    setFechaError(null);
+    setEntrega('');
+    setNota('');
+    limpiarEntrada();
+    setItems([]);
+  };
+
   const productoSeleccionado = productos.find((item) => item.id === productoId);
   const unidadSeleccionada = productoSeleccionado?.unidadDefault?.trim() || 'kg';
 
@@ -187,6 +197,7 @@ export default function NuevoPedido() {
       setGuardando(false);
     }
 
+    limpiarFormulario();
     Alert.alert(
       'Pedido registrado',
       'El pedido quedó pendiente. Puedes marcarlo como realizado o descartarlo.',

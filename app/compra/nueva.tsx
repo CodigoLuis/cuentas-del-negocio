@@ -341,6 +341,26 @@ export default function NuevaCompra() {
     setModalConfirmacion(true);
   };
 
+  const cancelarOperacion = () => {
+    Alert.alert(
+      'Cancelar compra',
+      'Se descartarán los datos que llevas en este formulario.',
+      [
+        { text: 'Seguir editando', style: 'cancel' },
+        {
+          text: 'Sí, cancelar',
+          style: 'destructive',
+          onPress: () => {
+            setModalConfirmacion(false);
+            limpiarFormulario();
+            router.replace('/compras');
+          },
+        },
+      ],
+      { cancelable: true }
+    );
+  };
+
   const guardarConfirmado = async () => {
     const datos = validarFormulario();
     const ctx = contexto;
@@ -710,6 +730,12 @@ export default function NuevaCompra() {
         label={guardando ? 'Guardando...' : 'Registrar compra'}
         onPress={solicitarConfirmacion}
         loading={guardando}
+      />
+      <Button
+        label="Cancelar compra"
+        variant="outline"
+        onPress={cancelarOperacion}
+        style={{ marginTop: 10 }}
       />
       <View style={{ height: 30 }} />
 

@@ -91,6 +91,8 @@ export default function NuevoIngresoCaja() {
     setFecha(hoyFechaInput());
     setFechaError(null);
     setNota('');
+    setMoneda('VES');
+    setUbicacion('banco');
     Alert.alert(
       'Ingreso registrado',
       'El dinero ya está disponible en el bolsillo y quedó registrado en la caja.',

@@ -144,6 +144,8 @@ export default function NuevaConversion() {
     setNota('');
     setFecha(hoyFechaInput());
     setFechaError(null);
+    setOrigenKey('divisas');
+    setDestinoKey('efectivo');
     router.replace('/caja/movimientos');
   };
 
