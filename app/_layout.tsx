@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import { usePathname, useRouter, type Href } from 'expo-router';
+import { DrawerActions } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useDatabase } from '../src/hooks/useDatabase';
 import { useAppStore } from '../src/store/useAppStore';
@@ -78,19 +79,13 @@ function CustomDrawerContent(props: any) {
   const seccionActiva = obtenerSeccion(pathname);
   const opciones = MENUS_DINAMICOS[seccionActiva] ?? MENUS_DINAMICOS.dashboard;
 
-  // Cierra el drawer después de navegar. En algunos Android el cierre lanzado
-  // antes del cambio de ruta se pierde durante la transición.
-  useEffect(() => {
-    props.navigation.closeDrawer();
-  }, [pathname, props.navigation]);
-
   const navegar = (ruta: string) => {
-    props.navigation.closeDrawer();
-    requestAnimationFrame(() => router.push(ruta as Href));
+    props.navigation.dispatch(DrawerActions.closeDrawer());
+    setTimeout(() => router.push(ruta as Href), 220);
   };
 
   const bloquear = () => {
-    props.navigation.closeDrawer();
+    props.navigation.dispatch(DrawerActions.closeDrawer());
     setDesbloqueado(false);
     router.replace('/pin');
   };

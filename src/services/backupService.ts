@@ -71,9 +71,26 @@ export async function exportarCopiaBaseDatos(
   if (destino === 'carpeta') {
     const carpeta = await Directory.pickDirectoryAsync();
     const archivoOrigen = new File(uri);
-    const archivoDestino = new File(carpeta, nombre);
-    await archivoOrigen.copy(archivoDestino, { overwrite: true });
-    return { uri: archivoDestino.uri, destino, nombre };
+    const nombreAlternativo = `${nombre.replace(/\.db$/i, '')}-${Date.now()}.db`;
+
+    let archivoDestino: File | null = null;
+    for (const candidato of [nombre, nombreAlternativo]) {
+      try {
+        archivoDestino = carpeta.createFile(candidato, 'application/octet-stream');
+        break;
+      } catch {
+        // Si ya existe una carpeta o archivo con ese nombre, se intenta otro.
+      }
+    }
+
+    if (!archivoDestino) {
+      throw new Error('No se pudo crear el archivo en la carpeta seleccionada.');
+    }
+
+    const contenido = await archivoOrigen.bytes();
+    archivoDestino.write(contenido);
+
+    return { uri: archivoDestino.uri, destino, nombre: archivoDestino.name };
   }
 
   if (!(await Sharing.isAvailableAsync())) {
