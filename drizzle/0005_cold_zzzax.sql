@@ -1,0 +1,1 @@
+ALTER TABLE `conversion_moneda` ADD `anulada` integer DEFAULT false NOT NULL;

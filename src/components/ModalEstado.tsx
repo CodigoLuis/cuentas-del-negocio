@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { registrarEstado } from '../services/productoService';
+import { editarEstado, registrarEstado } from '../services/productoService';
 import { Button, COLORS, Input } from './ui';
 import type { EstadoProducto } from '../db/repositories/productoRepo';
 
@@ -17,14 +17,15 @@ interface ModalEstadoProps {
   visible: boolean;
   onClose: () => void;
   onCreated: (estado: EstadoProducto) => void;
+  estado?: EstadoProducto | null;
 }
 
-/** Modal para crear un estado de producto sin salir de la pantalla de compra. */
-export function ModalEstado({ visible, onClose, onCreated }: ModalEstadoProps) {
+/** Modal para crear o editar un estado de producto. */
+export function ModalEstado({ visible, onClose, onCreated, estado }: ModalEstadoProps) {
   const [nombre, setNombre] = useState('');
   const [guardando, setGuardando] = useState(false);
 
-  const reiniciar = () => setNombre('');
+  const reiniciar = () => setNombre(estado?.nombre ?? '');
 
   const guardar = async () => {
     if (!nombre.trim()) {
@@ -34,11 +35,16 @@ export function ModalEstado({ visible, onClose, onCreated }: ModalEstadoProps) {
 
     try {
       setGuardando(true);
-      const creado = await registrarEstado(nombre);
-      onCreated(creado);
+      const guardado = estado
+        ? await editarEstado(estado.id, nombre)
+        : await registrarEstado(nombre);
+      onCreated(guardado);
       onClose();
     } catch (e: any) {
-      Alert.alert('No se pudo crear el estado', e?.message ?? 'Inténtalo de nuevo.');
+      Alert.alert(
+        estado ? 'No se pudo actualizar el estado' : 'No se pudo crear el estado',
+        e?.message ?? 'Inténtalo de nuevo.'
+      );
     } finally {
       setGuardando(false);
     }
@@ -66,9 +72,11 @@ export function ModalEstado({ visible, onClose, onCreated }: ModalEstadoProps) {
         <View style={styles.sheet} accessibilityViewIsModal>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Nuevo estado</Text>
+              <Text style={styles.title}>{estado ? 'Editar estado' : 'Nuevo estado'}</Text>
               <Text style={styles.subtitle}>
-                Clasifica el producto: limpia, sucia, seleccionada, verde, maduro, etc.
+                {estado
+                  ? 'Cambia el nombre del estado. El historial se conserva.'
+                  : 'Clasifica el producto: limpia, sucia, seleccionada, verde, maduro, etc.'}
               </Text>
             </View>
             <Pressable
@@ -91,7 +99,7 @@ export function ModalEstado({ visible, onClose, onCreated }: ModalEstadoProps) {
           />
 
           <Button
-            label={guardando ? 'Guardando...' : 'Crear estado'}
+            label={guardando ? 'Guardando...' : estado ? 'Guardar cambios' : 'Crear estado'}
             onPress={guardar}
             loading={guardando}
           />

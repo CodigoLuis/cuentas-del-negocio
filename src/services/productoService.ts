@@ -1,8 +1,15 @@
 import {
+  actualizarCategoria,
+  actualizarEstado,
+  actualizarProducto,
   crearCategoriaProducto,
   crearEstado,
   crearProducto,
+  desactivarCategoria,
+  desactivarEstado,
+  desactivarProducto,
   obtenerCategoriasProducto,
+  obtenerCategoriasRegistradas,
   obtenerEstadosProducto,
   obtenerProductoPorId,
   obtenerProductosConStock,
@@ -19,6 +26,37 @@ export async function listarEstados() {
 
 export async function listarCategorias() {
   return obtenerCategoriasProducto();
+}
+
+export async function listarCategoriasRegistradas() {
+  return obtenerCategoriasRegistradas();
+}
+
+export async function editarProducto(
+  productoId: number,
+  datos: { nombre: string; categoria?: string | null; unidadDefault?: string }
+) {
+  return actualizarProducto(productoId, datos);
+}
+
+export async function desactivarProductoCatalogo(productoId: number) {
+  return desactivarProducto(productoId);
+}
+
+export async function editarEstado(estadoId: number, nombre: string) {
+  return actualizarEstado(estadoId, nombre);
+}
+
+export async function desactivarEstadoCatalogo(estadoId: number) {
+  return desactivarEstado(estadoId);
+}
+
+export async function editarCategoria(categoriaId: number, nombre: string) {
+  return actualizarCategoria(categoriaId, nombre);
+}
+
+export async function desactivarCategoriaCatalogo(categoriaId: number) {
+  return desactivarCategoria(categoriaId);
 }
 
 export async function registrarCategoria(nombre: string) {

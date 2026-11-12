@@ -6,6 +6,7 @@ import m0001 from './0001_daily_rawhide_kid.sql';
 import m0002 from './0002_quiet_rocket_racer.sql';
 import m0003 from './0003_milky_monster_badoon.sql';
 import m0004 from './0004_foamy_albert_cleary.sql';
+import m0005 from './0005_cold_zzzax.sql';
 
   export default {
     journal,
@@ -14,7 +15,8 @@ import m0004 from './0004_foamy_albert_cleary.sql';
 m0001,
 m0002,
 m0003,
-m0004
+m0004,
+m0005
     }
   }
   

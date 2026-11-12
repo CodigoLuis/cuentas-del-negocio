@@ -3,6 +3,7 @@ import { Drawer } from 'expo-router/drawer';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
   ActivityIndicator,
+  AppState,
   ScrollView,
   StyleSheet,
   Text,
@@ -176,6 +177,18 @@ export default function RootLayout() {
     if (verificandoAcceso || esRutaPublica || desbloqueado) return;
     router.replace(hayNegocio ? '/pin' : '/onboarding');
   }, [desbloqueado, esRutaPublica, hayNegocio, router, verificandoAcceso]);
+
+  useEffect(() => {
+    if (!desbloqueado) return;
+
+    const suscripcion = AppState.addEventListener('change', (estado) => {
+      if (estado !== 'background') return;
+      setDesbloqueado(false);
+      router.replace('/pin');
+    });
+
+    return () => suscripcion.remove();
+  }, [desbloqueado, router, setDesbloqueado]);
 
   if (error) {
     return (

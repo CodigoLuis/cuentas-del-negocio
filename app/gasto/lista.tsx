@@ -1,8 +1,17 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { requerirContexto } from '../../src/services/contextoService';
 import { listarGastosNegocio } from '../../src/services/gastoService';
+import { anularGastoNegocio } from '../../src/services/anulacionService';
 import { Badge, Button, Card, Chip, COLORS, EmptyState } from '../../src/components/ui';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { SelectorPeriodo, useFiltroPeriodo } from '../../src/components/FiltroPeriodo';
@@ -17,6 +26,7 @@ export default function ListaGastos() {
   const [gastos, setGastos] = useState<GastoListado[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [anulando, setAnulando] = useState<number | null>(null);
 
   const { preset, setPreset, desdeCustom, setDesdeCustom, hastaCustom, setHastaCustom, rango } =
     useFiltroPeriodo('mes');
@@ -45,6 +55,42 @@ export default function ListaGastos() {
     router.setParams({ tipo: nuevo });
     setLoading(true);
     cargar(nuevo);
+  };
+
+  const ejecutarAnulacion = async (gasto: GastoListado) => {
+    try {
+      setAnulando(gasto.id);
+      const contexto = await requerirContexto();
+      await anularGastoNegocio(contexto.negocio.id, gasto.tipo, gasto.id);
+      await cargar(gasto.tipo);
+      Alert.alert('Gasto anulado', 'El monto se revirtió correctamente en caja.');
+    } catch (e: any) {
+      Alert.alert('No se pudo anular', e?.message ?? 'Inténtalo de nuevo.');
+    } finally {
+      setAnulando(null);
+    }
+  };
+
+  const confirmarAnulacion = (gasto: GastoListado) => {
+    Alert.alert('Anular gasto', 'Se devolverá el monto a la caja y el gasto dejará de contar.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Continuar',
+        style: 'destructive',
+        onPress: () => {
+          Alert.alert('Confirmación final', '¿Confirmas que deseas anular este gasto?', [
+            { text: 'No, volver', style: 'cancel' },
+            {
+              text: 'Sí, anular',
+              style: 'destructive',
+              onPress: () => {
+                void ejecutarAnulacion(gasto);
+              },
+            },
+          ]);
+        },
+      },
+    ]);
   };
 
   const filtrados = useMemo(
@@ -136,12 +182,23 @@ export default function ListaGastos() {
                 label={item.moneda === 'USD' ? 'Dólares' : 'Bolívares'}
                 tone={item.moneda === 'USD' ? 'success' : 'neutral'}
               />
-              <NumeroDecimal
-                valor={item.montoBs}
-                decimales={2}
-                prefijo="Bs. "
-                style={styles.bsAmount}
-              />
+              <View style={styles.cardBottomRight}>
+                <NumeroDecimal
+                  valor={item.montoBs}
+                  decimales={2}
+                  prefijo="Bs. "
+                  style={styles.bsAmount}
+                />
+                <Pressable
+                  onPress={() => confirmarAnulacion(item)}
+                  disabled={anulando === item.id}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.anularText}>
+                    {anulando === item.id ? 'Anulando...' : 'Anular'}
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           </Card>
         )}
@@ -195,5 +252,7 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.border,
   },
   bsAmount: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600' },
+  cardBottomRight: { alignItems: 'flex-end', gap: 4 },
+  anularText: { fontSize: 11, color: COLORS.danger, fontWeight: '800' },
   error: { color: COLORS.danger, paddingHorizontal: 20, paddingTop: 10 },
 });

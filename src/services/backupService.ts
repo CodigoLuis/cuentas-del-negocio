@@ -9,13 +9,21 @@ const NOMBRE_COPIA_PREVIA = 'cuentas_del_negocio_antes_restaurar.db';
 const TABLAS_REQUERIDAS = [
   'negocio',
   'persona',
+  'tasa_cambio',
+  'producto_base',
+  'estado_producto',
+  'categoria_producto',
   'factura',
   'factura_item',
-  'producto_base',
-  'tasa_cambio',
+  'lote_consumo',
   'abono',
-  'caja_movimiento',
+  'pedido',
+  'pedido_item',
   'merma',
+  'gasto_operativo',
+  'gasto_personal',
+  'caja_movimiento',
+  'conversion_moneda',
 ];
 
 type BaseDatos = Awaited<ReturnType<typeof openDatabaseAsync>>;

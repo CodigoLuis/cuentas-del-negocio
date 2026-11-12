@@ -36,6 +36,11 @@ Se completó el **núcleo operativo**:
 - Recordatorios locales de vencimiento a las 9:00 para facturas a crédito y compras fiadas con fecha de vencimiento. En Expo Go se omiten sin romper la app; requieren development build o app instalada.
 - Exportación Excel/CSV de los listados de facturas y compras y del historial de mermas.
 - Exportación y restauración real de copias SQLite, con validación del archivo, copia previa de seguridad y doble confirmación.
+- Restauración directa desde la pantalla inicial para cambiar de teléfono, sin crear un negocio ficticio.
+- Anulación de ventas y compras con reversión de stock, FIFO, caja y abonos.
+- Anulación de pagos, gastos operativos/personales y conversiones con compensación en caja.
+- Edición y desactivación de productos, categorías y estados, con historial conservado.
+- Auto-bloqueo de la app al pasar a segundo plano.
 
 Funciones diferidas de forma explícita: notificaciones push, reportes exportables adicionales y alertas automáticas avanzadas.
 

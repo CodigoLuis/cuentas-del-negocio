@@ -1,7 +1,16 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { requerirContexto } from '../../src/services/contextoService';
+import { anularConversionMoneda } from '../../src/services/anulacionService';
 import {
   esEntrada,
   listarMovimientosFiltrados,
@@ -73,6 +82,7 @@ export default function MovimientosCaja() {
   const [hastaCustom, setHastaCustom] = useState(hoyFechaInput());
   const [limite, setLimite] = useState(LIMITE_INICIAL);
   const solicitudRef = useRef(0);
+  const [anulandoConversion, setAnulandoConversion] = useState<number | null>(null);
 
   const rango: RangoExportacion | null = useMemo(() => {
     if (preset === 'semana') return rangoSemanaActual();
@@ -139,6 +149,46 @@ export default function MovimientosCaja() {
   const cambiarHasta = (valor: string) => {
     setHastaCustom(valor);
     setLimite(LIMITE_INICIAL);
+  };
+
+  const ejecutarAnulacionConversion = async (conversionId: number) => {
+    try {
+      setAnulandoConversion(conversionId);
+      const contexto = await requerirContexto();
+      await anularConversionMoneda(contexto.negocio.id, conversionId);
+      await cargar();
+      Alert.alert('Cambio anulado', 'Los movimientos de caja fueron compensados correctamente.');
+    } catch (e: any) {
+      Alert.alert('No se pudo anular', e?.message ?? 'Inténtalo de nuevo.');
+    } finally {
+      setAnulandoConversion(null);
+    }
+  };
+
+  const confirmarAnulacionConversion = (conversionId: number) => {
+    Alert.alert(
+      'Anular cambio de moneda',
+      'Se compensarán los movimientos de entrada y salida en caja.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Continuar',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert('Confirmación final', '¿Confirmas que deseas anular este cambio?', [
+              { text: 'No, volver', style: 'cancel' },
+              {
+                text: 'Sí, anular',
+                style: 'destructive',
+                onPress: () => {
+                  void ejecutarAnulacionConversion(conversionId);
+                },
+              },
+            ]);
+          },
+        },
+      ]
+    );
   };
 
   const filtrados = useMemo(
@@ -386,12 +436,29 @@ export default function MovimientosCaja() {
                   label={entrada ? 'Entrada' : 'Salida'}
                   tone={entrada ? 'success' : 'danger'}
                 />
-                <NumeroDecimal
-                  valor={Number(movimiento.montoUsdEquivalente) || 0}
-                  decimales={2}
-                  prefijo="≈ $"
-                  style={styles.movementUsd}
-                />
+                <View style={styles.movementBottomRight}>
+                  {movimiento.referenciaTipo === 'conversion' && movimiento.referenciaId ? (
+                    <Pressable
+                      onPress={() =>
+                        confirmarAnulacionConversion(movimiento.referenciaId as number)
+                      }
+                      disabled={anulandoConversion === movimiento.referenciaId}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.anularConversionText}>
+                        {anulandoConversion === movimiento.referenciaId
+                          ? 'Anulando...'
+                          : 'Anular cambio'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  <NumeroDecimal
+                    valor={Number(movimiento.montoUsdEquivalente) || 0}
+                    decimales={2}
+                    prefijo="≈ $"
+                    style={styles.movementUsd}
+                  />
+                </View>
               </View>
             </Card>
           );
@@ -452,5 +519,7 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.border,
   },
   movementUsd: { fontSize: 11, color: COLORS.textMuted },
+  movementBottomRight: { alignItems: 'flex-end', gap: 3 },
+  anularConversionText: { fontSize: 10, color: COLORS.danger, fontWeight: '800' },
   error: { color: COLORS.danger, marginBottom: 10 },
 });

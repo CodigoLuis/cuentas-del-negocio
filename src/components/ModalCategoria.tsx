@@ -9,21 +9,23 @@ import {
   Text,
   View,
 } from 'react-native';
-import { registrarCategoria } from '../services/productoService';
+import { editarCategoria, registrarCategoria } from '../services/productoService';
 import { Button, COLORS, Input } from './ui';
+import type { CategoriaProducto } from '../db/repositories/productoRepo';
 
 interface ModalCategoriaProps {
   visible: boolean;
   onClose: () => void;
   onCreated: (nombre: string) => void;
+  categoria?: CategoriaProducto | null;
 }
 
-/** Modal para crear una categoría de producto. */
-export function ModalCategoria({ visible, onClose, onCreated }: ModalCategoriaProps) {
+/** Modal para crear o editar una categoría de producto. */
+export function ModalCategoria({ visible, onClose, onCreated, categoria }: ModalCategoriaProps) {
   const [nombre, setNombre] = useState('');
   const [guardando, setGuardando] = useState(false);
 
-  const reiniciar = () => setNombre('');
+  const reiniciar = () => setNombre(categoria?.nombre ?? '');
 
   const guardar = async () => {
     if (!nombre.trim()) {
@@ -33,11 +35,19 @@ export function ModalCategoria({ visible, onClose, onCreated }: ModalCategoriaPr
 
     try {
       setGuardando(true);
-      const creada = await registrarCategoria(nombre);
-      onCreated(creada);
+      if (categoria) {
+        const actualizada = await editarCategoria(categoria.id, nombre);
+        onCreated(actualizada.nombre);
+      } else {
+        const creada = await registrarCategoria(nombre);
+        onCreated(creada);
+      }
       onClose();
     } catch (e: any) {
-      Alert.alert('No se pudo crear la categoría', e?.message ?? 'Inténtalo de nuevo.');
+      Alert.alert(
+        categoria ? 'No se pudo actualizar la categoría' : 'No se pudo crear la categoría',
+        e?.message ?? 'Inténtalo de nuevo.'
+      );
     } finally {
       setGuardando(false);
     }
@@ -65,7 +75,7 @@ export function ModalCategoria({ visible, onClose, onCreated }: ModalCategoriaPr
         <View style={styles.sheet} accessibilityViewIsModal>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Nueva categoría</Text>
+              <Text style={styles.title}>{categoria ? 'Editar categoría' : 'Nueva categoría'}</Text>
               <Text style={styles.subtitle}>
                 Agrupa productos para encontrarlos más rápido al comprar o vender.
               </Text>
@@ -90,7 +100,7 @@ export function ModalCategoria({ visible, onClose, onCreated }: ModalCategoriaPr
           />
 
           <Button
-            label={guardando ? 'Guardando...' : 'Crear categoría'}
+            label={guardando ? 'Guardando...' : categoria ? 'Guardar cambios' : 'Crear categoría'}
             onPress={guardar}
             loading={guardando}
           />

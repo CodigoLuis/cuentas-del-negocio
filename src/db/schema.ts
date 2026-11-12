@@ -374,6 +374,7 @@ export const conversionMoneda = sqliteTable(
       .references(() => tasaCambio.id),
     comisionUsd: real('comision_usd').notNull().default(0),
     nota: text('nota'),
+    anulada: integer('anulada', { mode: 'boolean' }).notNull().default(false),
     creadoEn: text('creado_en').notNull(),
   },
   (table) => ({

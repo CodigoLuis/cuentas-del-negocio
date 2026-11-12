@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Pressable,
   ScrollView,
   Share,
   StyleSheet,
@@ -19,6 +20,11 @@ import {
   programarRecordatorioFactura,
   quitarRecordatorioFactura,
 } from '../../src/services/notificacionService';
+import {
+  anularFacturaCompra,
+  anularFacturaVenta,
+  anularPagoAbono,
+} from '../../src/services/anulacionService';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import {
   Badge,
@@ -77,6 +83,8 @@ export default function DetalleFactura() {
   const [vencimientoEdicion, setVencimientoEdicion] = useState('');
   const [notaEdicion, setNotaEdicion] = useState('');
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
+  const [anulandoDocumento, setAnulandoDocumento] = useState(false);
+  const [anulandoAbonoId, setAnulandoAbonoId] = useState<number | null>(null);
 
   const cargar = useCallback(
     async (mostrarError = true) => {
@@ -233,6 +241,104 @@ export default function DetalleFactura() {
     } finally {
       setCompartiendoSimple(false);
     }
+  };
+
+  const ejecutarAnulacionDocumento = async () => {
+    if (!detalle) return;
+    try {
+      setAnulandoDocumento(true);
+      const contexto = await requerirContexto();
+      if (esCompra) {
+        await anularFacturaCompra(contexto.negocio.id, detalle.factura.id);
+      } else {
+        await anularFacturaVenta(contexto.negocio.id, detalle.factura.id);
+      }
+      await cargar(false);
+      Alert.alert(
+        esCompra ? 'Compra anulada' : 'Venta anulada',
+        'El documento quedó anulado y se revirtieron stock, caja y abonos cuando correspondía.'
+      );
+    } catch (e: any) {
+      Alert.alert('No se pudo anular', e?.message ?? 'Inténtalo de nuevo.');
+    } finally {
+      setAnulandoDocumento(false);
+    }
+  };
+
+  const confirmarAnulacionDocumento = () => {
+    if (!detalle) return;
+    Alert.alert(
+      esCompra ? 'Anular compra' : 'Anular venta',
+      esCompra
+        ? 'Se revertirá la entrada de mercancía, la caja y los pagos. Solo se permite si la mercancía no fue vendida ni mermada.'
+        : 'Se devolverá la mercancía al stock, se liberarán los lotes FIFO y se revertirán caja y abonos.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Continuar',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              'Confirmación final',
+              `¿Confirmas que deseas anular ${esCompra ? 'esta compra' : 'esta venta'}?`,
+              [
+                { text: 'No, volver', style: 'cancel' },
+                {
+                  text: 'Sí, anular',
+                  style: 'destructive',
+                  onPress: () => {
+                    void ejecutarAnulacionDocumento();
+                  },
+                },
+              ]
+            );
+          },
+        },
+      ]
+    );
+  };
+
+  const ejecutarAnulacionAbono = async (abonoId: number) => {
+    try {
+      setAnulandoAbonoId(abonoId);
+      const contexto = await requerirContexto();
+      await anularPagoAbono(contexto.negocio.id, abonoId);
+      await cargar(false);
+      Alert.alert(
+        'Pago anulado',
+        'El movimiento se revirtió en caja y el saldo del documento fue recalculado.'
+      );
+    } catch (e: any) {
+      Alert.alert('No se pudo anular el pago', e?.message ?? 'Inténtalo de nuevo.');
+    } finally {
+      setAnulandoAbonoId(null);
+    }
+  };
+
+  const confirmarAnulacionAbono = (abonoId: number) => {
+    Alert.alert(
+      'Anular pago',
+      'Se revertirá este pago en caja y se recalculará el saldo del documento.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Continuar',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert('Confirmación final', '¿Confirmas que deseas anular este pago?', [
+              { text: 'No, volver', style: 'cancel' },
+              {
+                text: 'Sí, anular',
+                style: 'destructive',
+                onPress: () => {
+                  void ejecutarAnulacionAbono(abonoId);
+                },
+              },
+            ]);
+          },
+        },
+      ]
+    );
   };
 
   const guardarEdicion = async () => {
@@ -406,7 +512,9 @@ export default function DetalleFactura() {
         ? 'danger'
         : 'warning';
   const formaPagoTexto = etiquetaFormaPago(factura.metodoPago, factura.estado);
-  const mostrarPagos = factura.metodoPago === 'credito' || detalle.saldoUsd > 0.0001;
+  const mostrarPagos =
+    detalle.factura.estado !== 'anulada' &&
+    (factura.metodoPago === 'credito' || detalle.saldoUsd > 0.0001);
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -521,6 +629,15 @@ export default function DetalleFactura() {
                         <Text style={styles.referenceValue}>{abono.referencia}</Text>
                       </View>
                     ) : null}
+                    <Pressable
+                      onPress={() => confirmarAnulacionAbono(abono.id)}
+                      disabled={anulandoAbonoId === abono.id}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.anularAbonoText}>
+                        {anulandoAbonoId === abono.id ? 'Anulando...' : 'Anular pago'}
+                      </Text>
+                    </Pressable>
                   </View>
                   <NumeroDecimal
                     valor={Number(abono.montoBs) || 0}
@@ -551,11 +668,23 @@ export default function DetalleFactura() {
         </>
       ) : null}
 
-      {detalle.saldoUsd > 0.0001 ? (
+      {detalle.factura.estado === 'anulada' ? (
+        <Badge label="Documento anulado" tone="danger" />
+      ) : detalle.saldoUsd > 0.0001 ? (
         <Button label={esCompra ? 'Registrar pago' : 'Registrar abono'} onPress={abrirModal} />
       ) : (
         <Badge label="Documento pagado" tone="success" />
       )}
+
+      {detalle.factura.estado !== 'anulada' ? (
+        <Button
+          label={esCompra ? 'Anular compra' : 'Anular venta'}
+          variant="danger"
+          onPress={confirmarAnulacionDocumento}
+          loading={anulandoDocumento}
+          style={{ marginTop: 10 }}
+        />
+      ) : null}
 
       <Button
         label="Volver"
@@ -785,6 +914,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   referenceValue: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
+  anularAbonoText: { fontSize: 11, color: COLORS.danger, fontWeight: '800', marginTop: 6 },
   abonoBs: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600' },
   saldoCard: { padding: 18, alignItems: 'center', marginTop: 16, marginBottom: 14 },
   saldoLabel: { fontSize: 10, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 1 },

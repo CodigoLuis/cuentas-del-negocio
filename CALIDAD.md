@@ -78,7 +78,7 @@ Alcance evaluado: **núcleo operativo** (ventas, compras, FIFO, mermas, recibo P
 | `npx.cmd expo config --type public`              | **OK** (`EXPO_CONFIG_EXIT=0`)                           |
 | `cmd /c "npx.cmd expo lint"`                     | **OK** (`EXPO_LINT_EXIT=0`)                             |
 | `npm.cmd test`                                   | **OK** (37 pruebas, 0 fallos)                           |
-| `npx.cmd expo export --platform android`         | **OK** (`EXPORT_EXIT=0`; 2.314 módulos empaquetados)    |
+| `npx.cmd expo export --platform android`         | **OK** (`EXPORT_EXIT=0`; 2.319 módulos empaquetados)    |
 | `npm.cmd audit --json`                           | **Ejecutado** (37 vulnerabilidades, 0 críticas; exit 1) |
 
 **Nota sobre PowerShell:** ejecutar `npx.cmd expo lint` directamente en PowerShell puede mostrar `NativeCommandError` y un código de salida aparente `1` por cómo PowerShell trata la salida de npm. El mismo comando dentro de `cmd /c` termina con código `0`. El ESLint directo también termina en `0`.
@@ -175,7 +175,7 @@ Transitivas relevantes: `@expo/cli` (alta), `decode-uri-component` / `query-stri
 | Cobertura de pruebas                | ≥ 80 % en lógica crítica | No medida; 37 pruebas de utilidades       | Pendiente   |
 | Complejidad ciclomática por función | ≤ 10                     | No medida con herramienta                 | Pendiente   |
 | Duplicación de código               | ≤ 5 %                    | No medida; regla de saldo ya centralizada | Pendiente   |
-| Vulnerabilidades altas/críticas     | 0                        | 7 altas, 0 críticas                       | No cumplido |
+| Vulnerabilidades altas/críticas     | 0                        | 6 altas, 0 críticas                       | No cumplido |
 | Lighthouse performance / a11y       | ≥ 90                     | No aplica / no medido                     | Pendiente   |
 | Funciones públicas documentadas     | 100 %                    | Parcial                                   | Pendiente   |
 
@@ -271,11 +271,11 @@ Transitivas relevantes: `@expo/cli` (alta), `decode-uri-component` / `query-stri
 9. Probar el guard de PIN abriendo deep links directos a rutas internas en un dispositivo/emulador.
 10. Probar las migraciones `0001` y `0002` sobre una base de datos existente en un dispositivo real, además de la validación en memoria ya realizada.
 11. Implementar la edición de ítems, cantidades y precios de facturas/compras con reversión controlada de FIFO, stock, caja y abonos.
-12. Implementar la anulación de facturas, compras, gastos, abonos y conversiones con su reversión contable.
+12. Anulación de ventas, compras, abonos, gastos y conversiones implementada; falta probarla en dispositivo real, especialmente la reversión FIFO y de caja.
 13. Probar los recordatorios locales de vencimiento en un development build o app instalada, incluyendo permisos y reprogramación. En Expo Go se omiten a propósito.
 
 ---
 
 ## Conclusión
 
-El **núcleo operativo** está implementado y pasa las verificaciones estáticas de TypeScript, ESLint y Prettier, además de 37 pruebas unitarias de utilidades y un empaquetado Android correcto (2.314 módulos). Los formularios bloquean dobles toques y no presentan una recarga fallida como error de guardado. El acceso a las rutas internas queda protegido por el PIN, incluido el arranque mediante deep links. La aplicación queda en condiciones de ser probada en un dispositivo, pero **no se declara una entrega con la Puerta 2 completa**: faltan pruebas de integración/E2E, medición de accesibilidad/rendimiento y la reducción de las 7 vulnerabilidades altas. Estos puntos están documentados y priorizados para la siguiente fase.
+El **núcleo operativo** está implementado y pasa las verificaciones estáticas de TypeScript, ESLint y Prettier, además de 37 pruebas unitarias de utilidades y un empaquetado Android correcto (2.319 módulos). Los formularios bloquean dobles toques y no presentan una recarga fallida como error de guardado. El acceso a las rutas internas queda protegido por el PIN, incluido el arranque mediante deep links. La aplicación queda en condiciones de ser probada en un dispositivo, pero **no se declara una entrega con la Puerta 2 completa**: faltan pruebas de integración/E2E, medición de accesibilidad/rendimiento y la reducción de las 6 vulnerabilidades altas. Estos puntos están documentados y priorizados para la siguiente fase.

@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { listarCategorias, registrarProducto } from '../services/productoService';
+import { editarProducto, listarCategorias, registrarProducto } from '../services/productoService';
 import { ModalCategoria } from './ModalCategoria';
 import { Button, COLORS, Input, Select } from './ui';
 import type { ProductoBase } from '../db/repositories/productoRepo';
@@ -23,6 +23,8 @@ interface ModalProductoProps {
   onCreated: (producto: ProductoBase) => void;
   /** Categoría que debe quedar seleccionada al abrir el modal. */
   categoriaInicial?: string | null;
+  /** Producto existente para editarlo. */
+  producto?: ProductoBase | null;
 }
 
 /**
@@ -34,6 +36,7 @@ export function ModalProducto({
   onClose,
   onCreated,
   categoriaInicial,
+  producto,
 }: ModalProductoProps) {
   const [nombre, setNombre] = useState('');
   const [categoria, setCategoria] = useState('');
@@ -47,18 +50,19 @@ export function ModalProducto({
       const lista = await listarCategorias();
       setCategorias(lista);
       setCategoria((actual) => {
-        if (categoriaInicial && lista.includes(categoriaInicial)) return categoriaInicial;
+        const preferida = producto?.categoria?.trim() || categoriaInicial;
+        if (preferida && lista.includes(preferida)) return preferida;
         return actual && lista.includes(actual) ? actual : (lista[0] ?? '');
       });
     } catch (e: any) {
       Alert.alert('Error', e?.message ?? 'No se pudieron cargar las categorías.');
     }
-  }, [categoriaInicial]);
+  }, [categoriaInicial, producto?.categoria]);
 
   const reiniciar = () => {
-    setNombre('');
-    setCategoria('');
-    setUnidad('kg');
+    setNombre(producto?.nombre ?? '');
+    setCategoria(producto?.categoria ?? '');
+    setUnidad(producto?.unidadDefault?.trim() || 'kg');
     setModalCategoria(false);
     cargar();
   };
@@ -71,15 +75,24 @@ export function ModalProducto({
 
     try {
       setGuardando(true);
-      const creado = await registrarProducto({
-        nombre,
-        categoria,
-        unidadDefault: unidad,
-      });
-      onCreated(creado);
+      const guardado = producto
+        ? await editarProducto(producto.id, {
+            nombre,
+            categoria,
+            unidadDefault: unidad,
+          })
+        : await registrarProducto({
+            nombre,
+            categoria,
+            unidadDefault: unidad,
+          });
+      onCreated(guardado);
       onClose();
     } catch (e: any) {
-      Alert.alert('No se pudo crear el producto', e?.message ?? 'Inténtalo de nuevo.');
+      Alert.alert(
+        producto ? 'No se pudo actualizar el producto' : 'No se pudo crear el producto',
+        e?.message ?? 'Inténtalo de nuevo.'
+      );
     } finally {
       setGuardando(false);
     }
@@ -116,9 +129,11 @@ export function ModalProducto({
         <View style={styles.sheet} accessibilityViewIsModal>
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Nuevo producto</Text>
+              <Text style={styles.title}>{producto ? 'Editar producto' : 'Nuevo producto'}</Text>
               <Text style={styles.subtitle}>
-                El stock inicia en 0 y se calcula con las compras, ventas y mermas.
+                {producto
+                  ? 'Actualiza el nombre, la categoría o la unidad de medida.'
+                  : 'El stock inicia en 0 y se calcula con las compras, ventas y mermas.'}
               </Text>
             </View>
             <Pressable
@@ -165,7 +180,7 @@ export function ModalProducto({
           </ScrollView>
 
           <Button
-            label={guardando ? 'Guardando...' : 'Crear producto'}
+            label={guardando ? 'Guardando...' : producto ? 'Guardar cambios' : 'Crear producto'}
             onPress={guardar}
             loading={guardando}
           />

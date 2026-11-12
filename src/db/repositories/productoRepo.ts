@@ -156,6 +156,112 @@ export async function obtenerStockProducto(productoId: number): Promise<number> 
   return Number(filas[0]?.stock) || 0;
 }
 
+/** Categorías registradas en la tabla, con su id para editar o desactivar. */
+export async function obtenerCategoriasRegistradas(): Promise<CategoriaProducto[]> {
+  return db
+    .select()
+    .from(categoriaProducto)
+    .where(eq(categoriaProducto.activo, true))
+    .orderBy(categoriaProducto.nombre);
+}
+
+/** Actualiza un producto existente. */
+export async function actualizarProducto(
+  productoId: number,
+  datos: { nombre: string; categoria?: string | null; unidadDefault?: string }
+): Promise<ProductoBase> {
+  const nombre = datos.nombre.trim();
+  if (!nombre) throw new Error('El nombre del producto es obligatorio.');
+
+  const existentes = await db
+    .select({ id: productoBase.id })
+    .from(productoBase)
+    .where(
+      sql`lower(${productoBase.nombre}) = lower(${nombre}) AND ${productoBase.id} <> ${productoId}`
+    )
+    .limit(1);
+  if (existentes.length > 0) throw new Error('Ya existe un producto con ese nombre.');
+
+  const [actualizado] = await db
+    .update(productoBase)
+    .set({
+      nombre,
+      categoria: datos.categoria?.trim() || null,
+      unidadDefault: datos.unidadDefault?.trim() || 'kg',
+    })
+    .where(eq(productoBase.id, productoId))
+    .returning();
+  if (!actualizado) throw new Error('El producto no existe.');
+  return actualizado;
+}
+
+/** Desactiva un producto sin borrar su historial. */
+export async function desactivarProducto(productoId: number): Promise<void> {
+  await db.update(productoBase).set({ activo: false }).where(eq(productoBase.id, productoId));
+}
+
+/** Actualiza el nombre de un estado. */
+export async function actualizarEstado(estadoId: number, nombre: string): Promise<EstadoProducto> {
+  const limpio = nombre.trim();
+  if (!limpio) throw new Error('El nombre del estado es obligatorio.');
+
+  const existentes = await db
+    .select({ id: estadoProducto.id })
+    .from(estadoProducto)
+    .where(
+      sql`lower(${estadoProducto.nombre}) = lower(${limpio}) AND ${estadoProducto.id} <> ${estadoId}`
+    )
+    .limit(1);
+  if (existentes.length > 0) throw new Error('Ya existe un estado con ese nombre.');
+
+  const [actualizado] = await db
+    .update(estadoProducto)
+    .set({ nombre: limpio })
+    .where(eq(estadoProducto.id, estadoId))
+    .returning();
+  if (!actualizado) throw new Error('El estado no existe.');
+  return actualizado;
+}
+
+/** Desactiva un estado sin borrar su historial. */
+export async function desactivarEstado(estadoId: number): Promise<void> {
+  await db.update(estadoProducto).set({ activo: false }).where(eq(estadoProducto.id, estadoId));
+}
+
+/** Actualiza el nombre de una categoría. */
+export async function actualizarCategoria(
+  categoriaId: number,
+  nombre: string
+): Promise<CategoriaProducto> {
+  const limpio = nombre.trim();
+  if (!limpio) throw new Error('El nombre de la categoría es obligatorio.');
+
+  const existentes = await db
+    .select({ id: categoriaProducto.id })
+    .from(categoriaProducto)
+    .where(
+      sql`lower(${categoriaProducto.nombre}) = lower(${limpio}) AND ${categoriaProducto.id} <> ${categoriaId}`
+    )
+    .limit(1);
+  if (existentes.length > 0) throw new Error('Ya existe una categoría con ese nombre.');
+
+  const [actualizada] = await db
+    .update(categoriaProducto)
+    .set({ nombre: limpio })
+    .where(eq(categoriaProducto.id, categoriaId))
+    .returning();
+  if (!actualizada) throw new Error('La categoría no existe.');
+  return actualizada;
+}
+
+/** Desactiva una categoría sin borrar su historial. */
+export async function desactivarCategoria(categoriaId: number): Promise<void> {
+  await db
+    .update(categoriaProducto)
+    .set({ activo: false })
+    .where(eq(categoriaProducto.id, categoriaId));
+}
+
 /** Crea un producto base. Valida que el nombre no esté repetido. */
 export async function crearProducto(datos: {
   nombre: string;

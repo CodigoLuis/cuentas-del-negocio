@@ -19,6 +19,8 @@ export function etiquetaMovimiento(movimiento: MovimientoCaja): string {
       return 'Venta';
     case 'ingreso_manual':
       return 'Ingreso de dinero';
+    case 'anulacion':
+      return 'Anulación de movimiento';
     default:
       return entrada ? 'Ingreso' : 'Egreso';
   }

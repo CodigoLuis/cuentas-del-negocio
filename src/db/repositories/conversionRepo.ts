@@ -145,7 +145,7 @@ export async function listarConversiones(negocioId: number, limite = 50) {
   return db
     .select()
     .from(conversionMoneda)
-    .where(eq(conversionMoneda.negocioId, negocioId))
+    .where(and(eq(conversionMoneda.negocioId, negocioId), eq(conversionMoneda.anulada, false)))
     .orderBy(desc(conversionMoneda.fecha), desc(conversionMoneda.id))
     .limit(limite);
 }
