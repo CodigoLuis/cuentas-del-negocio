@@ -1,0 +1,40 @@
+import {
+  obtenerAbonosFactura,
+  registrarAbono,
+  type MetodoPago,
+} from '../db/repositories/abonoRepo';
+
+/**
+ * Registra un abono o pago. Si no se indica una tasa, se usa la global
+ * vigente; la tasa indicada solo aplica a este movimiento.
+ */
+export async function crearAbono(
+  facturaId: number,
+  montoUsd: number,
+  metodo: MetodoPago,
+  referencia?: string,
+  fecha?: string,
+  tasaBsUsd?: number
+) {
+  if (!Number.isFinite(montoUsd) || montoUsd <= 0) {
+    throw new Error('El monto debe ser mayor a 0.');
+  }
+  if (fecha && Number.isNaN(new Date(fecha).getTime())) {
+    throw new Error('La fecha del abono no es válida.');
+  }
+  if (tasaBsUsd !== undefined && (!Number.isFinite(tasaBsUsd) || tasaBsUsd <= 0)) {
+    throw new Error('La tasa del pago debe ser un número mayor a 0.');
+  }
+  if (
+    (metodo === 'banco' || metodo === 'pago_movil') &&
+    !/^(\d{4}|\d{6})$/.test(referencia?.trim() ?? '')
+  ) {
+    throw new Error('Escribe los últimos 4 o 6 dígitos de la transferencia o pago móvil.');
+  }
+
+  return registrarAbono({ facturaId, montoUsd, metodo, referencia, fecha, tasaBsUsd });
+}
+
+export async function listarAbonosFactura(facturaId: number) {
+  return obtenerAbonosFactura(facturaId);
+}

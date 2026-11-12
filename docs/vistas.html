@@ -1,0 +1,2440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cuentas del Negocio · Inventario visual de vistas</title>
+  <style>
+    :root {
+      --primary: #1B4F72;
+      --primary-dark: #133A54;
+      --primary-light: #2E86C1;
+      --secondary: #27AE60;
+      --accent: #F39C12;
+      --danger: #E74C3C;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --subtle: #EDF1F5;
+      --text: #1A2433;
+      --secondary-text: #5A6878;
+      --muted: #8A96A6;
+      --border: #E3E8EF;
+      --phone-scale: .72;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #DDE5ED;
+      color: var(--text);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar {
+      position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between;
+      align-items: center; padding: 12px 24px; background: var(--primary-dark); color: #fff;
+    }
+    .toolbar button {
+      background: var(--accent); color: #1A2433; border: 0; border-radius: 8px;
+      padding: 9px 16px; font-weight: 800; cursor: pointer;
+    }
+    .page {
+      width: 210mm; min-height: 297mm; padding: 12mm; margin: 0 auto 12mm;
+      background: #fff; position: relative; page-break-after: always; overflow: hidden;
+    }
+    .page:last-child { page-break-after: auto; }
+    .cover {
+      display: flex; flex-direction: column; justify-content: center;
+      background: linear-gradient(145deg, #133A54 0%, #1B4F72 55%, #2E86C1 100%);
+      color: #fff;
+    }
+    .cover .eyebrow { color: #B9D7EA; }
+    .cover h1 { font-size: 42px; line-height: 1.05; margin: 18px 0 10px; max-width: 150mm; }
+    .cover p { font-size: 15px; color: #D6E6F2; max-width: 145mm; line-height: 1.6; }
+    .cover-meta { display: flex; gap: 18px; margin-top: 30px; flex-wrap: wrap; }
+    .cover-meta div { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); border-radius: 12px; padding: 12px 16px; }
+    .cover-meta b { display: block; font-size: 10px; letter-spacing: .8px; color: #B9D7EA; text-transform: uppercase; }
+    .cover-meta span { font-size: 17px; font-weight: 800; }
+    .cover .legend { margin-top: 34px; display: flex; gap: 10px; flex-wrap: wrap; }
+    .legend span { font-size: 10px; padding: 6px 10px; border-radius: 20px; background: rgba(255,255,255,.14); }
+    .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+    h2 { font-size: 28px; margin: 6px 0 4px; color: var(--primary); }
+    .route { font-family: "Cascadia Code", Consolas, monospace; font-size: 10px; color: var(--muted); }
+    .index-page h2 { margin-bottom: 20px; }
+    .index-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+    .index-row {
+      display: grid; grid-template-columns: 26px 1fr 1.2fr auto; gap: 8px; align-items: center;
+      padding: 7px 0; border-bottom: 1px solid var(--border); text-decoration: none; color: var(--text);
+    }
+    .index-num { color: var(--muted); font-size: 10px; font-weight: 800; }
+    .index-title { font-size: 11px; font-weight: 700; }
+    .index-route { font-family: Consolas, monospace; font-size: 8px; color: var(--muted); }
+    .index-type { font-size: 8px; color: var(--primary); background: var(--subtle); padding: 3px 6px; border-radius: 10px; }
+    .view-header { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 16px; }
+    .scale-note { text-align: right; font-size: 9px; color: var(--muted); line-height: 1.5; }
+    .scale-note span { font-size: 8px; }
+    .view-grid { display: grid; grid-template-columns: 300px 1fr; gap: 22px; align-items: start; }
+    .phone-wrap { width: 281px; height: 608px; }
+    .phone {
+      width: 390px; height: 844px; border: 8px solid #102A3C; border-radius: 34px;
+      background: var(--bg); overflow: hidden; transform: scale(var(--phone-scale));
+      transform-origin: top left; box-shadow: 0 18px 36px rgba(19,58,84,.22);
+      display: flex; flex-direction: column;
+    }
+    .phone-status { height: 22px; background: #fff; display: flex; justify-content: space-between; align-items: center; padding: 0 14px; font-size: 8px; color: #333; }
+    .m-header { background: var(--primary); color: #fff; padding: 11px 13px; display: flex; gap: 8px; align-items: center; }
+    .m-back { width: 18px; height: 18px; border-radius: 50%; background: rgba(255,255,255,.15); display: grid; place-items: center; font-size: 14px; }
+    .m-title { font-size: 13px; font-weight: 800; }
+    .m-sub { font-size: 8px; color: #B9D7EA; margin-top: 1px; }
+    .m-body, .phone > .m-center, .phone > .m-hero, .phone > .m-card, .phone > .m-section, .phone > .m-rate, .phone > .m-actions, .phone > .m-field, .phone > .m-chips, .phone > .m-btn, .phone > .m-list-item, .phone > .m-total, .phone > .m-summary, .phone > .m-totals, .phone > .m-saldos, .phone > .m-warning { margin-left: 10px; margin-right: 10px; }
+    .m-header + * { margin-top: 9px; }
+    .m-section { display: flex; justify-content: space-between; align-items: center; font-size: 8px; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: .6px; margin-top: 10px; margin-bottom: 5px; }
+    .m-action { color: var(--primary-light); font-size: 8px; text-transform: none; letter-spacing: 0; }
+    .m-card { background: #fff; border: 1px solid var(--border); border-radius: 9px; padding: 8px; margin-bottom: 7px; }
+    .m-hero { background: var(--primary-dark); border-radius: 12px; padding: 12px; color: #fff; margin-top: 9px; }
+    .m-hero-label { font-size: 7px; letter-spacing: .7px; color: #8FB8D4; font-weight: 800; }
+    .m-hero-value { font-size: 22px; font-weight: 800; margin: 3px 0; }
+    .m-hero-sub { font-size: 7px; color: #B9D7EA; }
+    .m-rate { background: #EAF2F8; border: 1px solid #D6E6F2; border-radius: 9px; padding: 8px; display: flex; justify-content: space-between; align-items: center; margin-top: 9px; }
+    .m-rate b { display: block; font-size: 7px; color: var(--primary-light); letter-spacing: .5px; }
+    .m-rate strong { font-size: 12px; color: var(--primary); }
+    .m-rate span { font-size: 7px; color: var(--primary-light); font-weight: 700; }
+    .m-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; font-size: 8px; border-bottom: 1px solid #F1F4F7; }
+    .m-row:last-child { border-bottom: 0; }
+    .m-label { color: var(--secondary-text); }
+    .m-value { font-weight: 700; color: var(--text); }
+    .m-value.ok, .ok { color: var(--secondary); }
+    .m-value.danger, .danger { color: var(--danger); }
+    .m-field { margin-bottom: 7px; }
+    .m-field .m-label { font-size: 7px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .m-input { background: #fff; border: 1px solid var(--border); border-radius: 7px; padding: 7px 8px; font-size: 8px; color: var(--muted); min-height: 26px; }
+    .m-select { display: flex; justify-content: space-between; }
+    .m-btn { border-radius: 7px; padding: 8px; text-align: center; background: var(--primary); color: #fff; font-size: 8px; font-weight: 800; margin-bottom: 7px; }
+    .m-btn.outline { background: #fff; color: var(--primary); border: 1px solid var(--border); }
+    .m-btn.secondary { background: var(--secondary); }
+    .m-btn.danger { background: var(--danger); }
+    .m-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .m-actions .m-btn { flex: 1; }
+    .m-chips { display: flex; gap: 5px; flex-wrap: wrap; margin: 7px 0; }
+    .m-pill { display: inline-block; font-size: 7px; padding: 3px 7px; border-radius: 12px; background: var(--subtle); color: var(--secondary-text); font-weight: 700; }
+    .m-pill.active { background: var(--primary); color: #fff; }
+    .m-pill.warn { background: #FEF5E7; color: #B9770E; }
+    .m-pill.danger { background: #FDEDEB; color: var(--danger); }
+    .m-list-item { display: flex; justify-content: space-between; gap: 8px; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; margin-bottom: 6px; }
+    .m-list-main { flex: 1; }
+    .m-list-title { font-size: 8px; font-weight: 800; color: var(--text); }
+    .m-list-sub { font-size: 7px; color: var(--secondary-text); margin-top: 2px; }
+    .m-list-right { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 8px; font-weight: 800; color: var(--primary); }
+    .m-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .m-quick-item { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 7px 3px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+    .m-quick-item b { font-size: 13px; }
+    .m-quick-item span { font-size: 7px; color: var(--text); font-weight: 700; }
+    .m-pockets { display: flex; gap: 5px; margin-top: 8px; }
+    .m-pocket { flex: 1; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+    .m-pocket b { font-size: 11px; }
+    .m-pocket span { font-size: 6px; color: var(--secondary-text); }
+    .m-pocket strong { font-size: 8px; color: var(--primary); }
+    .m-chart { height: 78px; display: flex; align-items: flex-end; justify-content: space-between; gap: 5px; padding-top: 4px; }
+    .m-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+    .m-bar { width: 70%; background: var(--primary); border-radius: 3px 3px 0 0; }
+    .m-bar-wrap span { font-size: 6px; color: var(--muted); margin-top: 2px; }
+    .m-total { display: flex; justify-content: space-between; align-items: center; background: var(--subtle); border-radius: 8px; padding: 9px; margin-top: 8px; margin-bottom: 7px; }
+    .m-total span { font-size: 7px; color: var(--secondary-text); font-weight: 800; }
+    .m-total strong { font-size: 17px; color: var(--primary); }
+    .m-summary { background: var(--subtle); border-radius: 8px; padding: 7px; margin-bottom: 7px; }
+    .m-totals { display: flex; gap: 6px; margin: 7px 0; }
+    .m-totals div { flex: 1; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 7px; }
+    .m-totals b { display: block; font-size: 6px; color: var(--muted); letter-spacing: .5px; }
+    .m-totals strong { font-size: 11px; }
+    .m-saldos { display: flex; gap: 6px; margin-top: 8px; }
+    .m-saldos div { flex: 1; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+    .m-saldos b { display: block; font-size: 6px; color: var(--muted); letter-spacing: .5px; }
+    .m-saldos strong { font-size: 14px; }
+    .m-warning { background: #FEF5E7; border: 1px solid #F5D9A8; border-radius: 8px; padding: 8px; margin-top: 9px; display: flex; flex-direction: column; gap: 3px; }
+    .m-warning b { font-size: 8px; }
+    .m-warning span { font-size: 7px; color: var(--secondary-text); }
+    .m-center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 24px 18px; flex: 1; }
+    .m-spinner { width: 24px; height: 24px; border: 3px solid #D6E6F2; border-top-color: var(--primary); border-radius: 50%; }
+    .m-big-icon { font-size: 30px; }
+    .m-muted { font-size: 8px; color: var(--muted); }
+    .m-empty { font-size: 8px; color: var(--muted); font-style: italic; padding: 8px; }
+    .m-pin { padding-top: 40px; }
+    .details { font-size: 11px; line-height: 1.5; }
+    .detail-block { margin-bottom: 12px; }
+    .detail-block h3 { font-size: 10px; text-transform: uppercase; letter-spacing: .7px; color: var(--primary); margin: 0 0 4px; }
+    .detail-block p { margin: 0; color: var(--secondary-text); }
+    .detail-block ul { margin: 0; padding-left: 16px; color: var(--secondary-text); }
+    .detail-block li { margin-bottom: 2px; }
+    .nav-list li { color: var(--primary); }
+    .note { font-size: 9px; color: var(--muted); background: var(--subtle); border-radius: 8px; padding: 8px; }
+    .page-footer { position: absolute; bottom: 8mm; left: 12mm; right: 12mm; border-top: 1px solid var(--border); padding-top: 5px; font-size: 8px; color: var(--muted); text-align: center; }
+    .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .map-card { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .map-card h3 { margin: 0 0 5px; color: var(--primary); font-size: 12px; }
+    .map-card p { margin: 3px 0; font-size: 10px; color: var(--secondary-text); }
+
+    .phone { position: relative; }
+    .m-sheet-backdrop {
+      position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+      background: rgba(15, 35, 50, 0.55); z-index: 1;
+    }
+    .m-sheet {
+      position: absolute; left: 14px; right: 14px; top: 210px;
+      background: #fff; border-radius: 14px; padding: 14px; z-index: 2;
+      box-shadow: 0 16px 30px rgba(0, 0, 0, 0.25);
+    }
+    .m-sheet-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .m-sheet-close {
+      width: 24px; height: 24px; border-radius: 12px; background: var(--subtle);
+      display: grid; place-items: center; font-size: 11px; color: var(--secondary-text);
+    }
+    .m-sheet-link {
+      text-align: center; font-size: 8px; font-weight: 800;
+      color: var(--primary-light); margin-top: 8px;
+    }
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .page { margin: 0; box-shadow: none; }
+    }
+    @page { size: A4; margin: 0; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <strong>Cuentas del Negocio · Inventario visual de vistas</strong>
+    <button onclick="window.print()">Imprimir / Guardar PDF</button>
+  </div>
+
+  <section class="page cover">
+    <div class="eyebrow">Documento de revisión · 25 vistas</div>
+    <h1>Cuentas del Negocio<br/>Inventario visual de vistas</h1>
+    <p>Recorrido hoja por hoja de todas las pantallas de la aplicación, con una maqueta a escala y una ficha de propósito, contenido, acciones y navegación.</p>
+    <div class="cover-meta">
+      <div><b>Fecha</b><span>03/11/2026</span></div>
+      <div><b>Vistas</b><span>25</span></div>
+      <div><b>Escala de maqueta</b><span>0.72</span></div>
+      <div><b>Formato</b><span>A4 · una vista por hoja</span></div>
+    </div>
+    <div class="legend">
+      <span>Pública</span><span>Principal</span><span>Secundaria</span><span>Avanzada</span>
+    </div>
+    <p style="margin-top:30px;font-size:11px;color:#B9D7EA;">Las maquetas son representaciones esquemáticas basadas en el código actual. No son capturas de pantalla ni sustituyen una prueba en dispositivo.</p>
+  </section>
+
+  <section class="page index-page">
+    <div class="eyebrow">Índice</div>
+    <h2>Vistas incluidas</h2>
+    <div class="index-list">
+      <a class="index-row" href="#index">
+        <span class="index-num">01</span>
+        <span class="index-title">Arranque</span>
+        <span class="index-route">app/index.tsx</span>
+        <span class="index-type">Pública</span>
+      </a>
+      <a class="index-row" href="#onboarding">
+        <span class="index-num">02</span>
+        <span class="index-title">Configuración inicial</span>
+        <span class="index-route">app/onboarding.tsx</span>
+        <span class="index-type">Pública</span>
+      </a>
+      <a class="index-row" href="#pin">
+        <span class="index-num">03</span>
+        <span class="index-title">Ingreso con PIN</span>
+        <span class="index-route">app/pin.tsx</span>
+        <span class="index-type">Pública</span>
+      </a>
+      <a class="index-row" href="#dashboard">
+        <span class="index-num">04</span>
+        <span class="index-title">Panel principal</span>
+        <span class="index-route">app/(tabs)/dashboard.tsx</span>
+        <span class="index-type">Principal</span>
+      </a>
+      <a class="index-row" href="#facturas">
+        <span class="index-num">05</span>
+        <span class="index-title">Facturas</span>
+        <span class="index-route">app/(tabs)/facturas.tsx</span>
+        <span class="index-type">Principal</span>
+      </a>
+      <a class="index-row" href="#compras">
+        <span class="index-num">06</span>
+        <span class="index-title">Compras</span>
+        <span class="index-route">app/(tabs)/compras.tsx</span>
+        <span class="index-type">Principal</span>
+      </a>
+      <a class="index-row" href="#clientes">
+        <span class="index-num">07</span>
+        <span class="index-title">Directorio</span>
+        <span class="index-route">app/(tabs)/clientes.tsx</span>
+        <span class="index-type">Principal</span>
+      </a>
+      <a class="index-row" href="#configuracion">
+        <span class="index-num">08</span>
+        <span class="index-title">Configuración</span>
+        <span class="index-route">app/(tabs)/configuracion.tsx</span>
+        <span class="index-type">Principal</span>
+      </a>
+      <a class="index-row" href="#caja">
+        <span class="index-num">09</span>
+        <span class="index-title">Caja y movimientos</span>
+        <span class="index-route">app/caja/movimientos.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#conversion">
+        <span class="index-num">10</span>
+        <span class="index-title">Convertir moneda</span>
+        <span class="index-route">app/conversion/nueva.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#gasto-lista">
+        <span class="index-num">11</span>
+        <span class="index-title">Listado de gastos</span>
+        <span class="index-route">app/gasto/lista.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#gasto-nuevo">
+        <span class="index-num">12</span>
+        <span class="index-title">Registrar gasto</span>
+        <span class="index-route">app/gasto/nuevo.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#respaldo">
+        <span class="index-num">13</span>
+        <span class="index-title">Respaldo</span>
+        <span class="index-route">app/respaldo.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#venta">
+        <span class="index-num">14</span>
+        <span class="index-title">Nueva venta</span>
+        <span class="index-route">app/venta/nueva.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#cliente-nuevo">
+        <span class="index-num">15</span>
+        <span class="index-title">Nueva persona</span>
+        <span class="index-route">app/cliente/nuevo.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#cliente-detalle">
+        <span class="index-num">16</span>
+        <span class="index-title">Cuenta de la persona</span>
+        <span class="index-route">app/cliente/[id].tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#compra">
+        <span class="index-num">17</span>
+        <span class="index-title">Registrar compra</span>
+        <span class="index-route">app/compra/nueva.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#pedido">
+        <span class="index-num">18</span>
+        <span class="index-title">Pedidos y encargos</span>
+        <span class="index-route">app/pedido/nuevo.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#tasa">
+        <span class="index-num">19</span>
+        <span class="index-title">Tasa de cambio</span>
+        <span class="index-route">app/tasa/nueva.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#factura-detalle">
+        <span class="index-num">20</span>
+        <span class="index-title">Detalle de factura</span>
+        <span class="index-route">app/factura/[id].tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#producto">
+        <span class="index-num">21</span>
+        <span class="index-title">Nuevo producto</span>
+        <span class="index-route">app/producto/nuevo.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#estado">
+        <span class="index-num">22</span>
+        <span class="index-title">Nuevo estado</span>
+        <span class="index-route">app/estado/nuevo.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#merma-lista">
+        <span class="index-num">23</span>
+        <span class="index-title">Mermas de inventario</span>
+        <span class="index-route">app/merma/lista.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#merma-nueva">
+        <span class="index-num">24</span>
+        <span class="index-title">Registrar merma</span>
+        <span class="index-route">app/merma/nueva.tsx</span>
+        <span class="index-type">Secundaria</span>
+      </a>
+      <a class="index-row" href="#modal-tasa">
+        <span class="index-num">25</span>
+        <span class="index-title">Actualizar tasa global</span>
+        <span class="index-route">src/components/ModalTasaGlobal.tsx</span>
+        <span class="index-type">Modal</span>
+      </a>
+    </div>
+    <div class="note" style="margin-top:18px;">Usa Ctrl/Cmd + clic en cada vista para saltar a su hoja. Para imprimir o guardar en PDF, usa el botón superior.</div>
+    <div class="page-footer">Cuentas del Negocio · Índice</div>
+  </section>
+
+  <section class="page">
+    <div class="eyebrow">Mapa general</div>
+    <h2>Navegación de la aplicación</h2>
+    
+  <div class="map-grid">
+    <div class="map-card">
+      <h3>Públicas</h3>
+      <p>Arranque → Onboarding → PIN</p>
+    </div>
+    <div class="map-card">
+      <h3>Principales</h3>
+      <p>Inicio · Facturas · Compras · Clientes · Configuración</p>
+    </div>
+    <div class="map-card">
+      <h3>Ventas y cobros</h3>
+      <p>Facturas → Detalle de factura → Abono / PDF</p>
+      <p>Facturas → Nueva venta → Cliente / Producto / Estado / Tasa</p>
+    </div>
+    <div class="map-card">
+      <h3>Compras y pagos</h3>
+      <p>Compras → Detalle de compra → Pago / PDF</p>
+      <p>Compras → Registrar compra → Proveedor / Producto / Estado / Tasa</p>
+    </div>
+    <div class="map-card">
+      <h3>Personas</h3>
+      <p>Clientes → Detalle de persona → Factura / Editar</p>
+    </div>
+    <div class="map-card">
+      <h3>Inventario y caja</h3>
+      <p>Configuración → Producto / Estado / Merma</p>
+      <p>Inicio → Caja / Conversión / Gastos</p>
+    </div>
+    <div class="map-card">
+      <h3>Sistema</h3>
+      <p>Configuración → Tasa / Respaldo / PIN</p>
+    </div>
+  </div>
+    <div class="note" style="margin-top:18px;">Las pantallas principales viven en las pestañas. Las pantallas secundarias se abren desde una lista, un detalle o una acción concreta.</div>
+    <div class="page-footer">Cuentas del Negocio · Mapa de navegación</div>
+  </section>
+
+  
+    <section class="page view-page" id="index">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 01 · Pública</div>
+          <h2>Arranque</h2>
+          <div class="route">app/index.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            <div class="m-center"><div class="m-spinner"></div><div class="m-muted">Cargando Cuentas del Negocio...</div></div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Decide si la app debe ir a onboarding, PIN o panel. También muestra el estado de carga de la base de datos.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Indicador de carga</li><li>Mensaje de preparación</li><li>Error de arranque si la base falla</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Verificar negocio configurado</li><li>Redirigir a onboarding o PIN</li><li>Bloquear la sesión al iniciar</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Inicio del flujo</li><li>→ Onboarding si no hay negocio</li><li>→ PIN si ya existe negocio</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 01 / 25</div>
+    </section>
+    <section class="page view-page" id="onboarding">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 02 · Pública</div>
+          <h2>Configuración inicial</h2>
+          <div class="route">app/onboarding.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Cuentas del Negocio</div>
+      <div class="m-sub">Configuración inicial</div>
+    </div>
+  </div>
+      <div class="m-hero"><div class="m-hero-title">Todo queda en tu teléfono</div><div class="m-hero-sub">Sin internet · datos locales</div></div>
+      
+  <div class="m-section">
+    <span>1. El negocio</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Nombre del dueño *</div>
+    <div class="m-input">Ej: Luis Pérez</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Nombre comercial *</div>
+    <div class="m-input">Ej: Distribuidora El Camino</div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>2. Tasa y capital</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Tasa del día (Bs/$) *</div>
+    <div class="m-input">36,50</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Capital en dólares</div>
+    <div class="m-input">0,00</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Capital en bolívares</div>
+    <div class="m-input">0,00</div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>3. Seguridad</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">PIN de acceso *</div>
+    <div class="m-input">••••</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Confirmar PIN *</div>
+    <div class="m-input">••••</div>
+  </div></div>
+      <div class="m-btn ">Crear negocio y empezar</div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Crea el negocio, el dueño, la tasa inicial, el capital y el PIN. Solo se ejecuta una vez.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Nombre del dueño y negocio</li><li>Tasa Bs/USD</li><li>Capital en dólares y bolívares</li><li>PIN y confirmación</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Crear negocio y empezar</li><li>Guardar PIN</li><li>Bloquear una segunda configuración</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde arranque</li><li>→ Panel al terminar</li><li>→ PIN si ya existe negocio</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 02 / 25</div>
+    </section>
+    <section class="page view-page" id="pin">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 03 · Pública</div>
+          <h2>Ingreso con PIN</h2>
+          <div class="route">app/pin.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Cuentas del Negocio</div>
+      <div class="m-sub">Ingreso</div>
+    </div>
+  </div>
+      <div class="m-center m-pin">
+        <div class="m-big-icon">🔐</div>
+        <div class="m-title">Ingresa tu PIN</div>
+        <div class="m-muted">Protege las cuentas del negocio</div>
+        
+  <div class="m-field">
+    <div class="m-label">PIN de acceso</div>
+    <div class="m-input">••••</div>
+  </div>
+        <div class="m-btn ">Ingresar</div>
+        <div class="m-btn outline">Olvidé mi PIN</div>
+      </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Protege el acceso local. Permite ingresar, recuperar el PIN y crear uno nuevo si no existe.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Campo de PIN</li><li>Intentos fallidos</li><li>Bloqueo temporal</li><li>Recuperación de acceso</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Ingresar</li><li>Olvidé mi PIN</li><li>Restablecer PIN</li><li>Crear PIN nuevo</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde arranque</li><li>→ Panel al validar</li><li>→ Onboarding si no hay negocio</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 03 / 25</div>
+    </section>
+    <section class="page view-page" id="dashboard">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 04 · Principal</div>
+          <h2>Panel principal</h2>
+          <div class="route">app/(tabs)/dashboard.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Mi Negocio</div>
+      <div class="m-sub">Panel principal</div>
+    </div>
+  </div>
+      <div class="m-rate"><div><b>TASA DEL DÍA</b><strong>Bs. 36,50 / $</strong></div><span>Actualizar ›</span></div>
+      <div class="m-hero"><div class="m-hero-label">DINERO DISPONIBLE EN CAJA</div><div class="m-hero-value">$245,80</div><div class="m-hero-sub">Dólares + bolívares a la tasa vigente</div></div>
+      
+  <div class="m-section">
+    <span>Acciones rápidas</span>
+    
+  </div>
+      <div class="m-quick"><div class="m-quick-item"><b>🧾</b><span>Facturar</span></div><div class="m-quick-item"><b>📄</b><span>Cobrar</span></div><div class="m-quick-item"><b>🛒</b><span>Comprar</span></div><div class="m-quick-item"><b>💰</b><span>Caja</span></div><div class="m-quick-item"><b>🔄</b><span>Convertir</span></div><div class="m-quick-item"><b>⛽</b><span>Gasto</span></div></div>
+      
+  <div class="m-section">
+    <span>Bolsillos</span>
+    <span class="m-action">Ver caja</span>
+  </div>
+      
+  <div class="m-pockets">
+    <div class="m-pocket"><b>💵</b><span>Dólares</span><strong>$120,00</strong></div>
+    <div class="m-pocket"><b>🏦</b><span>Banco Bs</span><strong>Bs. 4.500</strong></div>
+    <div class="m-pocket"><b>💵</b><span>Efectivo Bs</span><strong>Bs. 1.200</strong></div>
+  </div>
+      
+  <div class="m-section">
+    <span>Balance del negocio</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-row">
+    <span class="m-label">Por cobrar</span>
+    <span class="m-value ok">$180,00</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Por pagar</span>
+    <span class="m-value danger">$95,00</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Ventas del mes</span>
+    <span class="m-value ">$620,00</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Ganancia neta</span>
+    <span class="m-value ok">$210,00</span>
+  </div></div>
+      
+  <div class="m-section">
+    <span>Ventas de los últimos 6 meses</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-chart">
+    <div class="m-bar-wrap"><div class="m-bar" style="height:38px"></div><span>Jun</span></div><div class="m-bar-wrap"><div class="m-bar" style="height:55px"></div><span>Jul</span></div><div class="m-bar-wrap"><div class="m-bar" style="height:42px"></div><span>Ago</span></div><div class="m-bar-wrap"><div class="m-bar" style="height:68px"></div><span>Sep</span></div><div class="m-bar-wrap"><div class="m-bar" style="height:51px"></div><span>Oct</span></div><div class="m-bar-wrap"><div class="m-bar" style="height:82px"></div><span>Nov</span></div>
+  </div></div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Resume el estado del negocio y da acceso rápido a las tareas diarias.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Tasa del día</li><li>Dinero disponible en caja</li><li>Bolsillos</li><li>Cuentas por cobrar/pagar</li><li>Ventas y ganancia</li><li>Ventas de 6 meses</li><li>Composición de caja</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Facturar</li><li>Cobrar</li><li>Comprar</li><li>Caja</li><li>Convertir</li><li>Registrar gasto</li><li>Actualizar tasa</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Pestaña Inicio</li><li>→ Facturas, Compras, Caja, Conversión, Gastos</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 04 / 25</div>
+    </section>
+    <section class="page view-page" id="facturas">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 05 · Principal</div>
+          <h2>Facturas</h2>
+          <div class="route">app/(tabs)/facturas.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Facturas</div>
+      <div class="m-sub">Pendiente por cobrar: $180,00</div>
+    </div>
+  </div>
+      <div class="m-actions"><div class="m-btn outline">Actualizar tasa</div><div class="m-btn ">+ Nueva</div></div>
+      
+  <div class="m-field">
+    <div class="m-label">Buscar por cliente...</div>
+    <div class="m-input"> </div>
+  </div>
+      
+  <div class="m-field">
+    <div class="m-label">Filtrar por persona</div>
+    <div class="m-input m-select"><span>Todas las personas</span><span>⌄</span></div>
+  </div>
+      <div class="m-btn outline">Exportar facturas Excel/CSV</div>
+      <div class="m-chips"><span class="m-pill ">Todas</span><span class="m-pill active">Pendientes</span><span class="m-pill ">Vencidas</span><span class="m-pill ">Pagadas</span></div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">F-00001</div>
+      <div class="m-list-sub">Thomas · 29/10/2026 · Crédito</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">pendiente</span><span>$100,00</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">F-00002</div>
+      <div class="m-list-sub">María · 28/10/2026 · Efectivo USD</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">pagada</span><span>$40,00</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">F-00003</div>
+      <div class="m-list-sub">Thomas · 25/10/2026 · Transferencia</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">vencida</span><span>$60,00</span></div>
+  </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Lista las facturas de venta, su estado, su saldo y permite buscar/filtrar por persona.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Total pendiente por cobrar</li><li>Búsqueda por cliente</li><li>Filtro por persona</li><li>Filtros por estado</li><li>Nombre del comprador</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Actualizar tasa</li><li>Nueva venta</li><li>Exportar facturas Excel/CSV</li><li>Abrir detalle</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Pestaña Facturas</li><li>→ Detalle de factura</li><li>→ Nueva venta</li><li>→ Tasa</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 05 / 25</div>
+    </section>
+    <section class="page view-page" id="compras">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 06 · Principal</div>
+          <h2>Compras</h2>
+          <div class="route">app/(tabs)/compras.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Compras</div>
+      <div class="m-sub">Por pagar a proveedores: $95,00</div>
+    </div>
+  </div>
+      <div class="m-actions"><div class="m-btn outline">Actualizar tasa</div><div class="m-btn ">+ Compra</div></div>
+      <div class="m-chips"><span class="m-pill ">Todas</span><span class="m-pill active">Pendientes</span><span class="m-pill ">Vencidas</span><span class="m-pill ">Pagadas</span></div>
+      <div class="m-btn outline">Exportar compras Excel/CSV</div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">C-00001</div>
+      <div class="m-list-sub">Proveedor Central · 30/10/2026 · Crédito</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">pendiente</span><span>$80,00</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">C-00002</div>
+      <div class="m-list-sub">Finca El Norte · 26/10/2026 · Efectivo Bs</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">pagada</span><span>$15,00</span></div>
+  </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Lista las compras a proveedores, su estado y saldo pendiente.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Total por pagar</li><li>Proveedor</li><li>Fecha</li><li>Forma de pago</li><li>Total y saldo</li><li>Vencimiento</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Actualizar tasa</li><li>Registrar compra</li><li>Exportar compras Excel/CSV</li><li>Abrir detalle</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Pestaña Compras</li><li>→ Detalle de compra</li><li>→ Registrar compra</li><li>→ Tasa</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 06 / 25</div>
+    </section>
+    <section class="page view-page" id="clientes">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 07 · Principal</div>
+          <h2>Directorio</h2>
+          <div class="route">app/(tabs)/clientes.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Directorio</div>
+      <div class="m-sub">Clientes, proveedores y saldos</div>
+    </div>
+  </div>
+      <div class="m-actions"><div class="m-btn ">+ Nuevo</div></div>
+      
+  <div class="m-field">
+    <div class="m-label">Buscar por nombre, teléfono o cédula...</div>
+    <div class="m-input"> </div>
+  </div>
+      <div class="m-chips"><span class="m-pill active">Todos</span><span class="m-pill ">Clientes</span><span class="m-pill ">Proveedores</span></div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Thomas Pérez</div>
+      <div class="m-list-sub">0414-1234567 · V-12345678</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">cliente</span><span>$180,00</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Proveedor Central</div>
+      <div class="m-list-sub">RIF J-12345678-9</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">proveedor</span><span>$95,00</span></div>
+  </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Reúne clientes y proveedores con sus saldos por cobrar y por pagar.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Búsqueda por nombre, teléfono o cédula</li><li>Filtro clientes/proveedores</li><li>Saldo por cobrar</li><li>Saldo por pagar</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Nuevo cliente/proveedor</li><li>Abrir ficha</li><li>Ver facturas de la persona</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Pestaña Clientes</li><li>→ Detalle de persona</li><li>→ Nueva persona</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 07 / 25</div>
+    </section>
+    <section class="page view-page" id="configuracion">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 08 · Principal</div>
+          <h2>Configuración</h2>
+          <div class="route">app/(tabs)/configuracion.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Configuración</div>
+      <div class="m-sub">Datos, catálogo y seguridad</div>
+    </div>
+  </div>
+      
+  <div class="m-section">
+    <span>Datos del negocio</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Nombre comercial *</div>
+    <div class="m-input">Mi Negocio</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">RIF</div>
+    <div class="m-input">J-12345678-9</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Teléfono</div>
+    <div class="m-input">0414-1234567</div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>Catálogo de productos</span>
+    <span class="m-action">+ Producto</span>
+  </div>
+      <div class="m-card ">
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Papa</div>
+      <div class="m-list-sub">Tubérculos · kg</div>
+    </div>
+    <div class="m-list-right"><span>50 kg</span></div>
+  </div>
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Tomate</div>
+      <div class="m-list-sub">Verduras · kg</div>
+    </div>
+    <div class="m-list-right"><span>18 kg</span></div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>Estados de producto</span>
+    <span class="m-action">+ Estado</span>
+  </div>
+      <div class="m-card "><div class="m-chips"><span class="m-pill ">Limpia</span><span class="m-pill ">Sucia</span><span class="m-pill ">Seleccionada</span><span class="m-pill ">Verde</span><span class="m-pill ">Maduro</span></div></div>
+      
+  <div class="m-section">
+    <span>Inventario</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Mermas de inventario</div>
+      <div class="m-list-sub">Pérdidas y producto dañado</div>
+    </div>
+    <div class="m-list-right"><span>Abrir ›</span></div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>Seguridad</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">PIN actual</div>
+    <div class="m-input">••••</div>
+  </div><div class="m-btn outline">Cambiar PIN</div></div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Agrupa datos del negocio, catálogo, estados, inventario, tasa, seguridad y respaldo.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Datos del negocio</li><li>Catálogo de productos</li><li>Estados de producto</li><li>Inventario/mermas</li><li>Tasa vigente</li><li>Seguridad</li><li>Sistema</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Guardar datos</li><li>Crear producto/estado</li><li>Cambiar PIN</li><li>Abrir respaldo</li><li>Bloquear app</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Pestaña Config</li><li>→ Producto, Estado, Merma, Respaldo, Tasa</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 08 / 25</div>
+    </section>
+    <section class="page view-page" id="caja">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 09 · Secundaria</div>
+          <h2>Caja y movimientos</h2>
+          <div class="route">app/caja/movimientos.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Caja y Bolsillos</div>
+      <div class="m-sub">Entradas y salidas</div>
+    </div>
+  </div>
+      <div class="m-hero"><div class="m-hero-label">PATRIMONIO EN CAJA</div><div class="m-hero-value">$245,80</div><div class="m-hero-sub">Tasa Bs. 36,50 / $</div></div>
+      
+  <div class="m-pockets">
+    <div class="m-pocket"><b>💵</b><span>Dólares</span><strong>$120,00</strong></div>
+    <div class="m-pocket"><b>🏦</b><span>Banco Bs</span><strong>Bs. 4.500</strong></div>
+    <div class="m-pocket"><b>💵</b><span>Efectivo Bs</span><strong>Bs. 1.200</strong></div>
+  </div>
+      <div class="m-actions"><div class="m-btn outline">Convertir</div><div class="m-btn secondary">Gasto</div></div>
+      
+  <div class="m-section">
+    <span>Movimientos</span>
+    
+  </div>
+      <div class="m-chips"><span class="m-pill active">Todos</span><span class="m-pill ">Ingresos</span><span class="m-pill ">Egresos</span></div>
+      <div class="m-totals"><div><b>ENTRADAS</b><strong class="ok">+$420,00</strong></div><div><b>SALIDAS</b><strong class="danger">-$174,20</strong></div></div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Cobro de factura</div>
+      <div class="m-list-sub">Efectivo Bs · 03/11/2026</div>
+    </div>
+    <div class="m-list-right"><span>+$60,00</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Gasto operativo</div>
+      <div class="m-list-sub">Efectivo Bs · 02/11/2026</div>
+    </div>
+    <div class="m-list-right"><span>-$12,00</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Compra de mercancía</div>
+      <div class="m-list-sub">Banco Bs · 01/11/2026</div>
+    </div>
+    <div class="m-list-right"><span>-$80,00</span></div>
+  </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Muestra el dinero disponible por bolsillo y el historial de entradas y salidas.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Patrimonio en caja</li><li>Saldos por bolsillo</li><li>Entradas y salidas</li><li>Tipo de movimiento</li><li>Totales del filtro</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Convertir moneda</li><li>Registrar gasto</li><li>Filtrar todos/ingresos/egresos</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde panel o menú</li><li>→ Conversión</li><li>→ Gastos</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 09 / 25</div>
+    </section>
+    <section class="page view-page" id="conversion">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 10 · Secundaria</div>
+          <h2>Convertir moneda</h2>
+          <div class="route">app/conversion/nueva.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Convertir moneda</div>
+      <div class="m-sub">Cambio entre bolsillos</div>
+    </div>
+  </div>
+      <div class="m-card ">
+  <div class="m-row">
+    <span class="m-label">Tasa vigente</span>
+    <span class="m-value ">Bs. 36,50 / $</span>
+  </div></div>
+      
+  <div class="m-section">
+    <span>Origen</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Bolsillo de origen</div>
+    <div class="m-input m-select"><span>Dólares</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Monto a entregar</div>
+    <div class="m-input">20,00</div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>Destino</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Bolsillo de destino</div>
+    <div class="m-input m-select"><span>Efectivo Bs</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Monto a recibir</div>
+    <div class="m-input">730,00</div>
+  </div></div>
+      <div class="m-card ">
+  <div class="m-row">
+    <span class="m-label">Comisión estimada</span>
+    <span class="m-value ">$0,50</span>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Nota (opcional)</div>
+    <div class="m-input">Cambio del día</div>
+  </div></div>
+      <div class="m-btn ">Registrar conversión</div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Mueve dinero entre bolsillos de distintas monedas y calcula la comisión informativa.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Tasa vigente</li><li>Bolsillo origen/destino</li><li>Monto entregado/recibido</li><li>Comisión estimada</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Seleccionar origen/destino</li><li>Registrar conversión</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde panel o caja</li><li>→ Caja al guardar</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 10 / 25</div>
+    </section>
+    <section class="page view-page" id="gasto-lista">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 11 · Secundaria</div>
+          <h2>Listado de gastos</h2>
+          <div class="route">app/gasto/lista.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Gastos operativos</div>
+      <div class="m-sub">Total: $42,00</div>
+    </div>
+  </div>
+      <div class="m-actions"><div class="m-btn ">+ Nuevo</div></div>
+      <div class="m-chips"><span class="m-pill active">Operativos</span><span class="m-pill danger">Personales</span></div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Combustible</div>
+      <div class="m-list-sub">03/11/2026 · Efectivo Bs</div>
+    </div>
+    <div class="m-list-right"><span>-$12,00</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Transporte</div>
+      <div class="m-list-sub">02/11/2026 · Banco Bs</div>
+    </div>
+    <div class="m-list-right"><span>-$30,00</span></div>
+  </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Muestra los gastos operativos o personales y su total.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Total de gastos</li><li>Categoría</li><li>Fecha</li><li>Bolsillo</li><li>Moneda</li><li>Nota</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Cambiar operativos/personales</li><li>Registrar gasto</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde panel o menú</li><li>→ Nuevo gasto</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 11 / 25</div>
+    </section>
+    <section class="page view-page" id="gasto-nuevo">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 12 · Secundaria</div>
+          <h2>Registrar gasto</h2>
+          <div class="route">app/gasto/nuevo.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Registrar gasto</div>
+      <div class="m-sub">Operativo o personal</div>
+    </div>
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Tipo de gasto</div>
+    <div class="m-input m-select"><span>Operativo</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Categoría</div>
+    <div class="m-input m-select"><span>Combustible</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Moneda</div>
+    <div class="m-input m-select"><span>Bolívares</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Bolsillo</div>
+    <div class="m-input m-select"><span>Efectivo Bs</span><span>⌄</span></div>
+  </div></div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Monto en bolívares</div>
+    <div class="m-input">0,00</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Fecha del gasto</div>
+    <div class="m-input">2026-11-03</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Nota (opcional)</div>
+    <div class="m-input">Gasolina del camión</div>
+  </div></div>
+      <div class="m-summary">
+  <div class="m-row">
+    <span class="m-label">Equivalente</span>
+    <span class="m-value ">$12,00</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">En bolívares</span>
+    <span class="m-value ">Bs. 438,00</span>
+  </div></div>
+      <div class="m-btn ">Registrar gasto</div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Registra un gasto y su salida de caja en una sola transacción.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Tipo de gasto</li><li>Categoría</li><li>Moneda</li><li>Bolsillo</li><li>Monto</li><li>Fecha</li><li>Nota</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Elegir tipo/categoría/bolsillo</li><li>Validar saldo</li><li>Registrar gasto</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde listado o panel</li><li>→ Listado al guardar</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 12 / 25</div>
+    </section>
+    <section class="page view-page" id="respaldo">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 13 · Secundaria</div>
+          <h2>Respaldo</h2>
+          <div class="route">app/respaldo.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Backup y restauración</div>
+      <div class="m-sub">Copia local</div>
+    </div>
+  </div>
+      <div class="m-hero"><div class="m-hero-title">Copia de seguridad</div><div class="m-hero-sub">Archivo .db local y privado</div></div>
+      
+  <div class="m-section">
+    <span>Datos actuales</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-row">
+    <span class="m-label">Facturas</span>
+    <span class="m-value ">24</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Personas</span>
+    <span class="m-value ">12</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Productos</span>
+    <span class="m-value ">8</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Movimientos</span>
+    <span class="m-value ">96</span>
+  </div></div>
+      
+  <div class="m-section">
+    <span>Copia y restauración</span>
+    
+  </div>
+      <div class="m-card "><div class="m-btn ">Exportar copia de seguridad</div><div class="m-btn danger">Restaurar copia de seguridad</div></div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Exporta y restaura una copia real de la base SQLite.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Resumen de datos</li><li>Facturas/personas/productos/movimientos</li><li>Exportación .db</li><li>Restauración validada</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Exportar copia</li><li>Restaurar copia</li><li>Confirmar dos veces</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde configuración</li><li>→ Inicio al restaurar</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 13 / 25</div>
+    </section>
+    <section class="page view-page" id="venta">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 14 · Secundaria</div>
+          <h2>Nueva venta</h2>
+          <div class="route">app/venta/nueva.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Nueva venta</div>
+      <div class="m-sub">Factura de venta</div>
+    </div>
+  </div>
+      <div class="m-card" style="margin-top:9px;">
+        <div class="m-field" style="margin-bottom:4px;">
+          <div class="m-label">TASA DE ESTA VENTA</div>
+          <div class="m-input">36,50</div>
+        </div>
+        <div style="font-size:7px;color:#5A6878;">Se carga la tasa global. Si la cambias, solo aplica a esta venta.</div>
+      </div>
+      
+  <div class="m-section">
+    <span>1. Cliente</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Cliente</div>
+    <div class="m-input m-select"><span>Thomas Pérez</span><span>⌄</span></div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>2. Producto</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Producto</div>
+    <div class="m-input m-select"><span>Papa (50 kg)</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Estado</div>
+    <div class="m-input m-select"><span>Seleccionada</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Cantidad</div>
+    <div class="m-input">10</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Precio unitario ($)</div>
+    <div class="m-input">2,00</div>
+  </div><div class="m-btn secondary">+ Agregar a la factura</div></div>
+      
+  <div class="m-section">
+    <span>3. Fecha y forma de pago</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Fecha de la venta</div>
+    <div class="m-input">2026-11-03</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Forma de pago</div>
+    <div class="m-input m-select"><span>Crédito</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Fecha de vencimiento</div>
+    <div class="m-input">2026-11-30</div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>4. Resumen</span>
+    
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Papa</div>
+      <div class="m-list-sub">10 kg · $2,00 c/u</div>
+    </div>
+    <div class="m-list-right"><span>$20,00</span></div>
+  </div>
+      <div class="m-total"><span>TOTAL EN DÓLARES</span><strong>$20,00</strong></div>
+      <div class="m-btn ">Emitir factura</div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Registra una factura de venta con líneas, costo FIFO y forma de pago.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Tasa editable de esta venta</li><li>Cliente</li><li>Producto/estado/cantidad/precio</li><li>Resumen de líneas</li><li>Fecha/vencimiento</li><li>Forma de pago</li><li>Total</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Agregar/quitar producto</li><li>Actualizar tasa global</li><li>Emitir factura</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde facturas o panel</li><li>→ Facturas al guardar</li><li>→ Cliente/producto/estado/tasa</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 14 / 25</div>
+    </section>
+    <section class="page view-page" id="cliente-nuevo">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 15 · Secundaria</div>
+          <h2>Nueva persona</h2>
+          <div class="route">app/cliente/nuevo.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Nueva persona</div>
+      <div class="m-sub">Cliente o proveedor</div>
+    </div>
+  </div>
+      
+  <div class="m-section">
+    <span>Tipo</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Tipo de persona</div>
+    <div class="m-input m-select"><span>Cliente</span><span>⌄</span></div>
+  </div></div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Nombre *</div>
+    <div class="m-input">Ej: José Martínez</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Cédula / RIF</div>
+    <div class="m-input">V-12345678</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Teléfono</div>
+    <div class="m-input">0414-1234567</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Email</div>
+    <div class="m-input">cliente@correo.com</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Dirección</div>
+    <div class="m-input">Calle Principal, local 3</div>
+  </div></div>
+      <div class="m-btn ">Registrar persona</div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Crea o edita clientes, proveedores o ambos.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Tipo de persona</li><li>Nombre</li><li>Cédula/RIF</li><li>Teléfono</li><li>Email</li><li>Dirección</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Elegir cliente/proveedor/ambos</li><li>Guardar persona</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde directorio, venta o compra</li><li>→ Volver al origen</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 15 / 25</div>
+    </section>
+    <section class="page view-page" id="cliente-detalle">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 16 · Secundaria</div>
+          <h2>Cuenta de la persona</h2>
+          <div class="route">app/cliente/[id].tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Thomas Pérez</div>
+      <div class="m-sub">Cliente</div>
+    </div>
+  </div>
+      <div class="m-card ">
+  <div class="m-row">
+    <span class="m-label">Teléfono</span>
+    <span class="m-value ">0414-1234567</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Cédula</span>
+    <span class="m-value ">V-12345678</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Dirección</span>
+    <span class="m-value ">Calle Principal</span>
+  </div></div>
+      <div class="m-saldos"><div><b>POR COBRAR</b><strong class="ok">$180,00</strong></div><div><b>POR PAGAR</b><strong class="danger">$0,00</strong></div></div>
+      <div class="m-actions"><div class="m-btn outline">Editar</div><div class="m-btn ">Vender</div></div>
+      
+  <div class="m-section">
+    <span>Facturas</span>
+    
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">F-00001</div>
+      <div class="m-list-sub">Venta · 29/10/2026 · Crédito</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">pendiente</span><span>$100,00</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">F-00003</div>
+      <div class="m-list-sub">Venta · 25/10/2026 · Transferencia</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">vencida</span><span>$60,00</span></div>
+  </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Muestra los saldos y facturas de un cliente o proveedor.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Datos de contacto</li><li>Por cobrar</li><li>Por pagar</li><li>Facturas y compras</li><li>Estado y vencimiento</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Editar</li><li>Vender</li><li>Comprar</li><li>Abrir factura</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde directorio</li><li>→ Editar persona</li><li>→ Detalle de factura</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 16 / 25</div>
+    </section>
+    <section class="page view-page" id="compra">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 17 · Secundaria</div>
+          <h2>Registrar compra</h2>
+          <div class="route">app/compra/nueva.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Registrar compra</div>
+      <div class="m-sub">Entrada de mercancía</div>
+    </div>
+  </div>
+      <div class="m-card" style="margin-top:9px;">
+        <div class="m-field" style="margin-bottom:4px;">
+          <div class="m-label">TASA DE ESTA COMPRA</div>
+          <div class="m-input">36,50</div>
+        </div>
+        <div style="font-size:7px;color:#5A6878;">Se carga la tasa global. Si la cambias, solo aplica a esta compra.</div>
+      </div>
+      
+  <div class="m-section">
+    <span>1. Proveedor</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Proveedor</div>
+    <div class="m-input m-select"><span>Proveedor Central</span><span>⌄</span></div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>2. Mercancía</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Producto</div>
+    <div class="m-input m-select"><span>Papa</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Estado</div>
+    <div class="m-input m-select"><span>Seleccionada</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Cantidad</div>
+    <div class="m-input">50</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Costo unitario ($)</div>
+    <div class="m-input">2,00</div>
+  </div><div class="m-btn secondary">+ Agregar a la compra</div></div>
+      
+  <div class="m-section">
+    <span>3. Resumen</span>
+    
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Papa</div>
+      <div class="m-list-sub">50 kg · $2,00 c/u</div>
+    </div>
+    <div class="m-list-right"><span>$100,00</span></div>
+  </div>
+      
+  <div class="m-section">
+    <span>4. Fecha y forma de pago</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Fecha de la compra</div>
+    <div class="m-input">2026-11-03</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Tipo de pago</div>
+    <div class="m-input m-select"><span>Contado</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Bolsillo</div>
+    <div class="m-input m-select"><span>Efectivo Bs</span><span>⌄</span></div>
+  </div></div>
+      <div class="m-total"><span>TOTAL EN DÓLARES</span><strong>$100,00</strong></div>
+      <div class="m-btn ">Registrar compra</div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Registra mercancía, costo FIFO y pago o deuda con proveedor.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Tasa editable de esta compra</li><li>Proveedor</li><li>Producto/estado/cantidad/costo</li><li>Resumen</li><li>Fecha/vencimiento</li><li>Contado/fiado</li><li>Total</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Agregar/quitar producto</li><li>Actualizar tasa global</li><li>Registrar compra</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde compras o panel</li><li>→ Compras al guardar</li><li>→ Proveedor/producto/estado/tasa</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 17 / 25</div>
+    </section>
+    <section class="page view-page" id="pedido">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 18 · Secundaria</div>
+          <h2>Pedidos y encargos</h2>
+          <div class="route">app/pedido/nuevo.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Pedidos y encargos</div>
+      <div class="m-sub">Próxima fase</div>
+    </div>
+  </div>
+      <div class="m-center"><div class="m-big-icon">📝</div><div class="m-title">Pedidos y encargos</div><div class="m-muted">Esta función estará disponible en una próxima fase.</div><div class="m-btn outline">Volver</div></div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Pantalla reservada para una próxima fase.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Mensaje de función no disponible</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Volver</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde menú de clientes</li><li>→ Volver</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 18 / 25</div>
+    </section>
+    <section class="page view-page" id="tasa">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 19 · Secundaria</div>
+          <h2>Tasa de cambio</h2>
+          <div class="route">app/tasa/nueva.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Tasa de cambio</div>
+      <div class="m-sub">Precio del dólar</div>
+    </div>
+  </div>
+      <div class="m-hero"><div class="m-hero-label">TASA VIGENTE</div><div class="m-hero-value">Bs. 36,50 / $</div><div class="m-hero-sub">Registrada el 03/11/2026</div></div>
+      
+  <div class="m-section">
+    <span>Registrar nueva tasa</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Nueva tasa (Bs/$)</div>
+    <div class="m-input">36,80</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Fecha de la tasa</div>
+    <div class="m-input">2026-11-03</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Nota</div>
+    <div class="m-input">Tasa del Banco Central</div>
+  </div><div class="m-btn ">Guardar tasa</div></div>
+      
+  <div class="m-section">
+    <span>Historial reciente</span>
+    
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Bs. 36,50 / $</div>
+      <div class="m-list-sub">03/11/2026 08:30</div>
+    </div>
+    <div class="m-list-right"><span>Vigente</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Bs. 36,20 / $</div>
+      <div class="m-list-sub">02/11/2026 09:10</div>
+    </div>
+    <div class="m-list-right"><span></span></div>
+  </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Registra la tasa global completa, con fecha y nota, y muestra el historial. Los cambios rápidos se hacen en el modal de tasa desde cualquier pantalla.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Tasa vigente</li><li>Fecha de registro</li><li>Nueva tasa</li><li>Nota</li><li>Historial</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Guardar tasa</li><li>Actualizar tasa vigente</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde panel, facturas, compras o configuración</li><li>→ Volver</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 19 / 25</div>
+    </section>
+    <section class="page view-page" id="factura-detalle">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 20 · Secundaria</div>
+          <h2>Detalle de factura</h2>
+          <div class="route">app/factura/[id].tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">F-00001</div>
+      <div class="m-sub">Venta a Thomas</div>
+    </div>
+  </div>
+      <div class="m-card ">
+  <div class="m-row">
+    <span class="m-label">Emisión</span>
+    <span class="m-value ">29/10/2026</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Vencimiento</span>
+    <span class="m-value ">30/11/2026</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Forma de pago</span>
+    <span class="m-value ">Crédito</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Total</span>
+    <span class="m-value ">$100,00</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Tasa de la factura</span>
+    <span class="m-value ">Bs. 36,50 / $</span>
+  </div>
+  <div class="m-row">
+    <span class="m-label">Total en Bs</span>
+    <span class="m-value ">Bs. 3.650,00</span>
+  </div><div class="m-btn outline">Actualizar tasa</div><div class="m-btn secondary">Compartir recibo PDF</div><div class="m-btn outline">Editar datos del documento</div></div>
+      
+  <div class="m-section">
+    <span>Productos</span>
+    
+  </div>
+      <div class="m-card ">
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Papa</div>
+      <div class="m-list-sub">50 kg · Seleccionada · $2,00 c/u</div>
+    </div>
+    <div class="m-list-right"><span>$100,00</span></div>
+  </div></div>
+      
+  <div class="m-section">
+    <span>Abonos realizados</span>
+    
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">$40,00</div>
+      <div class="m-list-sub">Efectivo Bs · 01/11/2026</div>
+    </div>
+    <div class="m-list-right"><span>Tasa 36,50</span></div>
+  </div>
+      <div class="m-total"><span>SALDO POR COBRAR</span><strong>$60,00</strong></div>
+      <div class="m-btn ">Registrar abono</div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Muestra la factura, sus productos, abonos, saldo y acciones de cobro/PDF.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Número y estado</li><li>Cliente/proveedor</li><li>Emisión/vencimiento</li><li>Forma de pago</li><li>Tasa de la factura y de cada abono</li><li>Productos</li><li>Abonos</li><li>Saldo</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Actualizar tasa global</li><li>Compartir recibo PDF</li><li>Editar datos del documento</li><li>Registrar abono/pago</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde facturas, compras o persona</li><li>→ Tasa</li><li>→ Editar datos</li><li>→ PDF</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 20 / 25</div>
+    </section>
+    <section class="page view-page" id="producto">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 21 · Secundaria</div>
+          <h2>Nuevo producto</h2>
+          <div class="route">app/producto/nuevo.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Nuevo producto</div>
+      <div class="m-sub">Catálogo</div>
+    </div>
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Nombre del producto *</div>
+    <div class="m-input">Ej: Queso blanco</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Categoría</div>
+    <div class="m-input">Lácteos</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Unidad de medida</div>
+    <div class="m-input m-select"><span>kg</span><span>⌄</span></div>
+  </div><div class="m-btn ">Crear producto</div></div>
+      
+  <div class="m-section">
+    <span>Catálogo actual</span>
+    
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Papa</div>
+      <div class="m-list-sub">Tubérculos · kg</div>
+    </div>
+    <div class="m-list-right"><span>50 kg</span></div>
+  </div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Tomate</div>
+      <div class="m-list-sub">Verduras · kg</div>
+    </div>
+    <div class="m-list-right"><span>18 kg</span></div>
+  </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Crea productos y muestra el catálogo actual con stock.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Nombre</li><li>Categoría</li><li>Unidad</li><li>Catálogo con stock</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Crear producto</li><li>Volver</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde venta, compra o configuración</li><li>→ Volver</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 21 / 25</div>
+    </section>
+    <section class="page view-page" id="estado">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 22 · Secundaria</div>
+          <h2>Nuevo estado</h2>
+          <div class="route">app/estado/nuevo.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Estados de producto</div>
+      <div class="m-sub">Clasificación</div>
+    </div>
+  </div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Nombre del estado *</div>
+    <div class="m-input">Ej: Verde, Maduro</div>
+  </div><div class="m-btn ">Crear estado</div></div>
+      
+  <div class="m-section">
+    <span>Estados actuales</span>
+    
+  </div>
+      <div class="m-card "><div class="m-chips"><span class="m-pill ">Limpia</span><span class="m-pill ">Sucia</span><span class="m-pill ">Seleccionada</span><span class="m-pill ">Verde</span><span class="m-pill ">Maduro</span></div></div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Crea estados para clasificar productos: limpia, sucia, verde, maduro, etc.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Nombre del estado</li><li>Estados actuales</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Crear estado</li><li>Volver</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde venta o compra</li><li>→ Volver</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 22 / 25</div>
+    </section>
+    <section class="page view-page" id="merma-lista">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 23 · Secundaria</div>
+          <h2>Mermas de inventario</h2>
+          <div class="route">app/merma/lista.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Mermas de inventario</div>
+      <div class="m-sub">Costo registrado: $7,50</div>
+    </div>
+  </div>
+      <div class="m-actions"><div class="m-btn ">+ Nueva</div></div>
+      <div class="m-btn outline">Exportar mermas Excel/CSV</div>
+      
+  <div class="m-list-item">
+    <div class="m-list-main">
+      <div class="m-list-title">Tomate</div>
+      <div class="m-list-sub">03/11/2026 · Maduro</div>
+    </div>
+    <div class="m-list-right"><span class="m-pill warn">merma</span><span>-$7,50</span></div>
+  </div>
+      <div class="m-actions"><div class="m-btn danger">Anular</div></div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Muestra las pérdidas de inventario y permite anularlas.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Costo total de mermas</li><li>Producto</li><li>Estado</li><li>Cantidad</li><li>Motivo</li><li>Costo</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Registrar merma</li><li>Exportar mermas Excel/CSV</li><li>Anular merma</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde menú de compras/configuración</li><li>→ Nueva merma</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 23 / 25</div>
+    </section>
+    <section class="page view-page" id="merma-nueva">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 24 · Secundaria</div>
+          <h2>Registrar merma</h2>
+          <div class="route">app/merma/nueva.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            
+  <div class="m-header">
+    <div class="m-back">‹</div>
+    <div class="m-header-text">
+      <div class="m-title">Registrar merma</div>
+      <div class="m-sub">Salida de inventario</div>
+    </div>
+  </div>
+      <div class="m-warning"><b>¿Qué es una merma?</b><span>Mercancía que sale sin venderse. El stock y el costo FIFO se ajustan.</span></div>
+      <div class="m-card ">
+  <div class="m-field">
+    <div class="m-label">Producto</div>
+    <div class="m-input m-select"><span>Tomate (18 kg)</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Estado (opcional)</div>
+    <div class="m-input m-select"><span>Maduro</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Cantidad (kg)</div>
+    <div class="m-input">2,5</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Motivo</div>
+    <div class="m-input m-select"><span>Producto dañado</span><span>⌄</span></div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Detalle</div>
+    <div class="m-input">Tomates del lote del lunes</div>
+  </div>
+  <div class="m-field">
+    <div class="m-label">Fecha de la merma</div>
+    <div class="m-input">2026-11-03</div>
+  </div></div>
+      <div class="m-btn danger">Registrar merma</div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Registra producto dañado, vencido o perdido y ajusta el stock/FIFO.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Producto</li><li>Estado</li><li>Cantidad</li><li>Motivo</li><li>Detalle</li><li>Fecha</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Registrar merma</li><li>Crear producto</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Desde mermas</li><li>→ Listado al guardar</li></ul>
+          </div>
+          <div class="note">Esta hoja representa la vista tal como está en el código actual. No es una captura de pantalla.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 24 / 25</div>
+    </section>
+
+    <section class="page view-page" id="modal-tasa">
+      <div class="view-header">
+        <div>
+          <div class="eyebrow">Vista 25 · Modal</div>
+          <h2>Actualizar tasa global</h2>
+          <div class="route">src/components/ModalTasaGlobal.tsx</div>
+        </div>
+        <div class="scale-note">Maqueta a escala 0.72<br/><span>Representación esquemática</span></div>
+      </div>
+
+      <div class="view-grid">
+        <div class="phone-wrap">
+          <div class="phone">
+            <div class="phone-status"><span>9:41</span><span>▮▮▮ 100%</span></div>
+            <div class="m-header">
+              <div class="m-back">‹</div>
+              <div class="m-header-text">
+                <div class="m-title">Mi Negocio</div>
+                <div class="m-sub">Panel principal</div>
+              </div>
+            </div>
+            <div class="m-hero" style="opacity:.5">
+              <div class="m-hero-label">DINERO DISPONIBLE EN CAJA</div>
+              <div class="m-hero-value">$245,80</div>
+              <div class="m-hero-sub">Dólares + bolívares a la tasa vigente</div>
+            </div>
+            <div class="m-card" style="opacity:.5">
+              <div class="m-row"><span class="m-label">Por cobrar</span><span class="m-value ok">$180,00</span></div>
+              <div class="m-row"><span class="m-label">Por pagar</span><span class="m-value danger">$95,00</span></div>
+              <div class="m-row"><span class="m-label">Ventas del mes</span><span class="m-value">$620,00</span></div>
+            </div>
+
+            <div class="m-sheet-backdrop"></div>
+            <div class="m-sheet">
+              <div class="m-sheet-head">
+                <div style="flex:1">
+                  <div class="m-title">Actualizar tasa global</div>
+                  <div class="m-sub">Tasa vigente: Bs. 36,5000 / $</div>
+                </div>
+                <div class="m-sheet-close">✕</div>
+              </div>
+              <div class="m-field">
+                <div class="m-label">Nueva tasa (Bs por dólar)</div>
+                <div class="m-input">36,5</div>
+              </div>
+              <div class="m-field">
+                <div class="m-label">Nota (opcional)</div>
+                <div class="m-input">Tasa del Banco Central</div>
+              </div>
+              <div class="m-btn">Guardar tasa</div>
+              <div class="m-sheet-link">Ver historial de tasas ›</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail-block">
+            <h3>Para qué sirve</h3>
+            <p>Actualiza la tasa global sin salir de la pantalla donde estás. Se abre desde el panel, facturas, compras, venta, compra y detalle de factura.</p>
+          </div>
+          <div class="detail-block">
+            <h3>Qué muestra</h3>
+            <ul><li>Tasa vigente</li><li>Nueva tasa editable</li><li>Nota opcional</li><li>Acceso al historial</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Acciones principales</h3>
+            <ul><li>Guardar la tasa global</li><li>Cerrar sin cambios</li><li>Ver historial de tasas</li></ul>
+          </div>
+          <div class="detail-block">
+            <h3>Navegación</h3>
+            <ul class="nav-list"><li>Se abre sobre la pantalla actual</li><li>→ Se cierra al guardar o tocar fuera</li><li>→ Historial: pantalla Tasa de cambio</li></ul>
+          </div>
+          <div class="note">La tasa propia de una venta o compra ya iniciada no se sobrescribe. La pantalla completa de tasa se conserva para el historial.</div>
+        </div>
+      </div>
+      <div class="page-footer">Cuentas del Negocio · Inventario visual de vistas · 25 / 25</div>
+    </section>
+</body>
+</html>

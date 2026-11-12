@@ -1,0 +1,41 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1792766129986,
+      "tag": "0000_rainy_puppet_master",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1793431156304,
+      "tag": "0001_daily_rawhide_kid",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793767064772,
+      "tag": "0002_quiet_rocket_racer",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1793829800377,
+      "tag": "0003_milky_monster_badoon",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1794415620235,
+      "tag": "0004_foamy_albert_cleary",
+      "breakpoints": true
+    }
+  ]
+}
