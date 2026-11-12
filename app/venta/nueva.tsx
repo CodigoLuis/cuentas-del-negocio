@@ -37,6 +37,7 @@ import {
   validarVencimientoIso,
 } from '../../src/lib/format';
 import { parsearDecimal, parsearMonto } from '../../src/lib/numeros';
+import { estadoInicial } from '../../src/lib/estados';
 import { FORMAS_PAGO_FACTURA, type FormaPagoFactura } from '../../src/lib/pagos';
 import type { Persona } from '../../src/db/repositories/personaRepo';
 import type { EstadoProducto, ProductoConStock } from '../../src/db/repositories/productoRepo';
@@ -96,7 +97,7 @@ export default function NuevaVenta() {
       setClientes(cls);
       setProductos(prods);
       setEstados(ests);
-      setEstado((actual) => actual ?? ests[0] ?? null);
+      setEstado((actual) => actual ?? estadoInicial(ests));
       if (!tasaTocada.current) {
         setTasaVenta(tasaParaInput(ctx.tasa?.tasaBsUsd));
       }
@@ -202,7 +203,7 @@ export default function NuevaVenta() {
   const limpiarFormulario = () => {
     setCliente(null);
     setProducto(null);
-    setEstado(estados[0] ?? null);
+    setEstado(estadoInicial(estados));
     setCantidad('');
     setPrecio('');
     setItems([]);

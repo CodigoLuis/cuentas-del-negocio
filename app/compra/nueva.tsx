@@ -42,6 +42,7 @@ import {
   validarVencimientoIso,
 } from '../../src/lib/format';
 import { parsearDecimal, parsearMonto } from '../../src/lib/numeros';
+import { estadoInicial } from '../../src/lib/estados';
 import type { Persona } from '../../src/db/repositories/personaRepo';
 import type {
   EstadoProducto,
@@ -122,7 +123,7 @@ export default function NuevaCompra() {
       setProductos(prods);
       setEstados(ests);
       setCategorias(cats);
-      setEstado((actual) => actual ?? ests[0] ?? null);
+      setEstado((actual) => actual ?? estadoInicial(ests));
       if (!tasaTocada.current) {
         setTasaCompra(tasaParaInput(ctx.tasa?.tasaBsUsd));
       }
@@ -232,7 +233,7 @@ export default function NuevaCompra() {
     setProveedor(null);
     setCategoriaFiltro(null);
     setProducto(null);
-    setEstado(estados[0] ?? null);
+    setEstado(estadoInicial(estados));
     setCantidad('');
     setCosto('');
     setItems([]);
