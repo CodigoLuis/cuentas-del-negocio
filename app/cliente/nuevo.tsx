@@ -11,6 +11,7 @@ import {
   SectionTitle,
   Select,
 } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 
 export default function ClienteForm() {
   const router = useRouter();
@@ -162,77 +163,79 @@ export default function ClienteForm() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>{personaId ? 'Editar persona' : 'Nueva persona'}</Text>
-      <Text style={styles.subtitle}>
-        Solo el nombre es obligatorio. Puedes completar el resto cuando lo necesites.
-      </Text>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Text style={styles.title}>{personaId ? 'Editar persona' : 'Nueva persona'}</Text>
+        <Text style={styles.subtitle}>
+          Solo el nombre es obligatorio. Puedes completar el resto cuando lo necesites.
+        </Text>
 
-      <SectionTitle title="Tipo" />
-      <Select
-        label="Tipo de persona"
-        value={tipoPersona}
-        options={[
-          { label: 'Cliente', value: 'cliente', icon: '🛒' },
-          { label: 'Proveedor', value: 'proveedor', icon: '🚚' },
-          { label: 'Cliente y proveedor', value: 'ambos', icon: '🤝' },
-        ]}
-        onChange={cambiarTipoPersona}
-        hint="Elige ambos si la persona te vende y también te compra."
-      />
-
-      <Card style={styles.card}>
-        <Input
-          label="Nombre *"
-          value={nombre}
-          onChangeText={setNombre}
-          placeholder="Ej: José Martínez"
-        />
-        <Input
-          label="Cédula / RIF"
-          value={documentoId}
-          onChangeText={setDocumentoId}
-          placeholder="Ej: V-12345678"
-        />
-        <Input
-          label="Teléfono"
-          value={telefono}
-          onChangeText={setTelefono}
-          keyboardType="phone-pad"
-          placeholder="Ej: 0414-1234567"
-        />
-        <Input
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          placeholder="Ej: cliente@correo.com"
-        />
-        <Input
-          label="Dirección"
-          value={direccion}
-          onChangeText={setDireccion}
-          placeholder="Ej: Calle Principal, local 3"
-          multiline
+        <SectionTitle title="Tipo" />
+        <Select
+          label="Tipo de persona"
+          value={tipoPersona}
+          options={[
+            { label: 'Cliente', value: 'cliente', icon: '🛒' },
+            { label: 'Proveedor', value: 'proveedor', icon: '🚚' },
+            { label: 'Cliente y proveedor', value: 'ambos', icon: '🤝' },
+          ]}
+          onChange={cambiarTipoPersona}
+          hint="Elige ambos si la persona te vende y también te compra."
         />
 
-        <Button
-          label={guardando ? 'Guardando...' : personaId ? 'Guardar cambios' : 'Registrar persona'}
-          onPress={guardar}
-          loading={guardando}
-        />
-      </Card>
+        <Card style={styles.card}>
+          <Input
+            label="Nombre *"
+            value={nombre}
+            onChangeText={setNombre}
+            placeholder="Ej: José Martínez"
+          />
+          <Input
+            label="Cédula / RIF"
+            value={documentoId}
+            onChangeText={setDocumentoId}
+            placeholder="Ej: V-12345678"
+          />
+          <Input
+            label="Teléfono"
+            value={telefono}
+            onChangeText={setTelefono}
+            keyboardType="phone-pad"
+            placeholder="Ej: 0414-1234567"
+          />
+          <Input
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            placeholder="Ej: cliente@correo.com"
+          />
+          <Input
+            label="Dirección"
+            value={direccion}
+            onChangeText={setDireccion}
+            placeholder="Ej: Calle Principal, local 3"
+            multiline
+          />
 
-      {personaId ? (
-        <Button
-          label="Volver"
-          variant="outline"
-          onPress={volverAlOrigen}
-          style={{ marginTop: 12 }}
-        />
-      ) : null}
-    </ScrollView>
+          <Button
+            label={guardando ? 'Guardando...' : personaId ? 'Guardar cambios' : 'Registrar persona'}
+            onPress={guardar}
+            loading={guardando}
+          />
+        </Card>
+
+        {personaId ? (
+          <Button
+            label="Volver"
+            variant="outline"
+            onPress={volverAlOrigen}
+            style={{ marginTop: 12 }}
+          />
+        ) : null}
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

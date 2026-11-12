@@ -18,6 +18,7 @@ import {
   SectionTitle,
   Select,
 } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import type { ProductoConStock } from '../../src/db/repositories/productoRepo';
 
 const UNIDADES = ['kg', 'litro', 'unidad', 'caja', 'saco', 'docena', 'metro'];
@@ -100,80 +101,82 @@ export default function NuevoProducto() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Nuevo producto</Text>
-      <Text style={styles.subtitle}>
-        El stock se calcula automáticamente con las compras, ventas y mermas.
-      </Text>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Text style={styles.title}>Nuevo producto</Text>
+        <Text style={styles.subtitle}>
+          El stock se calcula automáticamente con las compras, ventas y mermas.
+        </Text>
 
-      <Card style={styles.card}>
-        <Input
-          label="Nombre del producto *"
-          value={nombre}
-          onChangeText={setNombre}
-          placeholder="Ej: Queso blanco"
-        />
-        <Select
-          label="Categoría"
-          value={categoria}
-          options={categorias.map((item) => ({ label: item, value: item }))}
-          onChange={setCategoria}
-          placeholder="Selecciona una categoría"
-          actionLabel="+ Categoría"
-          onAction={() => setModalCategoria(true)}
-          hint={categorias.length === 0 ? 'Crea la primera categoría.' : undefined}
-        />
-        <Select
-          label="Unidad de medida"
-          value={unidad}
-          options={UNIDADES.map((item) => ({ label: item, value: item }))}
-          onChange={setUnidad}
-        />
-
-        <Button
-          label={guardando ? 'Guardando...' : 'Crear producto'}
-          onPress={guardar}
-          loading={guardando}
-          style={{ marginTop: 14 }}
-        />
-      </Card>
-
-      <SectionTitle title="Catálogo actual" />
-      {loading ? (
-        <ActivityIndicator color={COLORS.primary} style={{ marginTop: 20 }} />
-      ) : productos.length === 0 ? (
-        <Text style={styles.empty}>Todavía no hay productos.</Text>
-      ) : (
         <Card style={styles.card}>
-          {productos.map((producto, index) => (
-            <View key={producto.id}>
-              {index > 0 ? <Divider /> : null}
-              <ListRow
-                title={producto.nombre}
-                subtitle={`${producto.categoria || 'Sin categoría'} · ${producto.unidadDefault}`}
-                rightText={`${producto.stock} ${producto.unidadDefault}`}
-                rightTone={producto.stock <= 0 ? 'danger' : 'success'}
-              />
-            </View>
-          ))}
+          <Input
+            label="Nombre del producto *"
+            value={nombre}
+            onChangeText={setNombre}
+            placeholder="Ej: Queso blanco"
+          />
+          <Select
+            label="Categoría"
+            value={categoria}
+            options={categorias.map((item) => ({ label: item, value: item }))}
+            onChange={setCategoria}
+            placeholder="Selecciona una categoría"
+            actionLabel="+ Categoría"
+            onAction={() => setModalCategoria(true)}
+            hint={categorias.length === 0 ? 'Crea la primera categoría.' : undefined}
+          />
+          <Select
+            label="Unidad de medida"
+            value={unidad}
+            options={UNIDADES.map((item) => ({ label: item, value: item }))}
+            onChange={setUnidad}
+          />
+
+          <Button
+            label={guardando ? 'Guardando...' : 'Crear producto'}
+            onPress={guardar}
+            loading={guardando}
+            style={{ marginTop: 14 }}
+          />
         </Card>
-      )}
 
-      <Badge label="El stock inicia en 0 hasta registrar una compra" tone="info" />
-      <Button
-        label="Volver"
-        variant="outline"
-        onPress={() => router.back()}
-        style={{ marginTop: 16 }}
-      />
-      <View style={{ height: 30 }} />
+        <SectionTitle title="Catálogo actual" />
+        {loading ? (
+          <ActivityIndicator color={COLORS.primary} style={{ marginTop: 20 }} />
+        ) : productos.length === 0 ? (
+          <Text style={styles.empty}>Todavía no hay productos.</Text>
+        ) : (
+          <Card style={styles.card}>
+            {productos.map((producto, index) => (
+              <View key={producto.id}>
+                {index > 0 ? <Divider /> : null}
+                <ListRow
+                  title={producto.nombre}
+                  subtitle={`${producto.categoria || 'Sin categoría'} · ${producto.unidadDefault}`}
+                  rightText={`${producto.stock} ${producto.unidadDefault}`}
+                  rightTone={producto.stock <= 0 ? 'danger' : 'success'}
+                />
+              </View>
+            ))}
+          </Card>
+        )}
 
-      <ModalCategoria
-        visible={modalCategoria}
-        onClose={() => setModalCategoria(false)}
-        onCreated={agregarCategoria}
-      />
-    </ScrollView>
+        <Badge label="El stock inicia en 0 hasta registrar una compra" tone="info" />
+        <Button
+          label="Volver"
+          variant="outline"
+          onPress={() => router.back()}
+          style={{ marginTop: 16 }}
+        />
+        <View style={{ height: 30 }} />
+
+        <ModalCategoria
+          visible={modalCategoria}
+          onClose={() => setModalCategoria(false)}
+          onCreated={agregarCategoria}
+        />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

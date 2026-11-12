@@ -6,6 +6,7 @@ import { crearTasa, historialTasas } from '../../src/services/tasaService';
 import { useAppStore } from '../../src/store/useAppStore';
 import { Badge, Button, Card, COLORS, Input, SectionTitle } from '../../src/components/ui';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { formatearFechaHora, hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearDecimal } from '../../src/lib/numeros';
 import type { TasaRegistrada } from '../../src/db/repositories/tasaRepo';
@@ -104,89 +105,91 @@ export default function NuevaTasa() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Card style={styles.currentCard}>
-        <Text style={styles.currentLabel}>TASA VIGENTE</Text>
-        <NumeroDecimal
-          valor={Number(tasaActual?.tasaBsUsd) || 0}
-          decimales={4}
-          prefijo="Bs. "
-          sufijo=" / $"
-          style={styles.currentValue}
-        />
-        <Text style={styles.currentDate}>
-          {tasaActual
-            ? `Registrada el ${formatearFechaHora(tasaActual.registradaEn)}`
-            : 'Sin registrar'}
-        </Text>
-      </Card>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Card style={styles.currentCard}>
+          <Text style={styles.currentLabel}>TASA VIGENTE</Text>
+          <NumeroDecimal
+            valor={Number(tasaActual?.tasaBsUsd) || 0}
+            decimales={4}
+            prefijo="Bs. "
+            sufijo=" / $"
+            style={styles.currentValue}
+          />
+          <Text style={styles.currentDate}>
+            {tasaActual
+              ? `Registrada el ${formatearFechaHora(tasaActual.registradaEn)}`
+              : 'Sin registrar'}
+          </Text>
+        </Card>
 
-      <SectionTitle title="Registrar nueva tasa" />
-      <Card style={styles.card}>
-        <Input
-          label="Nueva tasa (Bs por dólar)"
-          value={tasa}
-          onChangeText={setTasa}
-          keyboardType="numeric"
-          placeholder="Ej: 36,50"
-          hint="Puedes usar coma o punto decimal."
-        />
-        <Input
-          label="Fecha de la tasa"
-          value={fecha}
-          onChangeText={(valor) => {
-            setFecha(valor);
-            setFechaError(null);
-          }}
-          placeholder="AAAA-MM-DD"
-          hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
-          error={fechaError}
-        />
-        <Input
-          label="Nota (opcional)"
-          value={nota}
-          onChangeText={setNota}
-          placeholder="Ej: Tasa del Banco Central"
-        />
-        <Button
-          label={guardando ? 'Guardando...' : 'Guardar tasa'}
-          onPress={guardar}
-          loading={guardando}
-        />
-      </Card>
+        <SectionTitle title="Registrar nueva tasa" />
+        <Card style={styles.card}>
+          <Input
+            label="Nueva tasa (Bs por dólar)"
+            value={tasa}
+            onChangeText={setTasa}
+            keyboardType="numeric"
+            placeholder="Ej: 36,50"
+            hint="Puedes usar coma o punto decimal."
+          />
+          <Input
+            label="Fecha de la tasa"
+            value={fecha}
+            onChangeText={(valor) => {
+              setFecha(valor);
+              setFechaError(null);
+            }}
+            placeholder="AAAA-MM-DD"
+            hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
+            error={fechaError}
+          />
+          <Input
+            label="Nota (opcional)"
+            value={nota}
+            onChangeText={setNota}
+            placeholder="Ej: Tasa del Banco Central"
+          />
+          <Button
+            label={guardando ? 'Guardando...' : 'Guardar tasa'}
+            onPress={guardar}
+            loading={guardando}
+          />
+        </Card>
 
-      <SectionTitle title="Historial reciente" />
-      {historial.length === 0 ? (
-        <Text style={styles.empty}>No hay tasas registradas.</Text>
-      ) : (
-        historial.map((item, index) => (
-          <Card key={item.id} style={styles.historyCard}>
-            <View style={styles.historyTop}>
-              <View style={{ flex: 1 }}>
-                <NumeroDecimal
-                  valor={Number(item.tasaBsUsd)}
-                  decimales={4}
-                  prefijo="Bs. "
-                  sufijo=" / $"
-                  style={styles.historyValue}
-                />
-                <Text style={styles.historyDate}>{formatearFechaHora(item.registradaEn)}</Text>
-                {item.nota ? <Text style={styles.historyNote}>{item.nota}</Text> : null}
+        <SectionTitle title="Historial reciente" />
+        {historial.length === 0 ? (
+          <Text style={styles.empty}>No hay tasas registradas.</Text>
+        ) : (
+          historial.map((item, index) => (
+            <Card key={item.id} style={styles.historyCard}>
+              <View style={styles.historyTop}>
+                <View style={{ flex: 1 }}>
+                  <NumeroDecimal
+                    valor={Number(item.tasaBsUsd)}
+                    decimales={4}
+                    prefijo="Bs. "
+                    sufijo=" / $"
+                    style={styles.historyValue}
+                  />
+                  <Text style={styles.historyDate}>{formatearFechaHora(item.registradaEn)}</Text>
+                  {item.nota ? <Text style={styles.historyNote}>{item.nota}</Text> : null}
+                </View>
+                {index === 0 ? <Badge label="Vigente" tone="success" /> : null}
               </View>
-              {index === 0 ? <Badge label="Vigente" tone="success" /> : null}
-            </View>
-          </Card>
-        ))
-      )}
+            </Card>
+          ))
+        )}
 
-      <Button
-        label="Volver"
-        variant="outline"
-        onPress={() => router.back()}
-        style={{ marginTop: 8 }}
-      />
-      <View style={{ height: 30 }} />
-    </ScrollView>
+        <Button
+          label="Volver"
+          variant="outline"
+          onPress={() => router.back()}
+          style={{ marginTop: 8 }}
+        />
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

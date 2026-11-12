@@ -12,6 +12,7 @@ import {
   ListRow,
   SectionTitle,
 } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import type { EstadoProducto } from '../../src/db/repositories/productoRepo';
 
 export default function NuevoEstado() {
@@ -69,56 +70,58 @@ export default function NuevoEstado() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Estados de producto</Text>
-      <Text style={styles.subtitle}>
-        Sirven para diferenciar calidades o presentaciones: limpia, sucia, verde, maduro, etc.
-      </Text>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Text style={styles.title}>Estados de producto</Text>
+        <Text style={styles.subtitle}>
+          Sirven para diferenciar calidades o presentaciones: limpia, sucia, verde, maduro, etc.
+        </Text>
 
-      <Card style={styles.card}>
-        <Input
-          label="Nombre del estado *"
-          value={nombre}
-          onChangeText={setNombre}
-          placeholder="Ej: Verde, Maduro, Primera calidad"
-        />
-        <Button
-          label={guardando ? 'Guardando...' : 'Crear estado'}
-          onPress={guardar}
-          loading={guardando}
-        />
-      </Card>
-
-      <SectionTitle title="Estados actuales" />
-      {loading ? (
-        <ActivityIndicator color={COLORS.primary} style={{ marginTop: 20 }} />
-      ) : estados.length === 0 ? (
-        <Text style={styles.empty}>Todavía no hay estados registrados.</Text>
-      ) : (
         <Card style={styles.card}>
-          {estados.map((estado, index) => (
-            <View key={estado.id}>
-              {index > 0 ? <Divider /> : null}
-              <ListRow
-                title={estado.nombre}
-                subtitle={estado.activo ? 'Disponible' : 'Inactivo'}
-                rightText={estado.activo ? 'Activo' : 'Inactivo'}
-                rightTone={estado.activo ? 'success' : 'muted'}
-              />
-            </View>
-          ))}
+          <Input
+            label="Nombre del estado *"
+            value={nombre}
+            onChangeText={setNombre}
+            placeholder="Ej: Verde, Maduro, Primera calidad"
+          />
+          <Button
+            label={guardando ? 'Guardando...' : 'Crear estado'}
+            onPress={guardar}
+            loading={guardando}
+          />
         </Card>
-      )}
 
-      <Badge label="Los estados iniciales se crean con el negocio" tone="info" />
-      <Button
-        label="Volver"
-        variant="outline"
-        onPress={() => router.back()}
-        style={{ marginTop: 16 }}
-      />
-      <View style={{ height: 30 }} />
-    </ScrollView>
+        <SectionTitle title="Estados actuales" />
+        {loading ? (
+          <ActivityIndicator color={COLORS.primary} style={{ marginTop: 20 }} />
+        ) : estados.length === 0 ? (
+          <Text style={styles.empty}>Todavía no hay estados registrados.</Text>
+        ) : (
+          <Card style={styles.card}>
+            {estados.map((estado, index) => (
+              <View key={estado.id}>
+                {index > 0 ? <Divider /> : null}
+                <ListRow
+                  title={estado.nombre}
+                  subtitle={estado.activo ? 'Disponible' : 'Inactivo'}
+                  rightText={estado.activo ? 'Activo' : 'Inactivo'}
+                  rightTone={estado.activo ? 'success' : 'muted'}
+                />
+              </View>
+            ))}
+          </Card>
+        )}
+
+        <Badge label="Los estados iniciales se crean con el negocio" tone="info" />
+        <Button
+          label="Volver"
+          variant="outline"
+          onPress={() => router.back()}
+          style={{ marginTop: 16 }}
+        />
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

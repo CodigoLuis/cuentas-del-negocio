@@ -23,6 +23,7 @@ import { ModalTasaGlobal } from '../../src/components/ModalTasaGlobal';
 import { ModalProducto } from '../../src/components/ModalProducto';
 import { ModalEstado } from '../../src/components/ModalEstado';
 import { ModalCategoria } from '../../src/components/ModalCategoria';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import {
   Button,
@@ -428,49 +429,37 @@ export default function NuevaCompra() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.rateBox}>
-        <Text style={styles.rateLabel}>TASA DE ESTA COMPRA</Text>
-        <Input
-          value={tasaCompra}
-          onChangeText={(valor) => {
-            setTasaCompra(valor);
-            setTasaError(null);
-            tasaTocada.current = true;
-          }}
-          keyboardType="numeric"
-          placeholder="36,50"
-          containerStyle={{ marginTop: 6, marginBottom: 0 }}
-          error={tasaError}
-        />
-        <Text style={styles.rateHint}>
-          Se carga la tasa global. Si la cambias, solo aplica a esta compra.
-        </Text>
-        <Button
-          label="Actualizar tasa global"
-          variant="outline"
-          compact
-          onPress={() => setModalTasa(true)}
-          style={{ marginTop: 10 }}
-        />
-      </View>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.rateBox}>
+          <Text style={styles.rateLabel}>TASA DE ESTA COMPRA</Text>
+          <Input
+            value={tasaCompra}
+            onChangeText={(valor) => {
+              setTasaCompra(valor);
+              setTasaError(null);
+              tasaTocada.current = true;
+            }}
+            keyboardType="numeric"
+            placeholder="36,50"
+            containerStyle={{ marginTop: 6, marginBottom: 0 }}
+            error={tasaError}
+          />
+          <Text style={styles.rateHint}>
+            Se carga la tasa global. Si la cambias, solo aplica a esta compra.
+          </Text>
+          <Button
+            label="Actualizar tasa global"
+            variant="outline"
+            compact
+            onPress={() => setModalTasa(true)}
+            style={{ marginTop: 10 }}
+          />
+        </View>
 
-      <SectionTitle
-        title="1. Proveedor"
-        actionLabel="+ Nuevo"
-        onAction={() =>
-          router.push({
-            pathname: '/cliente/nuevo',
-            params: { tipo: 'proveedor', origen: 'compra', ts: String(Date.now()) },
-          })
-        }
-      />
-      {proveedores.length === 0 ? (
-        <EmptyState
-          icon="🚚"
-          title="No hay proveedores"
-          message="Crea un proveedor para registrar la compra."
-          actionLabel="Crear proveedor"
+        <SectionTitle
+          title="1. Proveedor"
+          actionLabel="+ Nuevo"
           onAction={() =>
             router.push({
               pathname: '/cliente/nuevo',
@@ -478,368 +467,384 @@ export default function NuevaCompra() {
             })
           }
         />
-      ) : (
-        <Select
-          label="Proveedor"
-          value={proveedor?.id ?? null}
-          options={proveedores.map((item) => ({ label: item.nombre, value: item.id }))}
-          onChange={(id) => {
-            setProveedor(proveedores.find((item) => item.id === id) ?? null);
-            setProveedorError(null);
-          }}
-          placeholder="Selecciona un proveedor"
-          searchable
-          error={proveedorError}
-        />
-      )}
-
-      <SectionTitle title="2. Mercancía" />
-      {productos.length === 0 ? (
-        <EmptyState
-          icon="📦"
-          title="Catálogo vacío"
-          message="Registra los productos que compras para poder llevar el inventario."
-          actionLabel="Crear producto"
-          onAction={() => setModalProducto(true)}
-        />
-      ) : (
-        <Card style={styles.formCard}>
-          <Select
-            label="Categoría"
-            value={categoriaFiltro ?? ''}
-            options={[
-              { label: 'Todas las categorías', value: '' },
-              ...categorias.map((item) => ({ label: item, value: item })),
-            ]}
-            onChange={(valor) => {
-              setCategoriaFiltro(valor || null);
-              if (producto && valor && producto.categoria !== valor) setProducto(null);
-            }}
-            actionLabel="+ Categoría"
-            onAction={() => setModalCategoria(true)}
-          />
-
-          <Select
-            label="Producto"
-            value={producto?.id ?? null}
-            options={productosFiltrados.map((item) => ({
-              label: `${item.nombre} (${item.stock} ${item.unidadDefault})`,
-              value: item.id,
-            }))}
-            onChange={(id) => {
-              setProducto(productos.find((item) => item.id === id) ?? null);
-              setProductoError(null);
-            }}
-            placeholder={
-              categoriaFiltro ? 'Selecciona un producto de la categoría' : 'Selecciona un producto'
+        {proveedores.length === 0 ? (
+          <EmptyState
+            icon="🚚"
+            title="No hay proveedores"
+            message="Crea un proveedor para registrar la compra."
+            actionLabel="Crear proveedor"
+            onAction={() =>
+              router.push({
+                pathname: '/cliente/nuevo',
+                params: { tipo: 'proveedor', origen: 'compra', ts: String(Date.now()) },
+              })
             }
-            searchable
-            actionLabel="+ Producto"
-            onAction={() => setModalProducto(true)}
-            error={productoError}
-            hint={
-              categoriaFiltro && productosFiltrados.length === 0
-                ? 'No hay productos en esta categoría. Puedes crear uno nuevo.'
-                : undefined
-            }
-          />
-
-          <Select
-            label="Estado"
-            value={estado?.id ?? null}
-            options={estados.map((item) => ({ label: item.nombre, value: item.id }))}
-            onChange={(id) => setEstado(estados.find((item) => item.id === id) ?? null)}
-            placeholder="Selecciona un estado"
-            searchable
-            actionLabel="＋ Nuevo estado"
-            onAction={() => setModalEstado(true)}
-            hint={
-              estados.length === 0
-                ? 'No hay estados. Crea uno para clasificar el producto.'
-                : undefined
-            }
-          />
-
-          <View style={styles.twoColumns}>
-            <Input
-              label="Cantidad"
-              value={cantidad}
-              onChangeText={(valor) => {
-                setCantidad(valor);
-                setCantidadError(null);
-              }}
-              keyboardType="numeric"
-              placeholder="0"
-              containerStyle={{ flex: 1, marginBottom: 0 }}
-              error={cantidadError}
-            />
-            <Input
-              label="Costo unitario ($)"
-              value={costo}
-              onChangeText={(valor) => {
-                setCosto(valor);
-                setCostoError(null);
-              }}
-              keyboardType="numeric"
-              placeholder="0,00"
-              containerStyle={{ flex: 1, marginBottom: 0 }}
-              error={costoError}
-            />
-          </View>
-
-          <Button
-            label="+ Agregar a la compra"
-            variant="secondary"
-            onPress={agregarProducto}
-            style={{ marginTop: 12 }}
-          />
-        </Card>
-      )}
-      {itemsError ? <Text style={styles.fieldError}>{itemsError}</Text> : null}
-
-      <SectionTitle title="3. Resumen" />
-      {items.length === 0 ? (
-        <Text style={styles.emptyText}>Todavía no has agregado productos.</Text>
-      ) : (
-        items.map((item, index) => (
-          <Card key={`${item.productoBaseId}-${index}`} style={styles.lineCard}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.lineTitle}>{item.nombre}</Text>
-              <Text style={styles.lineSubtitle}>
-                {item.cantidad} {item.unidad} ×{' '}
-                <NumeroDecimal valor={item.costoUnitarioUsd} decimales={2} prefijo="$" />
-              </Text>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <NumeroDecimal
-                valor={item.cantidad * item.costoUnitarioUsd}
-                decimales={2}
-                prefijo="$"
-                style={styles.lineTotal}
-              />
-              <Pressable
-                onPress={() => setItems((actuales) => actuales.filter((_, pos) => pos !== index))}
-              >
-                <Text style={styles.removeText}>Quitar</Text>
-              </Pressable>
-            </View>
-          </Card>
-        ))
-      )}
-
-      <SectionTitle title="4. Fecha y forma de pago" />
-      <Card style={styles.formCard}>
-        <Input
-          label="Fecha de la compra"
-          value={fecha}
-          onChangeText={(valor) => {
-            setFecha(valor);
-            setFechaError(null);
-          }}
-          placeholder="AAAA-MM-DD"
-          hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
-          error={fechaError}
-        />
-        <Select
-          label="Tipo de pago"
-          value={contado ? 'contado' : 'fiado'}
-          options={[
-            { label: 'Contado', value: 'contado', icon: '💵' },
-            { label: 'Fiado', value: 'fiado', icon: '📝' },
-          ]}
-          onChange={(valor) => {
-            setContado(valor === 'contado');
-            setVencimientoError(null);
-            setPagoInicialError(null);
-            if (valor === 'contado') setPagoInicial('');
-          }}
-        />
-        {contado ? (
-          <Select
-            label="¿De qué bolsillo sale el dinero?"
-            value={bolsillo}
-            options={BOLSILLOS.map((item) => ({
-              label: item.label,
-              value: item.key,
-              icon: item.icon,
-            }))}
-            onChange={setBolsillo}
           />
         ) : (
-          <>
-            <Text style={styles.creditHint}>
-              La compra quedará como cuenta por pagar al proveedor.
-            </Text>
-            <Input
-              label="Fecha de vencimiento (opcional)"
-              value={fechaVencimiento}
-              onChangeText={(valor) => {
-                setFechaVencimiento(valor);
-                setVencimientoError(null);
-              }}
-              placeholder="AAAA-MM-DD"
-              hint="Si la indicas, el panel contará la compra como vencida al pasar esa fecha."
-              error={vencimientoError}
-            />
-            <Input
-              label="Pago inicial (opcional) en dólares"
-              value={pagoInicial}
-              onChangeText={(valor) => {
-                setPagoInicial(valor);
-                setPagoInicialError(null);
-              }}
-              keyboardType="numeric"
-              placeholder="0,00"
-              hint="Si dejas algo a cuenta, se descuenta del saldo pendiente. Usa coma para los decimales."
-              error={pagoInicialError}
-            />
-            {pagoInicialNum > 0 ? (
-              <Select
-                label="¿De qué bolsillo sale el pago inicial?"
-                value={bolsilloInicial}
-                options={BOLSILLOS.map((item) => ({
-                  label: item.label,
-                  value: item.key,
-                  icon: item.icon,
-                }))}
-                onChange={setBolsilloInicial}
-              />
-            ) : null}
-          </>
-        )}
-      </Card>
-
-      <View style={styles.totalBox}>
-        <Text style={styles.totalLabel}>TOTAL DE LA COMPRA</Text>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalRowLabel}>Dólares</Text>
-          <NumeroDecimal valor={total} decimales={4} prefijo="$" style={styles.totalValue} />
-        </View>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalRowLabel}>Bolívares</Text>
-          <NumeroDecimal
-            valor={total * tasaAplicada}
-            decimales={4}
-            prefijo="Bs. "
-            style={styles.totalBsValue}
+          <Select
+            label="Proveedor"
+            value={proveedor?.id ?? null}
+            options={proveedores.map((item) => ({ label: item.nombre, value: item.id }))}
+            onChange={(id) => {
+              setProveedor(proveedores.find((item) => item.id === id) ?? null);
+              setProveedorError(null);
+            }}
+            placeholder="Selecciona un proveedor"
+            searchable
+            error={proveedorError}
           />
-        </View>
-      </View>
+        )}
 
-      <Button
-        label={guardando ? 'Guardando...' : 'Registrar compra'}
-        onPress={solicitarConfirmacion}
-        loading={guardando}
-      />
-      <Button
-        label="Cancelar compra"
-        variant="outline"
-        onPress={cancelarOperacion}
-        style={{ marginTop: 10 }}
-      />
-      <View style={{ height: 30 }} />
-
-      <Modal visible={modalConfirmacion} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Revisa la compra</Text>
-            <Text style={styles.modalSubtitle}>
-              Confirma que todo está correcto antes de guardar. Si algo no cuadra, vuelve al
-              formulario.
-            </Text>
-
-            <KeyValueRow label="Proveedor" value={proveedor?.nombre ?? '—'} />
-            <KeyValueRow label="Productos" value={`${items.length}`} />
-            <KeyValueRow
-              label="Total USD"
-              value={<NumeroDecimal valor={total} decimales={4} prefijo="$" />}
+        <SectionTitle title="2. Mercancía" />
+        {productos.length === 0 ? (
+          <EmptyState
+            icon="📦"
+            title="Catálogo vacío"
+            message="Registra los productos que compras para poder llevar el inventario."
+            actionLabel="Crear producto"
+            onAction={() => setModalProducto(true)}
+          />
+        ) : (
+          <Card style={styles.formCard}>
+            <Select
+              label="Categoría"
+              value={categoriaFiltro ?? ''}
+              options={[
+                { label: 'Todas las categorías', value: '' },
+                ...categorias.map((item) => ({ label: item, value: item })),
+              ]}
+              onChange={(valor) => {
+                setCategoriaFiltro(valor || null);
+                if (producto && valor && producto.categoria !== valor) setProducto(null);
+              }}
+              actionLabel="+ Categoría"
+              onAction={() => setModalCategoria(true)}
             />
-            <KeyValueRow
-              label="Total Bs"
-              value={<NumeroDecimal valor={total * tasaAplicada} decimales={4} prefijo="Bs. " />}
-            />
-            <KeyValueRow label="Tipo de pago" value={contado ? 'Contado' : 'Fiado'} />
-            {contado ? (
-              <KeyValueRow
-                label="Bolsillo"
-                value={BOLSILLOS.find((item) => item.key === bolsillo)?.label ?? bolsillo}
-              />
-            ) : (
-              <>
-                <KeyValueRow
-                  label="Pago inicial"
-                  value={
-                    pagoInicialNum > 0 ? (
-                      <Text>
-                        <NumeroDecimal valor={pagoInicialNum} decimales={4} prefijo="$" />
-                        {` · ${
-                          BOLSILLOS.find((item) => item.key === bolsilloInicial)?.label ??
-                          bolsilloInicial
-                        }`}
-                      </Text>
-                    ) : (
-                      'Sin pago inicial'
-                    )
-                  }
-                />
-                <KeyValueRow
-                  label="Saldo pendiente"
-                  value={
-                    <NumeroDecimal
-                      valor={Math.max(0, total - pagoInicialNum)}
-                      decimales={4}
-                      prefijo="$"
-                    />
-                  }
-                />
-              </>
-            )}
-            <KeyValueRow label="Fecha" value={fecha} />
-            {!contado && fechaVencimiento ? (
-              <KeyValueRow label="Vencimiento" value={fechaVencimiento} />
-            ) : null}
 
-            <View style={styles.modalActions}>
-              <Button
-                label="Revisar otra vez"
-                variant="outline"
-                onPress={() => setModalConfirmacion(false)}
+            <Select
+              label="Producto"
+              value={producto?.id ?? null}
+              options={productosFiltrados.map((item) => ({
+                label: `${item.nombre} (${item.stock} ${item.unidadDefault})`,
+                value: item.id,
+              }))}
+              onChange={(id) => {
+                setProducto(productos.find((item) => item.id === id) ?? null);
+                setProductoError(null);
+              }}
+              placeholder={
+                categoriaFiltro
+                  ? 'Selecciona un producto de la categoría'
+                  : 'Selecciona un producto'
+              }
+              searchable
+              actionLabel="+ Producto"
+              onAction={() => setModalProducto(true)}
+              error={productoError}
+              hint={
+                categoriaFiltro && productosFiltrados.length === 0
+                  ? 'No hay productos en esta categoría. Puedes crear uno nuevo.'
+                  : undefined
+              }
+            />
+
+            <Select
+              label="Estado"
+              value={estado?.id ?? null}
+              options={estados.map((item) => ({ label: item.nombre, value: item.id }))}
+              onChange={(id) => setEstado(estados.find((item) => item.id === id) ?? null)}
+              placeholder="Selecciona un estado"
+              searchable
+              actionLabel="＋ Nuevo estado"
+              onAction={() => setModalEstado(true)}
+              hint={
+                estados.length === 0
+                  ? 'No hay estados. Crea uno para clasificar el producto.'
+                  : undefined
+              }
+            />
+
+            <View style={styles.twoColumns}>
+              <Input
+                label="Cantidad"
+                value={cantidad}
+                onChangeText={(valor) => {
+                  setCantidad(valor);
+                  setCantidadError(null);
+                }}
+                keyboardType="numeric"
+                placeholder="0"
+                containerStyle={{ flex: 1, marginBottom: 0 }}
+                error={cantidadError}
               />
-              <Button
-                label={guardando ? 'Guardando...' : 'Guardar compra'}
-                onPress={guardarConfirmado}
-                loading={guardando}
+              <Input
+                label="Costo unitario ($)"
+                value={costo}
+                onChangeText={(valor) => {
+                  setCosto(valor);
+                  setCostoError(null);
+                }}
+                keyboardType="numeric"
+                placeholder="0,00"
+                containerStyle={{ flex: 1, marginBottom: 0 }}
+                error={costoError}
               />
             </View>
+
+            <Button
+              label="+ Agregar a la compra"
+              variant="secondary"
+              onPress={agregarProducto}
+              style={{ marginTop: 12 }}
+            />
+          </Card>
+        )}
+        {itemsError ? <Text style={styles.fieldError}>{itemsError}</Text> : null}
+
+        <SectionTitle title="3. Resumen" />
+        {items.length === 0 ? (
+          <Text style={styles.emptyText}>Todavía no has agregado productos.</Text>
+        ) : (
+          items.map((item, index) => (
+            <Card key={`${item.productoBaseId}-${index}`} style={styles.lineCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.lineTitle}>{item.nombre}</Text>
+                <Text style={styles.lineSubtitle}>
+                  {item.cantidad} {item.unidad} ×{' '}
+                  <NumeroDecimal valor={item.costoUnitarioUsd} decimales={2} prefijo="$" />
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <NumeroDecimal
+                  valor={item.cantidad * item.costoUnitarioUsd}
+                  decimales={2}
+                  prefijo="$"
+                  style={styles.lineTotal}
+                />
+                <Pressable
+                  onPress={() => setItems((actuales) => actuales.filter((_, pos) => pos !== index))}
+                >
+                  <Text style={styles.removeText}>Quitar</Text>
+                </Pressable>
+              </View>
+            </Card>
+          ))
+        )}
+
+        <SectionTitle title="4. Fecha y forma de pago" />
+        <Card style={styles.formCard}>
+          <Input
+            label="Fecha de la compra"
+            value={fecha}
+            onChangeText={(valor) => {
+              setFecha(valor);
+              setFechaError(null);
+            }}
+            placeholder="AAAA-MM-DD"
+            hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
+            error={fechaError}
+          />
+          <Select
+            label="Tipo de pago"
+            value={contado ? 'contado' : 'fiado'}
+            options={[
+              { label: 'Contado', value: 'contado', icon: '💵' },
+              { label: 'Fiado', value: 'fiado', icon: '📝' },
+            ]}
+            onChange={(valor) => {
+              setContado(valor === 'contado');
+              setVencimientoError(null);
+              setPagoInicialError(null);
+              if (valor === 'contado') setPagoInicial('');
+            }}
+          />
+          {contado ? (
+            <Select
+              label="¿De qué bolsillo sale el dinero?"
+              value={bolsillo}
+              options={BOLSILLOS.map((item) => ({
+                label: item.label,
+                value: item.key,
+                icon: item.icon,
+              }))}
+              onChange={setBolsillo}
+            />
+          ) : (
+            <>
+              <Text style={styles.creditHint}>
+                La compra quedará como cuenta por pagar al proveedor.
+              </Text>
+              <Input
+                label="Fecha de vencimiento (opcional)"
+                value={fechaVencimiento}
+                onChangeText={(valor) => {
+                  setFechaVencimiento(valor);
+                  setVencimientoError(null);
+                }}
+                placeholder="AAAA-MM-DD"
+                hint="Si la indicas, el panel contará la compra como vencida al pasar esa fecha."
+                error={vencimientoError}
+              />
+              <Input
+                label="Pago inicial (opcional) en dólares"
+                value={pagoInicial}
+                onChangeText={(valor) => {
+                  setPagoInicial(valor);
+                  setPagoInicialError(null);
+                }}
+                keyboardType="numeric"
+                placeholder="0,00"
+                hint="Si dejas algo a cuenta, se descuenta del saldo pendiente. Usa coma para los decimales."
+                error={pagoInicialError}
+              />
+              {pagoInicialNum > 0 ? (
+                <Select
+                  label="¿De qué bolsillo sale el pago inicial?"
+                  value={bolsilloInicial}
+                  options={BOLSILLOS.map((item) => ({
+                    label: item.label,
+                    value: item.key,
+                    icon: item.icon,
+                  }))}
+                  onChange={setBolsilloInicial}
+                />
+              ) : null}
+            </>
+          )}
+        </Card>
+
+        <View style={styles.totalBox}>
+          <Text style={styles.totalLabel}>TOTAL DE LA COMPRA</Text>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalRowLabel}>Dólares</Text>
+            <NumeroDecimal valor={total} decimales={4} prefijo="$" style={styles.totalValue} />
+          </View>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalRowLabel}>Bolívares</Text>
+            <NumeroDecimal
+              valor={total * tasaAplicada}
+              decimales={4}
+              prefijo="Bs. "
+              style={styles.totalBsValue}
+            />
           </View>
         </View>
-      </Modal>
 
-      <ModalTasaGlobal
-        visible={modalTasa}
-        onClose={() => setModalTasa(false)}
-        onUpdated={() => cargar()}
-      />
+        <Button
+          label={guardando ? 'Guardando...' : 'Registrar compra'}
+          onPress={solicitarConfirmacion}
+          loading={guardando}
+        />
+        <Button
+          label="Cancelar compra"
+          variant="outline"
+          onPress={cancelarOperacion}
+          style={{ marginTop: 10 }}
+        />
+        <View style={{ height: 30 }} />
 
-      <ModalProducto
-        visible={modalProducto}
-        onClose={() => setModalProducto(false)}
-        onCreated={alCrearProducto}
-        categoriaInicial={categoriaFiltro}
-      />
+        <Modal visible={modalConfirmacion} animationType="slide" transparent>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Revisa la compra</Text>
+              <Text style={styles.modalSubtitle}>
+                Confirma que todo está correcto antes de guardar. Si algo no cuadra, vuelve al
+                formulario.
+              </Text>
 
-      <ModalEstado
-        visible={modalEstado}
-        onClose={() => setModalEstado(false)}
-        onCreated={alCrearEstado}
-      />
+              <KeyValueRow label="Proveedor" value={proveedor?.nombre ?? '—'} />
+              <KeyValueRow label="Productos" value={`${items.length}`} />
+              <KeyValueRow
+                label="Total USD"
+                value={<NumeroDecimal valor={total} decimales={4} prefijo="$" />}
+              />
+              <KeyValueRow
+                label="Total Bs"
+                value={<NumeroDecimal valor={total * tasaAplicada} decimales={4} prefijo="Bs. " />}
+              />
+              <KeyValueRow label="Tipo de pago" value={contado ? 'Contado' : 'Fiado'} />
+              {contado ? (
+                <KeyValueRow
+                  label="Bolsillo"
+                  value={BOLSILLOS.find((item) => item.key === bolsillo)?.label ?? bolsillo}
+                />
+              ) : (
+                <>
+                  <KeyValueRow
+                    label="Pago inicial"
+                    value={
+                      pagoInicialNum > 0 ? (
+                        <Text>
+                          <NumeroDecimal valor={pagoInicialNum} decimales={4} prefijo="$" />
+                          {` · ${
+                            BOLSILLOS.find((item) => item.key === bolsilloInicial)?.label ??
+                            bolsilloInicial
+                          }`}
+                        </Text>
+                      ) : (
+                        'Sin pago inicial'
+                      )
+                    }
+                  />
+                  <KeyValueRow
+                    label="Saldo pendiente"
+                    value={
+                      <NumeroDecimal
+                        valor={Math.max(0, total - pagoInicialNum)}
+                        decimales={4}
+                        prefijo="$"
+                      />
+                    }
+                  />
+                </>
+              )}
+              <KeyValueRow label="Fecha" value={fecha} />
+              {!contado && fechaVencimiento ? (
+                <KeyValueRow label="Vencimiento" value={fechaVencimiento} />
+              ) : null}
 
-      <ModalCategoria
-        visible={modalCategoria}
-        onClose={() => setModalCategoria(false)}
-        onCreated={alCrearCategoria}
-      />
-    </ScrollView>
+              <View style={styles.modalActions}>
+                <Button
+                  label="Revisar otra vez"
+                  variant="outline"
+                  onPress={() => setModalConfirmacion(false)}
+                />
+                <Button
+                  label={guardando ? 'Guardando...' : 'Guardar compra'}
+                  onPress={guardarConfirmado}
+                  loading={guardando}
+                />
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        <ModalTasaGlobal
+          visible={modalTasa}
+          onClose={() => setModalTasa(false)}
+          onUpdated={() => cargar()}
+        />
+
+        <ModalProducto
+          visible={modalProducto}
+          onClose={() => setModalProducto(false)}
+          onCreated={alCrearProducto}
+          categoriaInicial={categoriaFiltro}
+        />
+
+        <ModalEstado
+          visible={modalEstado}
+          onClose={() => setModalEstado(false)}
+          onCreated={alCrearEstado}
+        />
+
+        <ModalCategoria
+          visible={modalCategoria}
+          onClose={() => setModalCategoria(false)}
+          onCreated={alCrearCategoria}
+        />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

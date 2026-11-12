@@ -10,6 +10,7 @@ import {
 } from '../../src/db/repositories/cajaRepo';
 import { Button, Card, COLORS, Input, SectionTitle, Select } from '../../src/components/ui';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearMonto } from '../../src/lib/numeros';
 
@@ -158,130 +159,132 @@ export default function NuevaConversion() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Card style={styles.rateCard}>
-        <Text style={styles.rateLabel}>TASA VIGENTE</Text>
-        <NumeroDecimal
-          valor={tasa}
-          decimales={4}
-          prefijo="Bs. "
-          sufijo=" / $"
-          style={styles.rateValue}
-        />
-        <Text style={styles.rateHint}>Referencia para calcular la comisión.</Text>
-      </Card>
-
-      <SectionTitle title="1. ¿Qué entregas?" />
-      <Select
-        label="Bolsillo de origen"
-        value={origenKey}
-        options={BOLSILLOS.map((item) => ({
-          label: item.label,
-          value: item.key,
-          icon: item.icon,
-        }))}
-        onChange={cambiarOrigen}
-      />
-      <Text style={styles.balance}>
-        Disponible:{' '}
-        <NumeroDecimal
-          valor={saldoOrigen}
-          decimales={2}
-          prefijo={origen.moneda === 'USD' ? '$' : 'Bs. '}
-        />
-      </Text>
-      <Input
-        label={`Monto a entregar (${origen.moneda})`}
-        value={montoEntrega}
-        onChangeText={setMontoEntrega}
-        keyboardType="numeric"
-        placeholder="0,00"
-      />
-
-      <SectionTitle title="2. ¿Qué recibes?" />
-      <Select
-        label="Bolsillo de destino"
-        value={destinoKey}
-        options={BOLSILLOS.map((item) => ({
-          label: item.label,
-          value: item.key,
-          icon: item.icon,
-        }))}
-        onChange={cambiarDestino}
-      />
-      <Input
-        label={`Monto a recibir (${destino.moneda})`}
-        value={montoRecibe}
-        onChangeText={setMontoRecibe}
-        keyboardType="numeric"
-        placeholder="0,00"
-      />
-      <Input
-        label="Fecha de la conversión"
-        value={fecha}
-        onChangeText={(valor) => {
-          setFecha(valor);
-          setFechaError(null);
-        }}
-        placeholder="AAAA-MM-DD"
-        hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
-        error={fechaError}
-      />
-      <Input
-        label="Nota (opcional)"
-        value={nota}
-        onChangeText={setNota}
-        placeholder="Ej: Cambio con el señor Pedro"
-      />
-
-      <Card style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>Resumen del cambio</Text>
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Entregas</Text>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Card style={styles.rateCard}>
+          <Text style={styles.rateLabel}>TASA VIGENTE</Text>
           <NumeroDecimal
-            valor={entregaNum}
+            valor={tasa}
+            decimales={4}
+            prefijo="Bs. "
+            sufijo=" / $"
+            style={styles.rateValue}
+          />
+          <Text style={styles.rateHint}>Referencia para calcular la comisión.</Text>
+        </Card>
+
+        <SectionTitle title="1. ¿Qué entregas?" />
+        <Select
+          label="Bolsillo de origen"
+          value={origenKey}
+          options={BOLSILLOS.map((item) => ({
+            label: item.label,
+            value: item.key,
+            icon: item.icon,
+          }))}
+          onChange={cambiarOrigen}
+        />
+        <Text style={styles.balance}>
+          Disponible:{' '}
+          <NumeroDecimal
+            valor={saldoOrigen}
             decimales={2}
             prefijo={origen.moneda === 'USD' ? '$' : 'Bs. '}
-            style={styles.summaryValue}
           />
-        </View>
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Recibes</Text>
-          <NumeroDecimal
-            valor={recibeNum}
-            decimales={2}
-            prefijo={destino.moneda === 'USD' ? '$' : 'Bs. '}
-            style={styles.summaryValue}
-          />
-        </View>
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Equivalente esperado</Text>
-          <NumeroDecimal
-            valor={esperado}
-            decimales={2}
-            prefijo={destino.moneda === 'USD' ? '$' : 'Bs. '}
-            style={styles.summaryMuted}
-          />
-        </View>
-        <View style={styles.summaryDivider} />
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Comisión / diferencia</Text>
-          <NumeroDecimal
-            valor={comision}
-            decimales={2}
-            prefijo="$"
-            style={[styles.summaryValue, { color: COLORS.danger }]}
-          />
-        </View>
-      </Card>
+        </Text>
+        <Input
+          label={`Monto a entregar (${origen.moneda})`}
+          value={montoEntrega}
+          onChangeText={setMontoEntrega}
+          keyboardType="numeric"
+          placeholder="0,00"
+        />
 
-      <Button
-        label={guardando ? 'Guardando...' : 'Registrar conversión'}
-        onPress={guardar}
-        loading={guardando}
-      />
-      <View style={{ height: 30 }} />
-    </ScrollView>
+        <SectionTitle title="2. ¿Qué recibes?" />
+        <Select
+          label="Bolsillo de destino"
+          value={destinoKey}
+          options={BOLSILLOS.map((item) => ({
+            label: item.label,
+            value: item.key,
+            icon: item.icon,
+          }))}
+          onChange={cambiarDestino}
+        />
+        <Input
+          label={`Monto a recibir (${destino.moneda})`}
+          value={montoRecibe}
+          onChangeText={setMontoRecibe}
+          keyboardType="numeric"
+          placeholder="0,00"
+        />
+        <Input
+          label="Fecha de la conversión"
+          value={fecha}
+          onChangeText={(valor) => {
+            setFecha(valor);
+            setFechaError(null);
+          }}
+          placeholder="AAAA-MM-DD"
+          hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
+          error={fechaError}
+        />
+        <Input
+          label="Nota (opcional)"
+          value={nota}
+          onChangeText={setNota}
+          placeholder="Ej: Cambio con el señor Pedro"
+        />
+
+        <Card style={styles.summaryCard}>
+          <Text style={styles.summaryTitle}>Resumen del cambio</Text>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Entregas</Text>
+            <NumeroDecimal
+              valor={entregaNum}
+              decimales={2}
+              prefijo={origen.moneda === 'USD' ? '$' : 'Bs. '}
+              style={styles.summaryValue}
+            />
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Recibes</Text>
+            <NumeroDecimal
+              valor={recibeNum}
+              decimales={2}
+              prefijo={destino.moneda === 'USD' ? '$' : 'Bs. '}
+              style={styles.summaryValue}
+            />
+          </View>
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Equivalente esperado</Text>
+            <NumeroDecimal
+              valor={esperado}
+              decimales={2}
+              prefijo={destino.moneda === 'USD' ? '$' : 'Bs. '}
+              style={styles.summaryMuted}
+            />
+          </View>
+          <View style={styles.summaryDivider} />
+          <View style={styles.summaryRow}>
+            <Text style={styles.summaryLabel}>Comisión / diferencia</Text>
+            <NumeroDecimal
+              valor={comision}
+              decimales={2}
+              prefijo="$"
+              style={[styles.summaryValue, { color: COLORS.danger }]}
+            />
+          </View>
+        </Card>
+
+        <Button
+          label={guardando ? 'Guardando...' : 'Registrar conversión'}
+          onPress={guardar}
+          loading={guardando}
+        />
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

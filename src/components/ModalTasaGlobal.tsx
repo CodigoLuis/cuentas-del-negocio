@@ -95,7 +95,7 @@ export function ModalTasaGlobal({ visible, onClose, onUpdated }: ModalTasaGlobal
       statusBarTranslucent
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
       >
         <Pressable

@@ -22,6 +22,7 @@ import {
   SectionTitle,
   Select,
 } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearMonto } from '../../src/lib/numeros';
 import type { PersonaConSaldo } from '../../src/db/repositories/personaRepo';
@@ -214,171 +215,173 @@ export default function NuevoPedido() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.infoBox}>
-        <Text style={styles.infoTitle}>Pedido u encargo</Text>
-        <Text style={styles.infoText}>
-          Aquí se anota lo que el cliente pidió, aunque todavía no lo tengas. No se pide precio ni
-          se descuenta stock. Puedes agregar un comentario por producto si hace falta.
-        </Text>
-      </View>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.infoBox}>
+          <Text style={styles.infoTitle}>Pedido u encargo</Text>
+          <Text style={styles.infoText}>
+            Aquí se anota lo que el cliente pidió, aunque todavía no lo tengas. No se pide precio ni
+            se descuenta stock. Puedes agregar un comentario por producto si hace falta.
+          </Text>
+        </View>
 
-      <SectionTitle
-        title="Cliente"
-        actionLabel="+ Cliente"
-        onAction={() => router.push('/cliente/nuevo')}
-      />
-      {clientes.length === 0 ? (
-        <EmptyState
-          icon="👥"
-          title="No hay clientes"
-          message="Registra un cliente para poder anotar sus pedidos."
-          actionLabel="Crear cliente"
+        <SectionTitle
+          title="Cliente"
+          actionLabel="+ Cliente"
           onAction={() => router.push('/cliente/nuevo')}
         />
-      ) : (
-        <Card style={styles.card}>
-          <Select
-            label="Cliente *"
-            value={clienteId}
-            options={clientes.map((cliente) => ({
-              label: cliente.nombre,
-              value: cliente.id,
-            }))}
-            onChange={setClienteId}
-            placeholder="Selecciona un cliente"
-            searchable
+        {clientes.length === 0 ? (
+          <EmptyState
+            icon="👥"
+            title="No hay clientes"
+            message="Registra un cliente para poder anotar sus pedidos."
+            actionLabel="Crear cliente"
+            onAction={() => router.push('/cliente/nuevo')}
           />
-          <Input
-            label="Fecha del pedido *"
-            value={fecha}
-            onChangeText={(valor) => {
-              setFecha(valor);
-              setFechaError(null);
-            }}
-            placeholder="AAAA-MM-DD"
-            error={fechaError}
-            hint="Por defecto se carga la fecha de hoy."
-          />
-          <Input
-            label="Entrega estimada (opcional)"
-            value={entrega}
-            onChangeText={setEntrega}
-            placeholder="AAAA-MM-DD"
-          />
-          <Input
-            label="Nota general (opcional)"
-            value={nota}
-            onChangeText={setNota}
-            placeholder="Ej: pasar por el local el viernes"
-            multiline
-          />
-        </Card>
-      )}
-
-      <SectionTitle title={`Productos agregados (${items.length})`} />
-      <Text style={styles.itemsHint}>
-        Elige un producto, la cantidad y un comentario si hace falta. Luego pulsa “Agregar a la
-        lista” y repite el proceso con todos los productos que quieras.
-      </Text>
-
-      {productos.length === 0 ? (
-        <EmptyState
-          icon="📦"
-          title="Catálogo vacío"
-          message="Registra productos en el catálogo para armar el pedido."
-          actionLabel="Crear producto"
-          onAction={() => router.push('/producto/nuevo')}
-        />
-      ) : (
-        <Card style={styles.card}>
-          <Select
-            label="Producto *"
-            value={productoId}
-            options={productos.map((producto) => ({
-              label: `${producto.nombre} (${producto.unidadDefault ?? 'kg'})`,
-              value: producto.id,
-            }))}
-            onChange={setProductoId}
-            placeholder="Selecciona un producto"
-            searchable
-          />
-
-          <Select
-            label="Estado (opcional)"
-            value={estadoId ?? 0}
-            options={[
-              { label: 'Sin estado', value: 0 },
-              ...estados.map((estado) => ({ label: estado.nombre, value: estado.id })),
-            ]}
-            onChange={(id) => setEstadoId(id || null)}
-          />
-
-          <Input
-            label={`Cantidad (${unidadSeleccionada}) *`}
-            value={cantidad}
-            onChangeText={setCantidad}
-            keyboardType="numeric"
-            placeholder="0,00"
-            hint={`Escribe la cantidad en ${unidadSeleccionada}. Ej: 2,5`}
-          />
-
-          <Input
-            label="Comentario del producto (opcional)"
-            value={notaLinea}
-            onChangeText={setNotaLinea}
-            placeholder="Ej: bien maduro, sin tallo, en bolsa aparte"
-            multiline
-          />
-
-          <Button
-            label="Agregar a la lista"
-            variant="secondary"
-            onPress={agregarProducto}
-            disabled={!productoId || !cantidad.trim()}
-          />
-        </Card>
-      )}
-
-      {items.length === 0 ? (
-        <Text style={styles.emptyItems}>Todavía no has agregado productos a este pedido.</Text>
-      ) : (
-        items.map((item, index) => (
-          <Card key={item.key} style={styles.itemCard}>
-            <View style={styles.itemRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.itemTitle}>
-                  {index + 1}. {item.productoNombre}
-                </Text>
-                <Text style={styles.itemDetail}>
-                  {item.cantidad} {item.unidad}
-                  {item.estadoNombre ? ` · ${item.estadoNombre}` : ''}
-                </Text>
-                {item.nota ? <Text style={styles.itemNote}>{item.nota}</Text> : null}
-              </View>
-              <Pressable onPress={() => quitarItem(item.key)} accessibilityRole="button">
-                <Text style={styles.removeText}>Quitar</Text>
-              </Pressable>
-            </View>
+        ) : (
+          <Card style={styles.card}>
+            <Select
+              label="Cliente *"
+              value={clienteId}
+              options={clientes.map((cliente) => ({
+                label: cliente.nombre,
+                value: cliente.id,
+              }))}
+              onChange={setClienteId}
+              placeholder="Selecciona un cliente"
+              searchable
+            />
+            <Input
+              label="Fecha del pedido *"
+              value={fecha}
+              onChangeText={(valor) => {
+                setFecha(valor);
+                setFechaError(null);
+              }}
+              placeholder="AAAA-MM-DD"
+              error={fechaError}
+              hint="Por defecto se carga la fecha de hoy."
+            />
+            <Input
+              label="Entrega estimada (opcional)"
+              value={entrega}
+              onChangeText={setEntrega}
+              placeholder="AAAA-MM-DD"
+            />
+            <Input
+              label="Nota general (opcional)"
+              value={nota}
+              onChangeText={setNota}
+              placeholder="Ej: pasar por el local el viernes"
+              multiline
+            />
           </Card>
-        ))
-      )}
+        )}
 
-      <Button
-        label={guardando ? 'Guardando...' : 'Registrar pedido'}
-        onPress={guardar}
-        loading={guardando}
-        disabled={clientes.length === 0 || items.length === 0}
-        style={{ marginTop: 16 }}
-      />
-      <Button
-        label="Ver pedidos registrados"
-        variant="outline"
-        onPress={() => router.replace('/pedido/lista')}
-        style={{ marginTop: 10 }}
-      />
-      <View style={{ height: 30 }} />
-    </ScrollView>
+        <SectionTitle title={`Productos agregados (${items.length})`} />
+        <Text style={styles.itemsHint}>
+          Elige un producto, la cantidad y un comentario si hace falta. Luego pulsa “Agregar a la
+          lista” y repite el proceso con todos los productos que quieras.
+        </Text>
+
+        {productos.length === 0 ? (
+          <EmptyState
+            icon="📦"
+            title="Catálogo vacío"
+            message="Registra productos en el catálogo para armar el pedido."
+            actionLabel="Crear producto"
+            onAction={() => router.push('/producto/nuevo')}
+          />
+        ) : (
+          <Card style={styles.card}>
+            <Select
+              label="Producto *"
+              value={productoId}
+              options={productos.map((producto) => ({
+                label: `${producto.nombre} (${producto.unidadDefault ?? 'kg'})`,
+                value: producto.id,
+              }))}
+              onChange={setProductoId}
+              placeholder="Selecciona un producto"
+              searchable
+            />
+
+            <Select
+              label="Estado (opcional)"
+              value={estadoId ?? 0}
+              options={[
+                { label: 'Sin estado', value: 0 },
+                ...estados.map((estado) => ({ label: estado.nombre, value: estado.id })),
+              ]}
+              onChange={(id) => setEstadoId(id || null)}
+            />
+
+            <Input
+              label={`Cantidad (${unidadSeleccionada}) *`}
+              value={cantidad}
+              onChangeText={setCantidad}
+              keyboardType="numeric"
+              placeholder="0,00"
+              hint={`Escribe la cantidad en ${unidadSeleccionada}. Ej: 2,5`}
+            />
+
+            <Input
+              label="Comentario del producto (opcional)"
+              value={notaLinea}
+              onChangeText={setNotaLinea}
+              placeholder="Ej: bien maduro, sin tallo, en bolsa aparte"
+              multiline
+            />
+
+            <Button
+              label="Agregar a la lista"
+              variant="secondary"
+              onPress={agregarProducto}
+              disabled={!productoId || !cantidad.trim()}
+            />
+          </Card>
+        )}
+
+        {items.length === 0 ? (
+          <Text style={styles.emptyItems}>Todavía no has agregado productos a este pedido.</Text>
+        ) : (
+          items.map((item, index) => (
+            <Card key={item.key} style={styles.itemCard}>
+              <View style={styles.itemRow}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.itemTitle}>
+                    {index + 1}. {item.productoNombre}
+                  </Text>
+                  <Text style={styles.itemDetail}>
+                    {item.cantidad} {item.unidad}
+                    {item.estadoNombre ? ` · ${item.estadoNombre}` : ''}
+                  </Text>
+                  {item.nota ? <Text style={styles.itemNote}>{item.nota}</Text> : null}
+                </View>
+                <Pressable onPress={() => quitarItem(item.key)} accessibilityRole="button">
+                  <Text style={styles.removeText}>Quitar</Text>
+                </Pressable>
+              </View>
+            </Card>
+          ))
+        )}
+
+        <Button
+          label={guardando ? 'Guardando...' : 'Registrar pedido'}
+          onPress={guardar}
+          loading={guardando}
+          disabled={clientes.length === 0 || items.length === 0}
+          style={{ marginTop: 16 }}
+        />
+        <Button
+          label="Ver pedidos registrados"
+          variant="outline"
+          onPress={() => router.replace('/pedido/lista')}
+          style={{ marginTop: 10 }}
+        />
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

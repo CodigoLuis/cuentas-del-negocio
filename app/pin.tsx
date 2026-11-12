@@ -241,7 +241,7 @@ export default function PantallaPin() {
         >
           <KeyboardAvoidingView
             style={styles.modalOverlay}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           >
             <Pressable
               style={StyleSheet.absoluteFill}

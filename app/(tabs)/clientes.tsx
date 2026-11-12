@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { useFocusEffect, useRouter } from 'expo-router';
 import { duenoDelNegocio, listarPersonas } from '../../src/services/personaService';
 import { Badge, Button, Card, Chip, COLORS, EmptyState, Input } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import type {
   Persona,
@@ -135,179 +136,183 @@ export default function Clientes() {
   }, [busqueda, dueno]);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>Directorio</Text>
-            <Text style={styles.subtitle}>Clientes, proveedores y sus saldos</Text>
+    <TecladoSeguro>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerTop}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.title}>Directorio</Text>
+              <Text style={styles.subtitle}>Clientes, proveedores y sus saldos</Text>
+            </View>
+            <Button label="+ Nuevo" onPress={() => router.push('/cliente/nuevo')} compact />
           </View>
-          <Button label="+ Nuevo" onPress={() => router.push('/cliente/nuevo')} compact />
+
+          <Input
+            placeholder="Buscar por nombre, teléfono o cédula..."
+            value={busqueda}
+            onChangeText={setBusqueda}
+            containerStyle={{ marginTop: 12, marginBottom: 10 }}
+          />
+
+          <View style={styles.chipsRow}>
+            {FILTROS.map((item) => (
+              <Chip
+                key={item.key}
+                label={item.label}
+                active={filtro === item.key}
+                onPress={() => setFiltro(item.key)}
+              />
+            ))}
+          </View>
         </View>
 
-        <Input
-          placeholder="Buscar por nombre, teléfono o cédula..."
-          value={busqueda}
-          onChangeText={setBusqueda}
-          containerStyle={{ marginTop: 12, marginBottom: 10 }}
-        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <View style={styles.chipsRow}>
-          {FILTROS.map((item) => (
-            <Chip
-              key={item.key}
-              label={item.label}
-              active={filtro === item.key}
-              onPress={() => setFiltro(item.key)}
-            />
-          ))}
-        </View>
+        {dueno && mostrarDueno ? (
+          <Card style={styles.ownerCard}>
+            <Pressable
+              onPress={() => setDuenoExpandido((actual) => !actual)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: duenoExpandido }}
+              accessibilityLabel="Mi persona, dueño del negocio"
+            >
+              <View style={styles.ownerRow}>
+                <Text style={styles.ownerIcon}>👑</Text>
+                <Text style={styles.ownerLabel}>MI PERSONA</Text>
+                <Badge label="Dueño" tone="warning" />
+                <View style={{ flex: 1 }} />
+                <Text style={styles.ownerChevron}>{duenoExpandido ? '▴' : '▾'}</Text>
+              </View>
+            </Pressable>
+
+            {duenoExpandido ? (
+              <View style={styles.ownerDetails}>
+                <Text style={styles.ownerName}>{dueno.nombre}</Text>
+                <Text style={styles.ownerMeta}>
+                  {dueno.documentoId || 'Sin cédula'} · {dueno.telefono || 'Sin teléfono'}
+                </Text>
+                <Pressable
+                  onPress={() =>
+                    router.push({ pathname: '/cliente/[id]', params: { id: String(dueno.id) } })
+                  }
+                  accessibilityRole="button"
+                  style={styles.ownerEditLink}
+                >
+                  <Text style={styles.ownerEdit}>Editar datos personales ›</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
+
+        {loading && personas.length === 0 ? (
+          <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 50 }} />
+        ) : (
+          <FlatList
+            data={filtradas}
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => {
+              const tipo = tipoPersona(item);
+              const estado = estadoPersona(item);
+              const mostrarVentas = item.ventasPagadas + item.ventasPendientes > 0;
+              const mostrarCompras = item.comprasPagadas + item.comprasPendientes > 0;
+              return (
+                <Pressable
+                  onPress={() =>
+                    router.push({ pathname: '/cliente/[id]', params: { id: String(item.id) } })
+                  }
+                >
+                  <Card
+                    style={[styles.card, { borderLeftWidth: 4, borderLeftColor: estado.color }]}
+                  >
+                    <View style={styles.cardTop}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.cardTitle}>{item.nombre}</Text>
+                        <Text style={styles.cardSubtitle}>
+                          {item.documentoId || 'Sin cédula'} · {item.telefono || 'Sin teléfono'}
+                        </Text>
+                      </View>
+                      <View style={styles.badges}>
+                        <Badge label={tipo.label} tone={tipo.tone} />
+                        <Badge label={estado.label} tone={estado.tone} />
+                      </View>
+                    </View>
+
+                    <View style={styles.cardBottom}>
+                      <View style={styles.saldoCol}>
+                        <Text style={styles.saldoLabel}>Por cobrar</Text>
+                        <NumeroDecimal
+                          valor={item.saldoPorCobrar}
+                          decimales={2}
+                          prefijo="$"
+                          style={[
+                            styles.saldoValue,
+                            {
+                              color: item.saldoPorCobrar > 0 ? COLORS.secondary : COLORS.textMuted,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <View style={styles.saldoColRight}>
+                        <Text style={styles.saldoLabel}>Por pagar</Text>
+                        <NumeroDecimal
+                          valor={item.saldoPorPagar}
+                          decimales={2}
+                          prefijo="$"
+                          style={[
+                            styles.saldoValue,
+                            { color: item.saldoPorPagar > 0 ? COLORS.danger : COLORS.textMuted },
+                          ]}
+                        />
+                      </View>
+                    </View>
+
+                    <View style={styles.statsBlock}>
+                      {!mostrarVentas && !mostrarCompras ? (
+                        <Text style={styles.statsEmpty}>Sin facturas registradas</Text>
+                      ) : (
+                        <>
+                          {mostrarVentas ? (
+                            <LineaFacturas
+                              titulo="Ventas"
+                              pagadas={item.ventasPagadas}
+                              pendientes={item.ventasPendientes}
+                              vencidas={item.ventasVencidas}
+                            />
+                          ) : null}
+                          {mostrarCompras ? (
+                            <LineaFacturas
+                              titulo="Compras"
+                              pagadas={item.comprasPagadas}
+                              pendientes={item.comprasPendientes}
+                              vencidas={item.comprasVencidas}
+                            />
+                          ) : null}
+                        </>
+                      )}
+                    </View>
+                  </Card>
+                </Pressable>
+              );
+            }}
+            ListEmptyComponent={
+              <EmptyState
+                icon="👥"
+                title={personas.length === 0 ? 'Directorio vacío' : 'Sin resultados'}
+                message={
+                  personas.length === 0
+                    ? 'Agrega tu primer cliente o proveedor para comenzar a facturar y comprar.'
+                    : 'Prueba con otro filtro o término de búsqueda.'
+                }
+                actionLabel={personas.length === 0 ? 'Agregar persona' : undefined}
+                onAction={personas.length === 0 ? () => router.push('/cliente/nuevo') : undefined}
+              />
+            }
+          />
+        )}
       </View>
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      {dueno && mostrarDueno ? (
-        <Card style={styles.ownerCard}>
-          <Pressable
-            onPress={() => setDuenoExpandido((actual) => !actual)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: duenoExpandido }}
-            accessibilityLabel="Mi persona, dueño del negocio"
-          >
-            <View style={styles.ownerRow}>
-              <Text style={styles.ownerIcon}>👑</Text>
-              <Text style={styles.ownerLabel}>MI PERSONA</Text>
-              <Badge label="Dueño" tone="warning" />
-              <View style={{ flex: 1 }} />
-              <Text style={styles.ownerChevron}>{duenoExpandido ? '▴' : '▾'}</Text>
-            </View>
-          </Pressable>
-
-          {duenoExpandido ? (
-            <View style={styles.ownerDetails}>
-              <Text style={styles.ownerName}>{dueno.nombre}</Text>
-              <Text style={styles.ownerMeta}>
-                {dueno.documentoId || 'Sin cédula'} · {dueno.telefono || 'Sin teléfono'}
-              </Text>
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/cliente/[id]', params: { id: String(dueno.id) } })
-                }
-                accessibilityRole="button"
-                style={styles.ownerEditLink}
-              >
-                <Text style={styles.ownerEdit}>Editar datos personales ›</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </Card>
-      ) : null}
-
-      {loading && personas.length === 0 ? (
-        <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 50 }} />
-      ) : (
-        <FlatList
-          data={filtradas}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => {
-            const tipo = tipoPersona(item);
-            const estado = estadoPersona(item);
-            const mostrarVentas = item.ventasPagadas + item.ventasPendientes > 0;
-            const mostrarCompras = item.comprasPagadas + item.comprasPendientes > 0;
-            return (
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/cliente/[id]', params: { id: String(item.id) } })
-                }
-              >
-                <Card style={[styles.card, { borderLeftWidth: 4, borderLeftColor: estado.color }]}>
-                  <View style={styles.cardTop}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.cardTitle}>{item.nombre}</Text>
-                      <Text style={styles.cardSubtitle}>
-                        {item.documentoId || 'Sin cédula'} · {item.telefono || 'Sin teléfono'}
-                      </Text>
-                    </View>
-                    <View style={styles.badges}>
-                      <Badge label={tipo.label} tone={tipo.tone} />
-                      <Badge label={estado.label} tone={estado.tone} />
-                    </View>
-                  </View>
-
-                  <View style={styles.cardBottom}>
-                    <View style={styles.saldoCol}>
-                      <Text style={styles.saldoLabel}>Por cobrar</Text>
-                      <NumeroDecimal
-                        valor={item.saldoPorCobrar}
-                        decimales={2}
-                        prefijo="$"
-                        style={[
-                          styles.saldoValue,
-                          {
-                            color: item.saldoPorCobrar > 0 ? COLORS.secondary : COLORS.textMuted,
-                          },
-                        ]}
-                      />
-                    </View>
-                    <View style={styles.saldoColRight}>
-                      <Text style={styles.saldoLabel}>Por pagar</Text>
-                      <NumeroDecimal
-                        valor={item.saldoPorPagar}
-                        decimales={2}
-                        prefijo="$"
-                        style={[
-                          styles.saldoValue,
-                          { color: item.saldoPorPagar > 0 ? COLORS.danger : COLORS.textMuted },
-                        ]}
-                      />
-                    </View>
-                  </View>
-
-                  <View style={styles.statsBlock}>
-                    {!mostrarVentas && !mostrarCompras ? (
-                      <Text style={styles.statsEmpty}>Sin facturas registradas</Text>
-                    ) : (
-                      <>
-                        {mostrarVentas ? (
-                          <LineaFacturas
-                            titulo="Ventas"
-                            pagadas={item.ventasPagadas}
-                            pendientes={item.ventasPendientes}
-                            vencidas={item.ventasVencidas}
-                          />
-                        ) : null}
-                        {mostrarCompras ? (
-                          <LineaFacturas
-                            titulo="Compras"
-                            pagadas={item.comprasPagadas}
-                            pendientes={item.comprasPendientes}
-                            vencidas={item.comprasVencidas}
-                          />
-                        ) : null}
-                      </>
-                    )}
-                  </View>
-                </Card>
-              </Pressable>
-            );
-          }}
-          ListEmptyComponent={
-            <EmptyState
-              icon="👥"
-              title={personas.length === 0 ? 'Directorio vacío' : 'Sin resultados'}
-              message={
-                personas.length === 0
-                  ? 'Agrega tu primer cliente o proveedor para comenzar a facturar y comprar.'
-                  : 'Prueba con otro filtro o término de búsqueda.'
-              }
-              actionLabel={personas.length === 0 ? 'Agregar persona' : undefined}
-              onAction={personas.length === 0 ? () => router.push('/cliente/nuevo') : undefined}
-            />
-          }
-        />
-      )}
-    </View>
+    </TecladoSeguro>
   );
 }
 

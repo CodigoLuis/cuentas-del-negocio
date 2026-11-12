@@ -9,6 +9,7 @@ import {
   type UbicacionCaja,
 } from '../../src/db/repositories/cajaRepo';
 import { Button, Card, COLORS, Input, Select } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearMonto } from '../../src/lib/numeros';
@@ -134,125 +135,132 @@ export default function NuevoGasto() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Card style={styles.card}>
-        <Select
-          label="Tipo de gasto"
-          value={tipo}
-          options={[
-            { label: 'Operativo', value: 'operativo', icon: '🏪' },
-            { label: 'Personal', value: 'personal', icon: '👤' },
-          ]}
-          onChange={setTipo}
-        />
-
-        <View
-          style={[
-            styles.typeInfo,
-            tipo === 'operativo' ? styles.typeInfoOperativo : styles.typeInfoPersonal,
-          ]}
-        >
-          <Text style={styles.typeInfoTitle}>
-            {tipo === 'operativo' ? 'Gasto operativo' : 'Gasto personal'}
-          </Text>
-          <Text style={styles.typeInfoText}>
-            {tipo === 'operativo'
-              ? 'Es un gasto necesario para que el negocio funcione (combustible, transporte, mantenimiento, servicios). Se descuenta de la ganancia del negocio.'
-              : 'Es dinero que retiras del negocio para tus gastos personales (comida, salud, casa, educación). Reduce la caja, pero no se descuenta de la ganancia del negocio.'}
-          </Text>
-        </View>
-
-        <Select
-          label="Categoría"
-          value={categoriaActual}
-          options={categorias.map((item) => ({ label: item, value: item }))}
-          onChange={setCategoria}
-        />
-
-        <Select
-          label="Moneda"
-          value={moneda}
-          options={[
-            { label: 'Bolívares', value: 'VES', icon: '🇻🇪' },
-            { label: 'Dólares', value: 'USD', icon: '💵' },
-          ]}
-          onChange={setMoneda}
-        />
-
-        {moneda === 'VES' ? (
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Card style={styles.card}>
           <Select
-            label="Bolsillo"
-            value={ubicacionActual}
+            label="Tipo de gasto"
+            value={tipo}
             options={[
-              { label: 'Efectivo Bs', value: 'efectivo', icon: '💵' },
-              { label: 'Banco Bs', value: 'banco', icon: '🏦' },
+              { label: 'Operativo', value: 'operativo', icon: '🏪' },
+              { label: 'Personal', value: 'personal', icon: '👤' },
             ]}
-            onChange={setUbicacion}
+            onChange={setTipo}
           />
-        ) : (
-          <Text style={styles.hint}>El gasto saldrá del bolsillo de dólares.</Text>
-        )}
 
-        <Text style={styles.balanceHint}>
-          Disponible:{' '}
-          <NumeroDecimal
-            valor={saldoBolsillo}
-            decimales={2}
-            prefijo={moneda === 'USD' ? '$' : 'Bs. '}
-          />{' '}
-          · <NumeroDecimal valor={tasa} decimales={4} prefijo="Tasa Bs. " />
-        </Text>
-
-        <Input
-          label={moneda === 'USD' ? 'Monto en dólares ($)' : 'Monto en bolívares (Bs.)'}
-          value={monto}
-          onChangeText={setMonto}
-          keyboardType="numeric"
-          placeholder="0,00"
-        />
-        <Input
-          label="Fecha del gasto"
-          value={fecha}
-          onChangeText={(valor) => {
-            setFecha(valor);
-            setFechaError(null);
-          }}
-          placeholder="AAAA-MM-DD"
-          hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
-          error={fechaError}
-        />
-        <Input
-          label="Nota (opcional)"
-          value={nota}
-          onChangeText={setNota}
-          placeholder="Ej: Gasolina del camión"
-          multiline
-        />
-
-        <View style={styles.summary}>
-          <View>
-            <Text style={styles.summaryLabel}>EQUIVALENTE</Text>
-            <NumeroDecimal valor={montoUsd} decimales={2} prefijo="$" style={styles.summaryValue} />
+          <View
+            style={[
+              styles.typeInfo,
+              tipo === 'operativo' ? styles.typeInfoOperativo : styles.typeInfoPersonal,
+            ]}
+          >
+            <Text style={styles.typeInfoTitle}>
+              {tipo === 'operativo' ? 'Gasto operativo' : 'Gasto personal'}
+            </Text>
+            <Text style={styles.typeInfoText}>
+              {tipo === 'operativo'
+                ? 'Es un gasto necesario para que el negocio funcione (combustible, transporte, mantenimiento, servicios). Se descuenta de la ganancia del negocio.'
+                : 'Es dinero que retiras del negocio para tus gastos personales (comida, salud, casa, educación). Reduce la caja, pero no se descuenta de la ganancia del negocio.'}
+            </Text>
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={styles.summaryLabel}>EN BOLÍVARES</Text>
-            <NumeroDecimal
-              valor={montoBs}
-              decimales={2}
-              prefijo="Bs. "
-              style={styles.summaryValue}
+
+          <Select
+            label="Categoría"
+            value={categoriaActual}
+            options={categorias.map((item) => ({ label: item, value: item }))}
+            onChange={setCategoria}
+          />
+
+          <Select
+            label="Moneda"
+            value={moneda}
+            options={[
+              { label: 'Bolívares', value: 'VES', icon: '🇻🇪' },
+              { label: 'Dólares', value: 'USD', icon: '💵' },
+            ]}
+            onChange={setMoneda}
+          />
+
+          {moneda === 'VES' ? (
+            <Select
+              label="Bolsillo"
+              value={ubicacionActual}
+              options={[
+                { label: 'Efectivo Bs', value: 'efectivo', icon: '💵' },
+                { label: 'Banco Bs', value: 'banco', icon: '🏦' },
+              ]}
+              onChange={setUbicacion}
             />
-          </View>
-        </View>
+          ) : (
+            <Text style={styles.hint}>El gasto saldrá del bolsillo de dólares.</Text>
+          )}
 
-        <Button
-          label={guardando ? 'Guardando...' : 'Registrar gasto'}
-          variant={tipo === 'operativo' ? 'primary' : 'danger'}
-          onPress={guardar}
-          loading={guardando}
-        />
-      </Card>
-    </ScrollView>
+          <Text style={styles.balanceHint}>
+            Disponible:{' '}
+            <NumeroDecimal
+              valor={saldoBolsillo}
+              decimales={2}
+              prefijo={moneda === 'USD' ? '$' : 'Bs. '}
+            />{' '}
+            · <NumeroDecimal valor={tasa} decimales={4} prefijo="Tasa Bs. " />
+          </Text>
+
+          <Input
+            label={moneda === 'USD' ? 'Monto en dólares ($)' : 'Monto en bolívares (Bs.)'}
+            value={monto}
+            onChangeText={setMonto}
+            keyboardType="numeric"
+            placeholder="0,00"
+          />
+          <Input
+            label="Fecha del gasto"
+            value={fecha}
+            onChangeText={(valor) => {
+              setFecha(valor);
+              setFechaError(null);
+            }}
+            placeholder="AAAA-MM-DD"
+            hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
+            error={fechaError}
+          />
+          <Input
+            label="Nota (opcional)"
+            value={nota}
+            onChangeText={setNota}
+            placeholder="Ej: Gasolina del camión"
+            multiline
+          />
+
+          <View style={styles.summary}>
+            <View>
+              <Text style={styles.summaryLabel}>EQUIVALENTE</Text>
+              <NumeroDecimal
+                valor={montoUsd}
+                decimales={2}
+                prefijo="$"
+                style={styles.summaryValue}
+              />
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={styles.summaryLabel}>EN BOLÍVARES</Text>
+              <NumeroDecimal
+                valor={montoBs}
+                decimales={2}
+                prefijo="Bs. "
+                style={styles.summaryValue}
+              />
+            </View>
+          </View>
+
+          <Button
+            label={guardando ? 'Guardando...' : 'Registrar gasto'}
+            variant={tipo === 'operativo' ? 'primary' : 'danger'}
+            onPress={guardar}
+            loading={guardando}
+          />
+        </Card>
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

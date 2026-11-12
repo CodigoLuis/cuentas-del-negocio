@@ -6,6 +6,7 @@ import { actualizarNegocio } from '../../src/db/repositories/negocioRepo';
 import { guardarPin, verificarPin } from '../../src/services/pinService';
 import { useAppStore } from '../../src/store/useAppStore';
 import { Button, Card, COLORS, Input, SectionTitle } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 
 export default function Configuracion() {
   const router = useRouter();
@@ -116,76 +117,78 @@ export default function Configuracion() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Más</Text>
-      <Text style={styles.subtitle}>Datos del negocio y seguridad</Text>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Text style={styles.title}>Más</Text>
+        <Text style={styles.subtitle}>Datos del negocio y seguridad</Text>
 
-      <SectionTitle title="Datos del negocio" />
-      <Card style={styles.card}>
-        <Input label="Nombre comercial *" value={nombre} onChangeText={setNombre} />
-        <Input label="RIF" value={rif} onChangeText={setRif} placeholder="J-12345678-9" />
-        <Input
-          label="Teléfono de contacto"
-          value={telefono}
-          onChangeText={setTelefono}
-          keyboardType="phone-pad"
-        />
-        <Input label="Dirección fiscal" value={direccion} onChangeText={setDireccion} multiline />
+        <SectionTitle title="Datos del negocio" />
+        <Card style={styles.card}>
+          <Input label="Nombre comercial *" value={nombre} onChangeText={setNombre} />
+          <Input label="RIF" value={rif} onChangeText={setRif} placeholder="J-12345678-9" />
+          <Input
+            label="Teléfono de contacto"
+            value={telefono}
+            onChangeText={setTelefono}
+            keyboardType="phone-pad"
+          />
+          <Input label="Dirección fiscal" value={direccion} onChangeText={setDireccion} multiline />
+          <Button
+            label={guardando ? 'Guardando...' : 'Guardar datos'}
+            onPress={guardarDatos}
+            loading={guardando}
+          />
+        </Card>
+
+        <SectionTitle title="Seguridad" />
+        <Card style={styles.card}>
+          <Input
+            label="PIN actual"
+            value={pinActual}
+            onChangeText={setPinActual}
+            keyboardType="numeric"
+            secureTextEntry
+            maxLength={6}
+          />
+          <Input
+            label="PIN nuevo (4 a 6 dígitos)"
+            value={pinNuevo}
+            onChangeText={setPinNuevo}
+            keyboardType="numeric"
+            secureTextEntry
+            maxLength={6}
+          />
+          <Input
+            label="Confirmar PIN nuevo"
+            value={pinConfirmacion}
+            onChangeText={setPinConfirmacion}
+            keyboardType="numeric"
+            secureTextEntry
+            maxLength={6}
+          />
+          <Button
+            label={cambiandoPin ? 'Actualizando...' : 'Cambiar PIN'}
+            variant="outline"
+            onPress={cambiarPin}
+            loading={cambiandoPin}
+          />
+        </Card>
+
         <Button
-          label={guardando ? 'Guardando...' : 'Guardar datos'}
-          onPress={guardarDatos}
-          loading={guardando}
+          label="Bloquear aplicación"
+          variant="danger"
+          onPress={() => {
+            setDesbloqueado(false);
+            router.replace('/pin');
+          }}
+          style={{ marginTop: 20 }}
         />
-      </Card>
 
-      <SectionTitle title="Seguridad" />
-      <Card style={styles.card}>
-        <Input
-          label="PIN actual"
-          value={pinActual}
-          onChangeText={setPinActual}
-          keyboardType="numeric"
-          secureTextEntry
-          maxLength={6}
-        />
-        <Input
-          label="PIN nuevo (4 a 6 dígitos)"
-          value={pinNuevo}
-          onChangeText={setPinNuevo}
-          keyboardType="numeric"
-          secureTextEntry
-          maxLength={6}
-        />
-        <Input
-          label="Confirmar PIN nuevo"
-          value={pinConfirmacion}
-          onChangeText={setPinConfirmacion}
-          keyboardType="numeric"
-          secureTextEntry
-          maxLength={6}
-        />
-        <Button
-          label={cambiandoPin ? 'Actualizando...' : 'Cambiar PIN'}
-          variant="outline"
-          onPress={cambiarPin}
-          loading={cambiandoPin}
-        />
-      </Card>
-
-      <Button
-        label="Bloquear aplicación"
-        variant="danger"
-        onPress={() => {
-          setDesbloqueado(false);
-          router.replace('/pin');
-        }}
-        style={{ marginTop: 20 }}
-      />
-
-      <Text style={styles.footer}>
-        Hecho para llevar las cuentas claras del negocio, incluso sin internet.
-      </Text>
-    </ScrollView>
+        <Text style={styles.footer}>
+          Hecho para llevar las cuentas claras del negocio, incluso sin internet.
+        </Text>
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

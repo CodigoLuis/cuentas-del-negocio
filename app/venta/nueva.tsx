@@ -16,6 +16,7 @@ import { listarCatalogo, listarEstados } from '../../src/services/productoServic
 import { crearFacturaVenta } from '../../src/services/ventaService';
 import { programarRecordatorioFactura } from '../../src/services/notificacionService';
 import { ModalTasaGlobal } from '../../src/components/ModalTasaGlobal';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import {
   Button,
@@ -364,47 +365,35 @@ export default function NuevaVenta() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.rateBox}>
-        <Text style={styles.rateLabel}>TASA DE ESTA VENTA</Text>
-        <Input
-          value={tasaVenta}
-          onChangeText={(valor) => {
-            setTasaVenta(valor);
-            tasaTocada.current = true;
-          }}
-          keyboardType="numeric"
-          placeholder="36,50"
-          containerStyle={{ marginTop: 6, marginBottom: 0 }}
-        />
-        <Text style={styles.rateHint}>
-          Se carga la tasa global. Si la cambias, solo aplica a esta venta.
-        </Text>
-        <Button
-          label="Actualizar tasa global"
-          variant="outline"
-          compact
-          onPress={() => setModalTasa(true)}
-          style={{ marginTop: 10 }}
-        />
-      </View>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.rateBox}>
+          <Text style={styles.rateLabel}>TASA DE ESTA VENTA</Text>
+          <Input
+            value={tasaVenta}
+            onChangeText={(valor) => {
+              setTasaVenta(valor);
+              tasaTocada.current = true;
+            }}
+            keyboardType="numeric"
+            placeholder="36,50"
+            containerStyle={{ marginTop: 6, marginBottom: 0 }}
+          />
+          <Text style={styles.rateHint}>
+            Se carga la tasa global. Si la cambias, solo aplica a esta venta.
+          </Text>
+          <Button
+            label="Actualizar tasa global"
+            variant="outline"
+            compact
+            onPress={() => setModalTasa(true)}
+            style={{ marginTop: 10 }}
+          />
+        </View>
 
-      <SectionTitle
-        title="1. Cliente"
-        actionLabel="+ Nuevo"
-        onAction={() =>
-          router.push({
-            pathname: '/cliente/nuevo',
-            params: { tipo: 'cliente', origen: 'venta', ts: String(Date.now()) },
-          })
-        }
-      />
-      {clientes.length === 0 ? (
-        <EmptyState
-          icon="👤"
-          title="No hay clientes"
-          message="Crea un cliente para poder emitir la factura."
-          actionLabel="Crear cliente"
+        <SectionTitle
+          title="1. Cliente"
+          actionLabel="+ Nuevo"
           onAction={() =>
             router.push({
               pathname: '/cliente/nuevo',
@@ -412,318 +401,334 @@ export default function NuevaVenta() {
             })
           }
         />
-      ) : (
-        <Select
-          label="Cliente"
-          value={cliente?.id ?? null}
-          options={clientes.map((item) => ({ label: item.nombre, value: item.id }))}
-          onChange={(id) => setCliente(clientes.find((item) => item.id === id) ?? null)}
-          placeholder="Selecciona un cliente"
-          searchable
-        />
-      )}
-
-      <SectionTitle title="2. Producto" />
-      {productos.length === 0 ? (
-        <EmptyState
-          icon="📦"
-          title="Catálogo vacío"
-          message="Registra los productos desde Configuración antes de vender."
-        />
-      ) : (
-        <Card style={styles.formCard}>
-          <Select
-            label="Categoría"
-            value={categoriaFiltro}
-            options={categorias.map((categoria) => ({
-              label: categoria === 'todas' ? 'Todas las categorías' : categoria,
-              value: categoria,
-            }))}
-            onChange={cambiarCategoria}
-            hint="Filtra los productos para encontrar más rápido el que vas a vender."
-          />
-
-          <Select
-            label="Producto"
-            value={producto?.id ?? null}
-            options={productosFiltrados.map((item) => ({
-              label: `${item.nombre} (${item.stock} ${item.unidadDefault})`,
-              value: item.id,
-              disabled: item.stock <= 0,
-              icon: item.stock <= 0 ? '🚫' : undefined,
-            }))}
-            onChange={(id) => setProducto(productos.find((item) => item.id === id) ?? null)}
-            placeholder="Selecciona un producto"
-            searchable
-            hint="Los productos sin stock aparecen al final y no se pueden seleccionar."
-          />
-
-          <Select
-            label="Estado"
-            value={estado?.id ?? null}
-            options={estados.map((item) => ({ label: item.nombre, value: item.id }))}
-            onChange={(id) => setEstado(estados.find((item) => item.id === id) ?? null)}
-            placeholder="Selecciona un estado"
-            searchable
-            hint={
-              estados.length === 0
-                ? 'No hay estados. Puedes continuar sin estado o crearlos en Configuración.'
-                : undefined
+        {clientes.length === 0 ? (
+          <EmptyState
+            icon="👤"
+            title="No hay clientes"
+            message="Crea un cliente para poder emitir la factura."
+            actionLabel="Crear cliente"
+            onAction={() =>
+              router.push({
+                pathname: '/cliente/nuevo',
+                params: { tipo: 'cliente', origen: 'venta', ts: String(Date.now()) },
+              })
             }
           />
-
-          <View style={styles.twoColumns}>
-            <Input
-              label="Cantidad"
-              value={cantidad}
-              onChangeText={setCantidad}
-              keyboardType="numeric"
-              placeholder="0"
-              containerStyle={{ flex: 1, marginBottom: 0 }}
-            />
-            <Input
-              label="Precio unitario ($)"
-              value={precio}
-              onChangeText={setPrecio}
-              keyboardType="numeric"
-              placeholder="0,00"
-              containerStyle={{ flex: 1, marginBottom: 0 }}
-            />
-          </View>
-
-          {producto ? (
-            <Text style={styles.stockHint}>
-              Stock disponible: {producto.stock} {producto.unidadDefault}
-            </Text>
-          ) : null}
-
-          <Button
-            label="+ Agregar a la factura"
-            variant="secondary"
-            onPress={agregarProducto}
-            style={{ marginTop: 12 }}
-          />
-        </Card>
-      )}
-
-      <SectionTitle title="3. Productos agregados" />
-      {items.length === 0 ? (
-        <Text style={styles.emptyText}>Todavía no has agregado productos.</Text>
-      ) : (
-        items.map((item, index) => (
-          <Card key={`${item.productoBaseId}-${index}`} style={styles.lineCard}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.lineTitle}>{item.nombre}</Text>
-              <Text style={styles.lineSubtitle}>
-                {item.cantidad} {item.unidad} ×{' '}
-                <NumeroDecimal valor={item.precioUnitarioUsd} decimales={2} prefijo="$" />
-              </Text>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <NumeroDecimal
-                valor={item.cantidad * item.precioUnitarioUsd}
-                decimales={2}
-                prefijo="$"
-                style={styles.lineTotal}
-              />
-              <Pressable onPress={() => eliminarLinea(index)}>
-                <Text style={styles.removeText}>Quitar</Text>
-              </Pressable>
-            </View>
-          </Card>
-        ))
-      )}
-
-      <View style={styles.totalBox}>
-        <Text style={styles.totalLabel}>TOTAL DE LA VENTA</Text>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalRowLabel}>Dólares</Text>
-          <NumeroDecimal valor={total} decimales={4} prefijo="$" style={styles.totalValue} />
-        </View>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalRowLabel}>Bolívares</Text>
-          <NumeroDecimal
-            valor={total * tasaAplicada}
-            decimales={4}
-            prefijo="Bs. "
-            style={styles.totalBsValue}
-          />
-        </View>
-      </View>
-
-      <SectionTitle title="4. Fecha y forma de pago" />
-      <Card style={styles.formCard}>
-        <Input
-          label="Fecha de la venta"
-          value={fecha}
-          onChangeText={(valor) => {
-            setFecha(valor);
-            setFechaError(null);
-          }}
-          placeholder="AAAA-MM-DD"
-          hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
-          error={fechaError}
-        />
-        <Select
-          label="Forma de pago"
-          value={formaPago}
-          options={FORMAS_PAGO_FACTURA}
-          onChange={(valor) => {
-            setFormaPago(valor);
-            setVencimientoError(null);
-            setReferenciaError(null);
-            if (valor !== 'transferencia') setReferenciaPago('');
-          }}
-          hint={
-            formaPago === 'credito'
-              ? 'La factura queda pendiente y se cobra con abonos.'
-              : 'Se registrará el pago completo en la caja al emitir la factura.'
-          }
-        />
-        {formaPago === 'credito' ? (
-          <Input
-            label="Fecha de vencimiento (opcional)"
-            value={fechaVencimiento}
-            onChangeText={(valor) => {
-              setFechaVencimiento(valor);
-              setVencimientoError(null);
-            }}
-            placeholder="AAAA-MM-DD"
-            hint="Si la indicas, el panel contará la factura como vencida al pasar esa fecha."
-            error={vencimientoError}
-          />
-        ) : null}
-      </Card>
-
-      <SectionTitle title="5. Pago" />
-      <Card style={styles.formCard}>
-        {formaPago === 'credito' ? (
-          <Text style={styles.paymentHint}>
-            Factura a crédito: no se registra un pago ahora. Se cobra con abonos.
-          </Text>
         ) : (
-          <>
-            <Text style={styles.paymentHint}>
-              {formaPago === 'transferencia'
-                ? 'Se registrará el pago completo al emitir la factura.'
-                : `Se registrará el pago completo en ${
-                    formaPago === 'efectivo_usd' ? 'dólares' : 'bolívares'
-                  } al emitir la factura.`}
-            </Text>
-            <Text style={styles.paymentPaid}>✓ Se marcará como pagada al emitir</Text>
-            {formaPago === 'transferencia' ? (
-              <Input
-                label="Código de la operación *"
-                value={referenciaPago}
-                onChangeText={(valor) => {
-                  setReferenciaPago(valor);
-                  setReferenciaError(null);
-                }}
-                placeholder="Ej: 482913"
-                hint="Código o referencia de la transferencia bancaria."
-                maxLength={40}
-                error={referenciaError}
-              />
-            ) : null}
-          </>
+          <Select
+            label="Cliente"
+            value={cliente?.id ?? null}
+            options={clientes.map((item) => ({ label: item.nombre, value: item.id }))}
+            onChange={(id) => setCliente(clientes.find((item) => item.id === id) ?? null)}
+            placeholder="Selecciona un cliente"
+            searchable
+          />
         )}
 
-        <View style={styles.paymentTotals}>
-          <KeyValueRow
-            label="Total en dólares"
-            value={<NumeroDecimal valor={total} decimales={4} prefijo="$" />}
+        <SectionTitle title="2. Producto" />
+        {productos.length === 0 ? (
+          <EmptyState
+            icon="📦"
+            title="Catálogo vacío"
+            message="Registra los productos desde Configuración antes de vender."
           />
-          <KeyValueRow
-            label="Total en bolívares"
-            value={<NumeroDecimal valor={total * tasaAplicada} decimales={4} prefijo="Bs. " />}
-          />
-        </View>
-      </Card>
+        ) : (
+          <Card style={styles.formCard}>
+            <Select
+              label="Categoría"
+              value={categoriaFiltro}
+              options={categorias.map((categoria) => ({
+                label: categoria === 'todas' ? 'Todas las categorías' : categoria,
+                value: categoria,
+              }))}
+              onChange={cambiarCategoria}
+              hint="Filtra los productos para encontrar más rápido el que vas a vender."
+            />
 
-      <Button
-        label={guardando ? 'Guardando...' : 'Emitir factura'}
-        onPress={solicitarConfirmacion}
-        loading={guardando}
-        disabled={!cliente || items.length === 0}
-      />
-      <Button
-        label="Cancelar venta"
-        variant="outline"
-        onPress={cancelarOperacion}
-        style={{ marginTop: 10 }}
-      />
-      <View style={{ height: 30 }} />
+            <Select
+              label="Producto"
+              value={producto?.id ?? null}
+              options={productosFiltrados.map((item) => ({
+                label: `${item.nombre} (${item.stock} ${item.unidadDefault})`,
+                value: item.id,
+                disabled: item.stock <= 0,
+                icon: item.stock <= 0 ? '🚫' : undefined,
+              }))}
+              onChange={(id) => setProducto(productos.find((item) => item.id === id) ?? null)}
+              placeholder="Selecciona un producto"
+              searchable
+              hint="Los productos sin stock aparecen al final y no se pueden seleccionar."
+            />
 
-      <Modal visible={modalConfirmacion} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Revisa la venta</Text>
-            <Text style={styles.modalSubtitle}>
-              Confirma que todo está correcto antes de emitir la factura. Si algo no cuadra, vuelve
-              al formulario.
-            </Text>
+            <Select
+              label="Estado"
+              value={estado?.id ?? null}
+              options={estados.map((item) => ({ label: item.nombre, value: item.id }))}
+              onChange={(id) => setEstado(estados.find((item) => item.id === id) ?? null)}
+              placeholder="Selecciona un estado"
+              searchable
+              hint={
+                estados.length === 0
+                  ? 'No hay estados. Puedes continuar sin estado o crearlos en Configuración.'
+                  : undefined
+              }
+            />
 
-            <ScrollView style={styles.confirmScroll} showsVerticalScrollIndicator={false}>
-              <KeyValueRow label="Cliente" value={cliente?.nombre ?? '—'} />
-              <KeyValueRow label="Productos" value={`${items.length}`} />
-              <View style={styles.confirmProducts}>
-                {items.map((item, index) => (
-                  <Text key={`${item.productoBaseId}-${index}`} style={styles.confirmProductLine}>
-                    • {item.cantidad} {item.unidad} {item.nombre} — $
-                    {formatearMoneda(item.cantidad * item.precioUnitarioUsd)}
-                  </Text>
-                ))}
-              </View>
-              <KeyValueRow
-                label="Total USD"
-                value={<NumeroDecimal valor={total} decimales={4} prefijo="$" />}
+            <View style={styles.twoColumns}>
+              <Input
+                label="Cantidad"
+                value={cantidad}
+                onChangeText={setCantidad}
+                keyboardType="numeric"
+                placeholder="0"
+                containerStyle={{ flex: 1, marginBottom: 0 }}
               />
-              <KeyValueRow
-                label="Total Bs"
-                value={<NumeroDecimal valor={total * tasaAplicada} decimales={4} prefijo="Bs. " />}
-              />
-              <KeyValueRow
-                label="Tasa aplicada"
-                value={<NumeroDecimal valor={tasaAplicada} decimales={4} prefijo="Bs. " />}
-              />
-              <KeyValueRow
-                label="Forma de pago"
-                value={
-                  FORMAS_PAGO_FACTURA.find((opcion) => opcion.value === formaPago)?.label ??
-                  formaPago
-                }
-              />
-              <KeyValueRow label="Fecha" value={fecha} />
-              {formaPago === 'credito' && fechaVencimiento.trim() ? (
-                <KeyValueRow label="Vencimiento" value={fechaVencimiento} />
-              ) : null}
-              {formaPago === 'transferencia' && referenciaPago.trim() ? (
-                <KeyValueRow label="Referencia" value={referenciaPago} />
-              ) : null}
-            </ScrollView>
-
-            <View style={styles.modalActions}>
-              <Button
-                label="Revisar otra vez"
-                variant="outline"
-                onPress={() => setModalConfirmacion(false)}
-              />
-              <Button
-                label={guardando ? 'Guardando...' : 'Guardar venta'}
-                onPress={guardarConfirmado}
-                loading={guardando}
+              <Input
+                label="Precio unitario ($)"
+                value={precio}
+                onChangeText={setPrecio}
+                keyboardType="numeric"
+                placeholder="0,00"
+                containerStyle={{ flex: 1, marginBottom: 0 }}
               />
             </View>
+
+            {producto ? (
+              <Text style={styles.stockHint}>
+                Stock disponible: {producto.stock} {producto.unidadDefault}
+              </Text>
+            ) : null}
+
+            <Button
+              label="+ Agregar a la factura"
+              variant="secondary"
+              onPress={agregarProducto}
+              style={{ marginTop: 12 }}
+            />
+          </Card>
+        )}
+
+        <SectionTitle title="3. Productos agregados" />
+        {items.length === 0 ? (
+          <Text style={styles.emptyText}>Todavía no has agregado productos.</Text>
+        ) : (
+          items.map((item, index) => (
+            <Card key={`${item.productoBaseId}-${index}`} style={styles.lineCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.lineTitle}>{item.nombre}</Text>
+                <Text style={styles.lineSubtitle}>
+                  {item.cantidad} {item.unidad} ×{' '}
+                  <NumeroDecimal valor={item.precioUnitarioUsd} decimales={2} prefijo="$" />
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <NumeroDecimal
+                  valor={item.cantidad * item.precioUnitarioUsd}
+                  decimales={2}
+                  prefijo="$"
+                  style={styles.lineTotal}
+                />
+                <Pressable onPress={() => eliminarLinea(index)}>
+                  <Text style={styles.removeText}>Quitar</Text>
+                </Pressable>
+              </View>
+            </Card>
+          ))
+        )}
+
+        <View style={styles.totalBox}>
+          <Text style={styles.totalLabel}>TOTAL DE LA VENTA</Text>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalRowLabel}>Dólares</Text>
+            <NumeroDecimal valor={total} decimales={4} prefijo="$" style={styles.totalValue} />
+          </View>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalRowLabel}>Bolívares</Text>
+            <NumeroDecimal
+              valor={total * tasaAplicada}
+              decimales={4}
+              prefijo="Bs. "
+              style={styles.totalBsValue}
+            />
           </View>
         </View>
-      </Modal>
 
-      <ModalTasaGlobal
-        visible={modalTasa}
-        onClose={() => setModalTasa(false)}
-        onUpdated={() => cargar()}
-      />
-    </ScrollView>
+        <SectionTitle title="4. Fecha y forma de pago" />
+        <Card style={styles.formCard}>
+          <Input
+            label="Fecha de la venta"
+            value={fecha}
+            onChangeText={(valor) => {
+              setFecha(valor);
+              setFechaError(null);
+            }}
+            placeholder="AAAA-MM-DD"
+            hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
+            error={fechaError}
+          />
+          <Select
+            label="Forma de pago"
+            value={formaPago}
+            options={FORMAS_PAGO_FACTURA}
+            onChange={(valor) => {
+              setFormaPago(valor);
+              setVencimientoError(null);
+              setReferenciaError(null);
+              if (valor !== 'transferencia') setReferenciaPago('');
+            }}
+            hint={
+              formaPago === 'credito'
+                ? 'La factura queda pendiente y se cobra con abonos.'
+                : 'Se registrará el pago completo en la caja al emitir la factura.'
+            }
+          />
+          {formaPago === 'credito' ? (
+            <Input
+              label="Fecha de vencimiento (opcional)"
+              value={fechaVencimiento}
+              onChangeText={(valor) => {
+                setFechaVencimiento(valor);
+                setVencimientoError(null);
+              }}
+              placeholder="AAAA-MM-DD"
+              hint="Si la indicas, el panel contará la factura como vencida al pasar esa fecha."
+              error={vencimientoError}
+            />
+          ) : null}
+        </Card>
+
+        <SectionTitle title="5. Pago" />
+        <Card style={styles.formCard}>
+          {formaPago === 'credito' ? (
+            <Text style={styles.paymentHint}>
+              Factura a crédito: no se registra un pago ahora. Se cobra con abonos.
+            </Text>
+          ) : (
+            <>
+              <Text style={styles.paymentHint}>
+                {formaPago === 'transferencia'
+                  ? 'Se registrará el pago completo al emitir la factura.'
+                  : `Se registrará el pago completo en ${
+                      formaPago === 'efectivo_usd' ? 'dólares' : 'bolívares'
+                    } al emitir la factura.`}
+              </Text>
+              <Text style={styles.paymentPaid}>✓ Se marcará como pagada al emitir</Text>
+              {formaPago === 'transferencia' ? (
+                <Input
+                  label="Código de la operación *"
+                  value={referenciaPago}
+                  onChangeText={(valor) => {
+                    setReferenciaPago(valor);
+                    setReferenciaError(null);
+                  }}
+                  placeholder="Ej: 482913"
+                  hint="Código o referencia de la transferencia bancaria."
+                  maxLength={40}
+                  error={referenciaError}
+                />
+              ) : null}
+            </>
+          )}
+
+          <View style={styles.paymentTotals}>
+            <KeyValueRow
+              label="Total en dólares"
+              value={<NumeroDecimal valor={total} decimales={4} prefijo="$" />}
+            />
+            <KeyValueRow
+              label="Total en bolívares"
+              value={<NumeroDecimal valor={total * tasaAplicada} decimales={4} prefijo="Bs. " />}
+            />
+          </View>
+        </Card>
+
+        <Button
+          label={guardando ? 'Guardando...' : 'Emitir factura'}
+          onPress={solicitarConfirmacion}
+          loading={guardando}
+          disabled={!cliente || items.length === 0}
+        />
+        <Button
+          label="Cancelar venta"
+          variant="outline"
+          onPress={cancelarOperacion}
+          style={{ marginTop: 10 }}
+        />
+        <View style={{ height: 30 }} />
+
+        <Modal visible={modalConfirmacion} animationType="slide" transparent>
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Revisa la venta</Text>
+              <Text style={styles.modalSubtitle}>
+                Confirma que todo está correcto antes de emitir la factura. Si algo no cuadra,
+                vuelve al formulario.
+              </Text>
+
+              <ScrollView style={styles.confirmScroll} showsVerticalScrollIndicator={false}>
+                <KeyValueRow label="Cliente" value={cliente?.nombre ?? '—'} />
+                <KeyValueRow label="Productos" value={`${items.length}`} />
+                <View style={styles.confirmProducts}>
+                  {items.map((item, index) => (
+                    <Text key={`${item.productoBaseId}-${index}`} style={styles.confirmProductLine}>
+                      • {item.cantidad} {item.unidad} {item.nombre} — $
+                      {formatearMoneda(item.cantidad * item.precioUnitarioUsd)}
+                    </Text>
+                  ))}
+                </View>
+                <KeyValueRow
+                  label="Total USD"
+                  value={<NumeroDecimal valor={total} decimales={4} prefijo="$" />}
+                />
+                <KeyValueRow
+                  label="Total Bs"
+                  value={
+                    <NumeroDecimal valor={total * tasaAplicada} decimales={4} prefijo="Bs. " />
+                  }
+                />
+                <KeyValueRow
+                  label="Tasa aplicada"
+                  value={<NumeroDecimal valor={tasaAplicada} decimales={4} prefijo="Bs. " />}
+                />
+                <KeyValueRow
+                  label="Forma de pago"
+                  value={
+                    FORMAS_PAGO_FACTURA.find((opcion) => opcion.value === formaPago)?.label ??
+                    formaPago
+                  }
+                />
+                <KeyValueRow label="Fecha" value={fecha} />
+                {formaPago === 'credito' && fechaVencimiento.trim() ? (
+                  <KeyValueRow label="Vencimiento" value={fechaVencimiento} />
+                ) : null}
+                {formaPago === 'transferencia' && referenciaPago.trim() ? (
+                  <KeyValueRow label="Referencia" value={referenciaPago} />
+                ) : null}
+              </ScrollView>
+
+              <View style={styles.modalActions}>
+                <Button
+                  label="Revisar otra vez"
+                  variant="outline"
+                  onPress={() => setModalConfirmacion(false)}
+                />
+                <Button
+                  label={guardando ? 'Guardando...' : 'Guardar venta'}
+                  onPress={guardarConfirmado}
+                  loading={guardando}
+                />
+              </View>
+            </View>
+          </View>
+        </Modal>
+
+        <ModalTasaGlobal
+          visible={modalTasa}
+          onClose={() => setModalTasa(false)}
+          onUpdated={() => cargar()}
+        />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

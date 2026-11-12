@@ -22,6 +22,7 @@ import {
   SectionTitle,
 } from '../src/components/ui';
 import { NumeroDecimal } from '../src/components/NumeroDecimal';
+import { TecladoSeguro } from '../src/components/TecladoSeguro';
 import { formatearFecha, hoyFechaInput } from '../src/lib/format';
 
 type Preset = 'semana' | 'mes' | 'anio' | 'personalizado';
@@ -94,172 +95,176 @@ export default function Ganancias() {
       : null;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Ganancias del negocio</Text>
-      <Text style={styles.subtitle}>
-        Compara lo que vendiste, lo que te costó la mercancía, las pérdidas y los gastos del
-        período.
-      </Text>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Text style={styles.title}>Ganancias del negocio</Text>
+        <Text style={styles.subtitle}>
+          Compara lo que vendiste, lo que te costó la mercancía, las pérdidas y los gastos del
+          período.
+        </Text>
 
-      <View style={styles.chipsRow}>
-        {PRESETS.map((opcion) => (
-          <Chip
-            key={opcion.valor}
-            label={opcion.etiqueta}
-            active={preset === opcion.valor}
-            onPress={() => setPreset(opcion.valor)}
-          />
-        ))}
-      </View>
-
-      {preset === 'personalizado' ? (
-        <Card style={styles.customCard}>
-          <View style={styles.customRow}>
-            <View style={{ flex: 1 }}>
-              <Input
-                label="Desde"
-                value={desdeCustom}
-                onChangeText={setDesdeCustom}
-                placeholder="AAAA-MM-DD"
-                keyboardType="numbers-and-punctuation"
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Input
-                label="Hasta"
-                value={hastaCustom}
-                onChangeText={setHastaCustom}
-                placeholder="AAAA-MM-DD"
-                keyboardType="numbers-and-punctuation"
-              />
-            </View>
-          </View>
-          {errorPersonalizado ? (
-            <Text style={styles.error}>{errorPersonalizado}</Text>
-          ) : (
-            <Button label="Consultar" compact variant="outline" onPress={cargar} />
-          )}
-        </Card>
-      ) : null}
-
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Calculando ganancias...</Text>
+        <View style={styles.chipsRow}>
+          {PRESETS.map((opcion) => (
+            <Chip
+              key={opcion.valor}
+              label={opcion.etiqueta}
+              active={preset === opcion.valor}
+              onPress={() => setPreset(opcion.valor)}
+            />
+          ))}
         </View>
-      ) : !rango ? (
-        <EmptyState
-          icon="📅"
-          title="Período inválido"
-          message="Corrige las fechas para consultar el reporte."
-        />
-      ) : !reporte ? (
-        <EmptyState
-          icon="📊"
-          title="Sin datos"
-          message={error ?? 'No se pudo cargar el reporte en este período.'}
-        />
-      ) : (
-        <>
-          <View style={styles.hero}>
-            <Text style={styles.heroLabel}>GANANCIA NETA DEL PERÍODO</Text>
-            <NumeroDecimal
-              valor={reporte.gananciaNetaUsd}
-              decimales={2}
-              prefijo="$"
-              style={[
-                styles.heroValue,
-                { color: reporte.gananciaNetaUsd >= 0 ? '#FFFFFF' : '#FFD2CC' },
-              ]}
-              decimalStyle={{ color: 'rgba(255,255,255,0.55)' }}
-            />
-            <Text style={styles.heroSub}>
-              {rango.etiqueta}: {formatearFecha(rango.desde ?? undefined)} a{' '}
-              {formatearFecha(rango.hasta ?? undefined)}
-            </Text>
-            <Text style={styles.heroFormula}>Ganancia bruta − mermas − gastos operativos</Text>
+
+        {preset === 'personalizado' ? (
+          <Card style={styles.customCard}>
+            <View style={styles.customRow}>
+              <View style={{ flex: 1 }}>
+                <Input
+                  label="Desde"
+                  value={desdeCustom}
+                  onChangeText={setDesdeCustom}
+                  placeholder="AAAA-MM-DD"
+                  keyboardType="numbers-and-punctuation"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Input
+                  label="Hasta"
+                  value={hastaCustom}
+                  onChangeText={setHastaCustom}
+                  placeholder="AAAA-MM-DD"
+                  keyboardType="numbers-and-punctuation"
+                />
+              </View>
+            </View>
+            {errorPersonalizado ? (
+              <Text style={styles.error}>{errorPersonalizado}</Text>
+            ) : (
+              <Button label="Consultar" compact variant="outline" onPress={cargar} />
+            )}
+          </Card>
+        ) : null}
+
+        {loading ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={styles.loadingText}>Calculando ganancias...</Text>
           </View>
+        ) : !rango ? (
+          <EmptyState
+            icon="📅"
+            title="Período inválido"
+            message="Corrige las fechas para consultar el reporte."
+          />
+        ) : !reporte ? (
+          <EmptyState
+            icon="📊"
+            title="Sin datos"
+            message={error ?? 'No se pudo cargar el reporte en este período.'}
+          />
+        ) : (
+          <>
+            <View style={styles.hero}>
+              <Text style={styles.heroLabel}>GANANCIA NETA DEL PERÍODO</Text>
+              <NumeroDecimal
+                valor={reporte.gananciaNetaUsd}
+                decimales={2}
+                prefijo="$"
+                style={[
+                  styles.heroValue,
+                  { color: reporte.gananciaNetaUsd >= 0 ? '#FFFFFF' : '#FFD2CC' },
+                ]}
+                decimalStyle={{ color: 'rgba(255,255,255,0.55)' }}
+              />
+              <Text style={styles.heroSub}>
+                {rango.etiqueta}: {formatearFecha(rango.desde ?? undefined)} a{' '}
+                {formatearFecha(rango.hasta ?? undefined)}
+              </Text>
+              <Text style={styles.heroFormula}>Ganancia bruta − mermas − gastos operativos</Text>
+            </View>
 
-          <SectionTitle title="Ventas e inversión" />
-          <Card style={styles.card}>
-            <KeyValueRow
-              label="Ventas del período"
-              value={<NumeroDecimal valor={reporte.ventasUsd} decimales={2} prefijo="$" />}
-              valueTone="success"
-            />
-            <KeyValueRow
-              label="Inversión (costo de lo vendido)"
-              value={<NumeroDecimal valor={reporte.costoVendidoUsd} decimales={2} prefijo="$" />}
-              valueTone="danger"
-            />
-            <View style={styles.divider} />
-            <KeyValueRow
-              label="Ganancia bruta"
-              value={<NumeroDecimal valor={reporte.gananciaBrutaUsd} decimales={2} prefijo="$" />}
-              valueTone={reporte.gananciaBrutaUsd >= 0 ? 'success' : 'danger'}
-            />
-          </Card>
+            <SectionTitle title="Ventas e inversión" />
+            <Card style={styles.card}>
+              <KeyValueRow
+                label="Ventas del período"
+                value={<NumeroDecimal valor={reporte.ventasUsd} decimales={2} prefijo="$" />}
+                valueTone="success"
+              />
+              <KeyValueRow
+                label="Inversión (costo de lo vendido)"
+                value={<NumeroDecimal valor={reporte.costoVendidoUsd} decimales={2} prefijo="$" />}
+                valueTone="danger"
+              />
+              <View style={styles.divider} />
+              <KeyValueRow
+                label="Ganancia bruta"
+                value={<NumeroDecimal valor={reporte.gananciaBrutaUsd} decimales={2} prefijo="$" />}
+                valueTone={reporte.gananciaBrutaUsd >= 0 ? 'success' : 'danger'}
+              />
+            </Card>
 
-          <SectionTitle title="Pérdidas y gastos" />
-          <Card style={styles.card}>
-            <KeyValueRow
-              label="Mermas (pérdidas de inventario)"
-              value={<NumeroDecimal valor={reporte.mermasUsd} decimales={2} prefijo="-$" />}
-              valueTone="danger"
-            />
-            <KeyValueRow
-              label="Gastos operativos"
-              value={
-                <NumeroDecimal valor={reporte.gastosOperativosUsd} decimales={2} prefijo="-$" />
-              }
-              valueTone="danger"
-            />
-            <KeyValueRow
-              label="Gastos personales (retiros)"
-              value={
-                <NumeroDecimal valor={reporte.gastosPersonalesUsd} decimales={2} prefijo="$" />
-              }
-              valueTone="muted"
-            />
-            <Text style={styles.note}>
-              Los gastos personales se muestran como información, pero no se restan de la ganancia
-              del negocio.
+            <SectionTitle title="Pérdidas y gastos" />
+            <Card style={styles.card}>
+              <KeyValueRow
+                label="Mermas (pérdidas de inventario)"
+                value={<NumeroDecimal valor={reporte.mermasUsd} decimales={2} prefijo="-$" />}
+                valueTone="danger"
+              />
+              <KeyValueRow
+                label="Gastos operativos"
+                value={
+                  <NumeroDecimal valor={reporte.gastosOperativosUsd} decimales={2} prefijo="-$" />
+                }
+                valueTone="danger"
+              />
+              <KeyValueRow
+                label="Gastos personales (retiros)"
+                value={
+                  <NumeroDecimal valor={reporte.gastosPersonalesUsd} decimales={2} prefijo="$" />
+                }
+                valueTone="muted"
+              />
+              <Text style={styles.note}>
+                Los gastos personales se muestran como información, pero no se restan de la ganancia
+                del negocio.
+              </Text>
+            </Card>
+
+            <SectionTitle title="Resultado final" />
+            <Card style={[styles.card, styles.finalCard]}>
+              <KeyValueRow
+                label="Ganancia neta"
+                value={<NumeroDecimal valor={reporte.gananciaNetaUsd} decimales={2} prefijo="$" />}
+                valueTone={reporte.gananciaNetaUsd >= 0 ? 'success' : 'danger'}
+              />
+            </Card>
+
+            <SectionTitle title="Datos del período" />
+            <Card style={styles.card}>
+              <KeyValueRow
+                label="Compras registradas"
+                value={<NumeroDecimal valor={reporte.comprasUsd} decimales={2} prefijo="$" />}
+                valueTone="muted"
+              />
+              <KeyValueRow label="Cantidad de ventas" value={`${reporte.cantidadVentas}`} />
+              <KeyValueRow
+                label="Ticket promedio"
+                value={
+                  <NumeroDecimal valor={reporte.ticketPromedioUsd} decimales={2} prefijo="$" />
+                }
+              />
+            </Card>
+
+            <Text style={styles.footnote}>
+              La inversión se calcula con el costo FIFO de los productos vendidos. Las compras
+              registradas se muestran aparte para no contarlas dos veces.
             </Text>
-          </Card>
+          </>
+        )}
 
-          <SectionTitle title="Resultado final" />
-          <Card style={[styles.card, styles.finalCard]}>
-            <KeyValueRow
-              label="Ganancia neta"
-              value={<NumeroDecimal valor={reporte.gananciaNetaUsd} decimales={2} prefijo="$" />}
-              valueTone={reporte.gananciaNetaUsd >= 0 ? 'success' : 'danger'}
-            />
-          </Card>
-
-          <SectionTitle title="Datos del período" />
-          <Card style={styles.card}>
-            <KeyValueRow
-              label="Compras registradas"
-              value={<NumeroDecimal valor={reporte.comprasUsd} decimales={2} prefijo="$" />}
-              valueTone="muted"
-            />
-            <KeyValueRow label="Cantidad de ventas" value={`${reporte.cantidadVentas}`} />
-            <KeyValueRow
-              label="Ticket promedio"
-              value={<NumeroDecimal valor={reporte.ticketPromedioUsd} decimales={2} prefijo="$" />}
-            />
-          </Card>
-
-          <Text style={styles.footnote}>
-            La inversión se calcula con el costo FIFO de los productos vendidos. Las compras
-            registradas se muestran aparte para no contarlas dos veces.
-          </Text>
-        </>
-      )}
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <View style={{ height: 30 }} />
-    </ScrollView>
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

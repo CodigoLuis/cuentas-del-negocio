@@ -127,7 +127,7 @@ export function ModalRangoExcel({ visible, tipo, onClose, onConfirm }: ModalRang
       statusBarTranslucent
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
       >
         <Pressable

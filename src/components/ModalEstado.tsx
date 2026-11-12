@@ -60,7 +60,7 @@ export function ModalEstado({ visible, onClose, onCreated, estado }: ModalEstado
       statusBarTranslucent
     >
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.overlay}
       >
         <Pressable

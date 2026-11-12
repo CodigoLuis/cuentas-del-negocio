@@ -1,7 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -298,7 +300,10 @@ export function Select<T extends string | number>({
         onRequestClose={cerrar}
         statusBarTranslucent
       >
-        <View style={styles.selectOverlay}>
+        <KeyboardAvoidingView
+          style={styles.selectOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <Pressable style={StyleSheet.absoluteFill} onPress={cerrar} />
           <View style={styles.selectSheet}>
             <View style={styles.selectSheetHeader}>
@@ -361,7 +366,7 @@ export function Select<T extends string | number>({
               )}
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

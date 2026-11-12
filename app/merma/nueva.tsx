@@ -13,6 +13,7 @@ import {
   SectionTitle,
   Select,
 } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearMonto } from '../../src/lib/numeros';
 import type { EstadoProducto, ProductoConStock } from '../../src/db/repositories/productoRepo';
@@ -144,106 +145,108 @@ export default function NuevaMerma() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.infoBox}>
-        <Text style={styles.infoTitle}>¿Qué es una merma?</Text>
-        <Text style={styles.infoText}>
-          Es mercancía que sale del inventario sin venderse: producto dañado, vencido o perdido. El
-          stock y el costo FIFO se ajustan automáticamente.
-        </Text>
-      </View>
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.infoBox}>
+          <Text style={styles.infoTitle}>¿Qué es una merma?</Text>
+          <Text style={styles.infoText}>
+            Es mercancía que sale del inventario sin venderse: producto dañado, vencido o perdido.
+            El stock y el costo FIFO se ajustan automáticamente.
+          </Text>
+        </View>
 
-      <SectionTitle
-        title="Producto"
-        actionLabel="+ Producto"
-        onAction={() => router.push('/producto/nuevo')}
-      />
-      {productos.length === 0 ? (
-        <EmptyState
-          icon="📦"
-          title="Catálogo vacío"
-          message="Primero registra los productos y sus compras para poder controlar el inventario."
-          actionLabel="Crear producto"
+        <SectionTitle
+          title="Producto"
+          actionLabel="+ Producto"
           onAction={() => router.push('/producto/nuevo')}
         />
-      ) : (
-        <Card style={styles.card}>
-          <Select
-            label="Producto"
-            value={producto?.id ?? null}
-            options={productos.map((item) => ({
-              label: `${item.nombre} (${item.stock} ${item.unidadDefault})`,
-              value: item.id,
-            }))}
-            onChange={(id) => setProducto(productos.find((item) => item.id === id) ?? null)}
-            placeholder="Selecciona un producto"
-            searchable
+        {productos.length === 0 ? (
+          <EmptyState
+            icon="📦"
+            title="Catálogo vacío"
+            message="Primero registra los productos y sus compras para poder controlar el inventario."
+            actionLabel="Crear producto"
+            onAction={() => router.push('/producto/nuevo')}
           />
+        ) : (
+          <Card style={styles.card}>
+            <Select
+              label="Producto"
+              value={producto?.id ?? null}
+              options={productos.map((item) => ({
+                label: `${item.nombre} (${item.stock} ${item.unidadDefault})`,
+                value: item.id,
+              }))}
+              onChange={(id) => setProducto(productos.find((item) => item.id === id) ?? null)}
+              placeholder="Selecciona un producto"
+              searchable
+            />
 
-          <Select
-            label="Estado (opcional)"
-            value={estado?.id ?? 0}
-            options={[
-              { label: 'Sin estado', value: 0 },
-              ...estados.map((item) => ({ label: item.nombre, value: item.id })),
-            ]}
-            onChange={(id) => setEstado(estados.find((item) => item.id === id) ?? null)}
-          />
+            <Select
+              label="Estado (opcional)"
+              value={estado?.id ?? 0}
+              options={[
+                { label: 'Sin estado', value: 0 },
+                ...estados.map((item) => ({ label: item.nombre, value: item.id })),
+              ]}
+              onChange={(id) => setEstado(estados.find((item) => item.id === id) ?? null)}
+            />
 
-          {producto ? (
-            <Text style={styles.stockHint}>
-              Stock disponible: {stockSeleccionado} {producto.unidadDefault}
-            </Text>
-          ) : null}
+            {producto ? (
+              <Text style={styles.stockHint}>
+                Stock disponible: {stockSeleccionado} {producto.unidadDefault}
+              </Text>
+            ) : null}
 
-          <Input
-            label={`Cantidad (${producto?.unidadDefault ?? 'unidad'})`}
-            value={cantidad}
-            onChangeText={setCantidad}
-            keyboardType="numeric"
-            placeholder="0"
-          />
+            <Input
+              label={`Cantidad (${producto?.unidadDefault ?? 'unidad'})`}
+              value={cantidad}
+              onChangeText={setCantidad}
+              keyboardType="numeric"
+              placeholder="0"
+            />
 
-          <Select
-            label="Motivo"
-            value={motivo}
-            options={MOTIVOS.map((item) => ({ label: item, value: item }))}
-            onChange={setMotivo}
-          />
+            <Select
+              label="Motivo"
+              value={motivo}
+              options={MOTIVOS.map((item) => ({ label: item, value: item }))}
+              onChange={setMotivo}
+            />
 
-          <Input
-            label={motivo === 'Otro' ? 'Detalle del motivo *' : 'Detalle (opcional)'}
-            value={detalle}
-            onChangeText={setDetalle}
-            placeholder={
-              motivo === 'Otro' ? 'Describe qué ocurrió' : 'Ej: tomates del lote del lunes'
-            }
-            multiline
-          />
+            <Input
+              label={motivo === 'Otro' ? 'Detalle del motivo *' : 'Detalle (opcional)'}
+              value={detalle}
+              onChangeText={setDetalle}
+              placeholder={
+                motivo === 'Otro' ? 'Describe qué ocurrió' : 'Ej: tomates del lote del lunes'
+              }
+              multiline
+            />
 
-          <Input
-            label="Fecha de la merma"
-            value={fecha}
-            onChangeText={(valor) => {
-              setFecha(valor);
-              setFechaError(null);
-            }}
-            placeholder="AAAA-MM-DD"
-            hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
-            error={fechaError}
-          />
+            <Input
+              label="Fecha de la merma"
+              value={fecha}
+              onChangeText={(valor) => {
+                setFecha(valor);
+                setFechaError(null);
+              }}
+              placeholder="AAAA-MM-DD"
+              hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
+              error={fechaError}
+            />
 
-          <Button
-            label={guardando ? 'Guardando...' : 'Registrar merma'}
-            variant="danger"
-            onPress={guardar}
-            loading={guardando}
-            disabled={!producto || cantidadNum <= 0}
-          />
-        </Card>
-      )}
-      <View style={{ height: 30 }} />
-    </ScrollView>
+            <Button
+              label={guardando ? 'Guardando...' : 'Registrar merma'}
+              variant="danger"
+              onPress={guardar}
+              loading={guardando}
+              disabled={!producto || cantidadNum <= 0}
+            />
+          </Card>
+        )}
+        <View style={{ height: 30 }} />
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 

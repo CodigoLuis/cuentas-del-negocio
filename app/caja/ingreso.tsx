@@ -9,6 +9,7 @@ import {
   type UbicacionCaja,
 } from '../../src/db/repositories/cajaRepo';
 import { Button, Card, COLORS, Input, Select } from '../../src/components/ui';
+import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearMonto } from '../../src/lib/numeros';
@@ -109,97 +110,101 @@ export default function NuevoIngresoCaja() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.infoBox}>
-        <Text style={styles.infoTitle}>Registrar dinero recibido</Text>
-        <Text style={styles.infoText}>
-          Úsalo cuando entre dinero que no viene de una factura: un cobro que habías olvidado, una
-          transferencia recibida, un aporte o cualquier otro ingreso. El monto suma al bolsillo y
-          queda en el historial de caja para que puedas comprar y llevar el control.
-        </Text>
-      </View>
-
-      <Card style={styles.card}>
-        <Select
-          label="Moneda"
-          value={moneda}
-          options={[
-            { label: 'Bolívares', value: 'VES', icon: '🇻🇪' },
-            { label: 'Dólares', value: 'USD', icon: '💵' },
-          ]}
-          onChange={(valor) => {
-            setMoneda(valor);
-            if (valor === 'USD') setUbicacion('divisas');
-            else if (ubicacion === 'divisas') setUbicacion('banco');
-          }}
-        />
-
-        {moneda === 'VES' ? (
-          <Select
-            label="Bolsillo que recibe el dinero"
-            value={ubicacion}
-            options={[
-              { label: 'Banco Bs', value: 'banco', icon: '🏦' },
-              { label: 'Efectivo Bs', value: 'efectivo', icon: '💵' },
-            ]}
-            onChange={setUbicacion}
-          />
-        ) : (
-          <Text style={styles.hint}>El dinero entrará al bolsillo de dólares.</Text>
-        )}
-
-        <Text style={styles.balanceHint}>
-          Saldo actual:{' '}
-          <NumeroDecimal
-            valor={saldoBolsillo}
-            decimales={2}
-            prefijo={moneda === 'USD' ? '$' : 'Bs. '}
-          />{' '}
-          · <NumeroDecimal valor={tasa} decimales={4} prefijo="Tasa Bs. " />
-        </Text>
-
-        <Input
-          label={
-            moneda === 'USD' ? 'Monto recibido en dólares ($)' : 'Monto recibido en bolívares (Bs.)'
-          }
-          value={monto}
-          onChangeText={setMonto}
-          keyboardType="numeric"
-          placeholder="0,00"
-        />
-        <Input
-          label="Fecha del ingreso"
-          value={fecha}
-          onChangeText={(valor) => {
-            setFecha(valor);
-            setFechaError(null);
-          }}
-          placeholder="AAAA-MM-DD"
-          error={fechaError}
-          hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
-        />
-        <Input
-          label="Motivo o nota (opcional)"
-          value={nota}
-          onChangeText={setNota}
-          placeholder="Ej: transferencia que me debían"
-          multiline
-        />
-
-        <View style={styles.summary}>
-          <Text style={styles.summaryLabel}>EQUIVALENTE EN DÓLARES</Text>
-          <NumeroDecimal valor={montoUsd} decimales={2} prefijo="$" style={styles.summaryValue} />
+    <TecladoSeguro>
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View style={styles.infoBox}>
+          <Text style={styles.infoTitle}>Registrar dinero recibido</Text>
+          <Text style={styles.infoText}>
+            Úsalo cuando entre dinero que no viene de una factura: un cobro que habías olvidado, una
+            transferencia recibida, un aporte o cualquier otro ingreso. El monto suma al bolsillo y
+            queda en el historial de caja para que puedas comprar y llevar el control.
+          </Text>
         </View>
 
-        <Button
-          label={guardando ? 'Guardando...' : 'Registrar ingreso'}
-          variant="secondary"
-          onPress={guardar}
-          loading={guardando}
-          disabled={montoNum <= 0}
-        />
-      </Card>
-    </ScrollView>
+        <Card style={styles.card}>
+          <Select
+            label="Moneda"
+            value={moneda}
+            options={[
+              { label: 'Bolívares', value: 'VES', icon: '🇻🇪' },
+              { label: 'Dólares', value: 'USD', icon: '💵' },
+            ]}
+            onChange={(valor) => {
+              setMoneda(valor);
+              if (valor === 'USD') setUbicacion('divisas');
+              else if (ubicacion === 'divisas') setUbicacion('banco');
+            }}
+          />
+
+          {moneda === 'VES' ? (
+            <Select
+              label="Bolsillo que recibe el dinero"
+              value={ubicacion}
+              options={[
+                { label: 'Banco Bs', value: 'banco', icon: '🏦' },
+                { label: 'Efectivo Bs', value: 'efectivo', icon: '💵' },
+              ]}
+              onChange={setUbicacion}
+            />
+          ) : (
+            <Text style={styles.hint}>El dinero entrará al bolsillo de dólares.</Text>
+          )}
+
+          <Text style={styles.balanceHint}>
+            Saldo actual:{' '}
+            <NumeroDecimal
+              valor={saldoBolsillo}
+              decimales={2}
+              prefijo={moneda === 'USD' ? '$' : 'Bs. '}
+            />{' '}
+            · <NumeroDecimal valor={tasa} decimales={4} prefijo="Tasa Bs. " />
+          </Text>
+
+          <Input
+            label={
+              moneda === 'USD'
+                ? 'Monto recibido en dólares ($)'
+                : 'Monto recibido en bolívares (Bs.)'
+            }
+            value={monto}
+            onChangeText={setMonto}
+            keyboardType="numeric"
+            placeholder="0,00"
+          />
+          <Input
+            label="Fecha del ingreso"
+            value={fecha}
+            onChangeText={(valor) => {
+              setFecha(valor);
+              setFechaError(null);
+            }}
+            placeholder="AAAA-MM-DD"
+            error={fechaError}
+            hint="Por defecto se carga la fecha de hoy. Puedes cambiarla."
+          />
+          <Input
+            label="Motivo o nota (opcional)"
+            value={nota}
+            onChangeText={setNota}
+            placeholder="Ej: transferencia que me debían"
+            multiline
+          />
+
+          <View style={styles.summary}>
+            <Text style={styles.summaryLabel}>EQUIVALENTE EN DÓLARES</Text>
+            <NumeroDecimal valor={montoUsd} decimales={2} prefijo="$" style={styles.summaryValue} />
+          </View>
+
+          <Button
+            label={guardando ? 'Guardando...' : 'Registrar ingreso'}
+            variant="secondary"
+            onPress={guardar}
+            loading={guardando}
+            disabled={montoNum <= 0}
+          />
+        </Card>
+      </ScrollView>
+    </TecladoSeguro>
   );
 }
 
