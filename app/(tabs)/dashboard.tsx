@@ -23,17 +23,20 @@ import {
   KeyValueRow,
   SectionTitle,
 } from '../../src/components/ui';
-import {
-  etiquetaBolsillo,
-  formatearFecha,
-  formatearFechaHora,
-  hoyFechaInput,
-  isoAFechaInput,
-} from '../../src/lib/format';
+import { etiquetaBolsillo, formatearFecha, formatearFechaHora } from '../../src/lib/format';
 import { esEntrada, type MovimientoCaja } from '../../src/db/repositories/cajaRepo';
 import { etiquetaMovimiento } from '../../src/lib/movimientosCaja';
 
 const TASA_PROMPT_KEY = 'tasa_prompt_fecha';
+const VENTANA_RECORDATORIO_TASA_MS = 24 * 60 * 60 * 1000;
+
+function fechaRecordatorioMs(valor: string | null): number | null {
+  if (!valor) return null;
+  const numero = Number(valor);
+  if (Number.isFinite(numero) && numero > 0) return numero;
+  const fecha = new Date(valor);
+  return Number.isNaN(fecha.getTime()) ? null : fecha.getTime();
+}
 
 function BolsilloRow({
   icon,
@@ -124,21 +127,33 @@ export default function Dashboard() {
   }, [data, setContexto]);
 
   useEffect(() => {
-    if (!desbloqueado || !data || revisandoTasa.current) return;
+    if (!desbloqueado) {
+      revisandoTasa.current = false;
+      return;
+    }
+    if (!data || revisandoTasa.current) return;
     revisandoTasa.current = true;
     let activo = true;
 
     (async () => {
       try {
-        const hoy = hoyFechaInput();
-        const fechaTasa = isoAFechaInput(data.tasaFecha);
-        if (fechaTasa === hoy) return;
+        const ahora = Date.now();
+        const fechaTasaMs = data.tasaFecha ? new Date(data.tasaFecha).getTime() : 0;
+        if (
+          Number.isFinite(fechaTasaMs) &&
+          fechaTasaMs > 0 &&
+          ahora - fechaTasaMs < VENTANA_RECORDATORIO_TASA_MS
+        ) {
+          return;
+        }
 
         const recordatorio = await SecureStore.getItemAsync(TASA_PROMPT_KEY);
         if (!activo) return;
-        if (recordatorio === hoy) return;
 
-        await SecureStore.setItemAsync(TASA_PROMPT_KEY, hoy);
+        const recordatorioMs = fechaRecordatorioMs(recordatorio);
+        if (recordatorioMs && ahora - recordatorioMs < VENTANA_RECORDATORIO_TASA_MS) return;
+
+        await SecureStore.setItemAsync(TASA_PROMPT_KEY, String(ahora));
         if (activo) setModalTasa(true);
       } catch (e) {
         console.warn('No se pudo verificar el recordatorio de tasa:', e);
