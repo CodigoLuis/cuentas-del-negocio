@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Drawer } from 'expo-router/drawer';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import {
@@ -147,6 +147,7 @@ export default function RootLayout() {
   const setDesbloqueado = useAppStore((state) => state.setDesbloqueado);
   const [verificandoAcceso, setVerificandoAcceso] = useState(true);
   const [hayNegocio, setHayNegocio] = useState(false);
+  const bloqueoEnSegundoPlano = useRef<number | null>(null);
 
   const renderHeaderLeft = useCallback(() => <BackButton />, []);
 
@@ -188,9 +189,20 @@ export default function RootLayout() {
     if (!desbloqueado) return;
 
     const suscripcion = AppState.addEventListener('change', (estado) => {
-      if (estado !== 'background') return;
-      setDesbloqueado(false);
-      router.replace('/pin');
+      if (estado === 'background') {
+        bloqueoEnSegundoPlano.current = Date.now();
+        return;
+      }
+
+      if (estado === 'active' && bloqueoEnSegundoPlano.current) {
+        const tiempoFuera = Date.now() - bloqueoEnSegundoPlano.current;
+        bloqueoEnSegundoPlano.current = null;
+        // Evita bloquear al abrir el selector de archivos, compartir o una cámara.
+        if (tiempoFuera >= 60_000) {
+          setDesbloqueado(false);
+          router.replace('/pin');
+        }
+      }
     });
 
     return () => suscripcion.remove();

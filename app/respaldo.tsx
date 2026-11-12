@@ -10,6 +10,7 @@ import {
   restaurarCopiaBaseDatos,
   seleccionarCopiaBaseDatos,
   type CopiaSeleccionada,
+  type DestinoCopia,
 } from '../src/services/backupService';
 import { Button, Card, COLORS, Divider, KeyValueRow, SectionTitle } from '../src/components/ui';
 import { formatearEntero } from '../src/lib/format';
@@ -59,19 +60,43 @@ export default function Respaldo() {
     }, [cargar])
   );
 
-  const exportar = async () => {
+  const ejecutarExportacion = async (destino: DestinoCopia) => {
     try {
       setExportando(true);
-      await exportarCopiaBaseDatos();
+      const resultado = await exportarCopiaBaseDatos(destino);
       Alert.alert(
         'Copia generada',
-        'Se abrió el diálogo para guardar o compartir la copia. Guárdala en un lugar seguro.'
+        destino === 'carpeta'
+          ? `La copia se guardó en la carpeta seleccionada:\n\n${resultado.nombre}`
+          : 'Se abrió el diálogo para guardar o compartir la copia. Guárdala en un lugar seguro.'
       );
     } catch (error: any) {
       Alert.alert('No se pudo exportar', error?.message ?? 'Inténtalo de nuevo.');
     } finally {
       setExportando(false);
     }
+  };
+
+  const exportar = () => {
+    Alert.alert(
+      'Guardar copia de seguridad',
+      'Elige dónde quieres guardar el respaldo de tu negocio.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Compartir',
+          onPress: () => {
+            void ejecutarExportacion('compartir');
+          },
+        },
+        {
+          text: 'Elegir carpeta',
+          onPress: () => {
+            void ejecutarExportacion('carpeta');
+          },
+        },
+      ]
+    );
   };
 
   const ejecutarRestauracion = async (copia: CopiaSeleccionada) => {
@@ -165,8 +190,9 @@ export default function Respaldo() {
       <Card style={styles.card}>
         <Text style={styles.soonTitle}>Copia y restauración</Text>
         <Text style={styles.soonText}>
-          La copia se genera con la API de backup de SQLite y se comparte como archivo `.db`. Para
-          restaurar, elige una copia válida; antes se guardará automáticamente una copia de los
+          Puedes guardar la copia en una carpeta del teléfono o compartirla por WhatsApp, correo o
+          Drive. La copia se genera con la API de backup de SQLite y se guarda como archivo `.db`.
+          Para restaurar, elige una copia válida; antes se guardará automáticamente una copia de los
           datos actuales.
         </Text>
         <Button

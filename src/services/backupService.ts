@@ -1,5 +1,5 @@
 import * as DocumentPicker from 'expo-document-picker';
-import { Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { backupDatabaseAsync, deleteDatabaseAsync, openDatabaseAsync } from 'expo-sqlite';
 import * as Sharing from 'expo-sharing';
 import { db } from '../db/client';
@@ -34,30 +34,51 @@ export interface CopiaSeleccionada {
   tamano?: number;
 }
 
-/** Crea una copia consistente de la base SQLite y la comparte. */
-export async function exportarCopiaBaseDatos(): Promise<string> {
-  if (!(await Sharing.isAvailableAsync())) {
-    throw new Error('Este dispositivo no permite compartir archivos.');
-  }
+export type DestinoCopia = 'compartir' | 'carpeta';
 
+export interface ResultadoCopia {
+  uri: string;
+  destino: DestinoCopia;
+  nombre: string;
+}
+
+/**
+ * Crea una copia consistente de la base SQLite y la guarda en una carpeta
+ * elegida por el usuario o la comparte con el sistema.
+ */
+export async function exportarCopiaBaseDatos(
+  destino: DestinoCopia = 'compartir'
+): Promise<ResultadoCopia> {
   const directorio = Paths.cache.uri.replace(/^file:\/\//, '');
   const nombre = `cuentas-del-negocio-${Date.now()}.db`;
-  const destino = await openDatabaseAsync(nombre, { useNewConnection: true }, directorio);
+  const baseDestino = await openDatabaseAsync(nombre, { useNewConnection: true }, directorio);
 
   try {
     await backupDatabaseAsync({
       sourceDatabase: db.$client,
-      destDatabase: destino,
+      destDatabase: baseDestino,
     });
   } catch (error) {
-    await destino.closeAsync().catch(() => {});
+    await baseDestino.closeAsync().catch(() => {});
     throw error;
   }
 
-  await destino.closeAsync();
-  const uri = destino.databasePath.startsWith('file://')
-    ? destino.databasePath
-    : `file://${destino.databasePath}`;
+  await baseDestino.closeAsync();
+  const uri = baseDestino.databasePath.startsWith('file://')
+    ? baseDestino.databasePath
+    : `file://${baseDestino.databasePath}`;
+
+  if (destino === 'carpeta') {
+    const carpeta = await Directory.pickDirectoryAsync();
+    const archivoOrigen = new File(uri);
+    const archivoDestino = new File(carpeta, nombre);
+    await archivoOrigen.copy(archivoDestino, { overwrite: true });
+    return { uri: archivoDestino.uri, destino, nombre };
+  }
+
+  if (!(await Sharing.isAvailableAsync())) {
+    throw new Error('Este dispositivo no permite compartir archivos.');
+  }
 
   await Sharing.shareAsync(uri, {
     mimeType: 'application/octet-stream',
@@ -65,7 +86,7 @@ export async function exportarCopiaBaseDatos(): Promise<string> {
     UTI: 'public.database',
   });
 
-  return uri;
+  return { uri, destino, nombre };
 }
 
 /** Abre el selector del sistema para elegir un archivo `.db` de respaldo. */
