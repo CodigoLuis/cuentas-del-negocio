@@ -24,7 +24,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
-        "backgroundColor": "#1B4F72",
+        "backgroundColor": "#F2A45C",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       }
     },
