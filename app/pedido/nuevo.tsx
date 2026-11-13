@@ -25,6 +25,7 @@ import {
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearMonto } from '../../src/lib/numeros';
+import { descripcionPersona } from '../../src/lib/personas';
 import type { PersonaConSaldo } from '../../src/db/repositories/personaRepo';
 import type { EstadoProducto, ProductoConStock } from '../../src/db/repositories/productoRepo';
 
@@ -246,6 +247,7 @@ export default function NuevoPedido() {
               options={clientes.map((cliente) => ({
                 label: cliente.nombre,
                 value: cliente.id,
+                description: descripcionPersona(cliente),
               }))}
               onChange={setClienteId}
               placeholder="Selecciona un cliente"

@@ -43,6 +43,7 @@ import {
 } from '../../src/lib/format';
 import { parsearDecimal, parsearMonto } from '../../src/lib/numeros';
 import { estadoInicial } from '../../src/lib/estados';
+import { descripcionPersona } from '../../src/lib/personas';
 import type { Persona } from '../../src/db/repositories/personaRepo';
 import type {
   EstadoProducto,
@@ -485,7 +486,11 @@ export default function NuevaCompra() {
           <Select
             label="Proveedor"
             value={proveedor?.id ?? null}
-            options={proveedores.map((item) => ({ label: item.nombre, value: item.id }))}
+            options={proveedores.map((item) => ({
+              label: item.nombre,
+              value: item.id,
+              description: descripcionPersona(item),
+            }))}
             onChange={(id) => {
               setProveedor(proveedores.find((item) => item.id === id) ?? null);
               setProveedorError(null);
@@ -754,6 +759,10 @@ export default function NuevaCompra() {
               </Text>
 
               <KeyValueRow label="Proveedor" value={proveedor?.nombre ?? '—'} />
+              <KeyValueRow
+                label="Cédula / Teléfono"
+                value={proveedor ? descripcionPersona(proveedor) : '—'}
+              />
               <KeyValueRow label="Productos" value={`${items.length}`} />
               <KeyValueRow
                 label="Total USD"

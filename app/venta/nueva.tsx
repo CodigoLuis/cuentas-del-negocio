@@ -38,6 +38,7 @@ import {
 } from '../../src/lib/format';
 import { parsearDecimal, parsearMonto } from '../../src/lib/numeros';
 import { estadoInicial } from '../../src/lib/estados';
+import { descripcionPersona } from '../../src/lib/personas';
 import { FORMAS_PAGO_FACTURA, type FormaPagoFactura } from '../../src/lib/pagos';
 import type { Persona } from '../../src/db/repositories/personaRepo';
 import type { EstadoProducto, ProductoConStock } from '../../src/db/repositories/productoRepo';
@@ -420,7 +421,11 @@ export default function NuevaVenta() {
           <Select
             label="Cliente"
             value={cliente?.id ?? null}
-            options={clientes.map((item) => ({ label: item.nombre, value: item.id }))}
+            options={clientes.map((item) => ({
+              label: item.nombre,
+              value: item.id,
+              description: descripcionPersona(item),
+            }))}
             onChange={(id) => setCliente(clientes.find((item) => item.id === id) ?? null)}
             placeholder="Selecciona un cliente"
             searchable
@@ -692,6 +697,10 @@ export default function NuevaVenta() {
 
               <ScrollView style={styles.confirmScroll} showsVerticalScrollIndicator={false}>
                 <KeyValueRow label="Cliente" value={cliente?.nombre ?? '—'} />
+                <KeyValueRow
+                  label="Cédula / Teléfono"
+                  value={cliente ? descripcionPersona(cliente) : '—'}
+                />
                 <KeyValueRow label="Productos" value={`${items.length}`} />
                 <View style={styles.confirmProducts}>
                   {items.map((item, index) => (

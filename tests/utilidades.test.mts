@@ -19,6 +19,7 @@ import { escaparHtml, textoHtml } from '../src/lib/html.ts';
 import { generarCsv } from '../src/lib/csv.ts';
 import { nombreArchivoVisible } from '../src/lib/archivos.ts';
 import { formatearDatosCobro } from '../src/lib/datosCobro.ts';
+import { descripcionPersona } from '../src/lib/personas.ts';
 import { crearXlsx } from '../src/lib/xlsx.ts';
 import {
   fechaEnRango,
@@ -263,6 +264,27 @@ describe('precios de compra en existencia', () => {
   it('ignora lotes sin costo y devuelve una lista vacía si no hay precios', () => {
     assert.deepEqual(ultimosPreciosDeLotes([{ costoUnitarioUsd: 0 }]), []);
     assert.deepEqual(ultimosPreciosDeLotes([]), []);
+  });
+});
+
+describe('descripción de personas', () => {
+  it('combina cédula y teléfono cuando existen', () => {
+    assert.equal(
+      descripcionPersona({ documentoId: 'V-12345678', telefono: '0414-1234567' }),
+      'C.I./RIF: V-12345678 · Tel: 0414-1234567'
+    );
+  });
+
+  it('usa solo los datos disponibles', () => {
+    assert.equal(
+      descripcionPersona({ documentoId: null, telefono: '0414-1234567' }),
+      'Tel: 0414-1234567'
+    );
+    assert.equal(descripcionPersona({ documentoId: 'V-1', telefono: null }), 'C.I./RIF: V-1');
+    assert.equal(
+      descripcionPersona({ documentoId: null, telefono: null }),
+      'Sin cédula ni teléfono'
+    );
   });
 });
 

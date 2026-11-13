@@ -210,6 +210,8 @@ export interface SelectOption<T extends string | number = string> {
   label: string;
   value: T;
   icon?: string;
+  /** Texto secundario: cédula, teléfono, categoría, etc. */
+  description?: string;
   disabled?: boolean;
 }
 
@@ -251,7 +253,13 @@ export function Select<T extends string | number>({
   const insets = useSafeAreaInsets();
   const seleccionada = options.find((option) => option.value === value);
   const opcionesFiltradas = busqueda.trim()
-    ? options.filter((option) => option.label.toLowerCase().includes(busqueda.trim().toLowerCase()))
+    ? options.filter((option) => {
+        const consulta = busqueda.trim().toLowerCase();
+        return (
+          option.label.toLowerCase().includes(consulta) ||
+          (option.description ? option.description.toLowerCase().includes(consulta) : false)
+        );
+      })
     : options;
 
   function cerrar() {
@@ -282,14 +290,21 @@ export function Select<T extends string | number>({
           disabled ? styles.selectTriggerDisabled : null,
         ]}
       >
-        <Text
-          style={[styles.selectValue, !seleccionada ? styles.selectPlaceholder : null]}
-          numberOfLines={1}
-        >
-          {seleccionada
-            ? `${seleccionada.icon ? `${seleccionada.icon} ` : ''}${seleccionada.label}`
-            : placeholder}
-        </Text>
+        <View style={styles.selectValueWrap}>
+          <Text
+            style={[styles.selectValue, !seleccionada ? styles.selectPlaceholder : null]}
+            numberOfLines={1}
+          >
+            {seleccionada
+              ? `${seleccionada.icon ? `${seleccionada.icon} ` : ''}${seleccionada.label}`
+              : placeholder}
+          </Text>
+          {seleccionada?.description ? (
+            <Text style={styles.selectValueDescription} numberOfLines={1}>
+              {seleccionada.description}
+            </Text>
+          ) : null}
+        </View>
         <Text style={styles.selectChevron}>▾</Text>
       </Pressable>
       {error ? <Text style={styles.inputErrorText}>{error}</Text> : null}
@@ -338,7 +353,9 @@ export function Select<T extends string | number>({
                     <Pressable
                       key={String(option.value)}
                       accessibilityRole="button"
-                      accessibilityLabel={option.label}
+                      accessibilityLabel={
+                        option.description ? `${option.label}. ${option.description}` : option.label
+                      }
                       accessibilityState={{ selected: activa, disabled: option.disabled }}
                       onPress={() => {
                         if (option.disabled) return;
@@ -352,15 +369,20 @@ export function Select<T extends string | number>({
                         option.disabled ? styles.selectOptionDisabled : null,
                       ]}
                     >
-                      <Text
-                        style={[
-                          styles.selectOptionText,
-                          activa ? styles.selectOptionTextActive : null,
-                        ]}
-                      >
-                        {option.icon ? `${option.icon} ` : ''}
-                        {option.label}
-                      </Text>
+                      <View style={styles.selectOptionTextWrap}>
+                        <Text
+                          style={[
+                            styles.selectOptionText,
+                            activa ? styles.selectOptionTextActive : null,
+                          ]}
+                        >
+                          {option.icon ? `${option.icon} ` : ''}
+                          {option.label}
+                        </Text>
+                        {option.description ? (
+                          <Text style={styles.selectOptionDescription}>{option.description}</Text>
+                        ) : null}
+                      </View>
                       {activa ? <Text style={styles.selectCheck}>✓</Text> : null}
                     </Pressable>
                   );
@@ -684,9 +706,16 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   selectValue: {
-    flex: 1,
     fontSize: 16,
     color: COLORS.text,
+  },
+  selectValueWrap: {
+    flex: 1,
+    gap: 1,
+  },
+  selectValueDescription: {
+    fontSize: 11.5,
+    color: COLORS.textSecondary,
   },
   selectPlaceholder: {
     color: COLORS.textMuted,
@@ -760,9 +789,16 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   selectOptionText: {
-    flex: 1,
     fontSize: 15,
     color: COLORS.text,
+  },
+  selectOptionTextWrap: {
+    flex: 1,
+    gap: 1,
+  },
+  selectOptionDescription: {
+    fontSize: 11.5,
+    color: COLORS.textSecondary,
   },
   selectOptionTextActive: {
     color: COLORS.primary,
