@@ -1,6 +1,7 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { db } from '../client';
-import { categoriaProducto, estadoProducto, productoBase } from '../schema';
+import { categoriaProducto, estadoProducto, factura, facturaItem, productoBase } from '../schema';
+import { ultimosPreciosDeLotes } from '../../lib/inventario';
 
 export type ProductoBase = typeof productoBase.$inferSelect;
 export type EstadoProducto = typeof estadoProducto.$inferSelect;
@@ -8,8 +9,11 @@ export type CategoriaProducto = typeof categoriaProducto.$inferSelect;
 
 export interface ProductoConStock extends ProductoBase {
   stock: number;
-  /** Costo promedio de compra por unidad (kilo, litro, etc.). */
-  costoPromedioUsd: number;
+  /**
+   * Precios unitarios de compra de los lotes que todavía tienen existencia,
+   * del más nuevo al más antiguo. Máximo 3 precios distintos.
+   */
+  preciosCompraUsd: number[];
 }
 
 /**
@@ -40,41 +44,87 @@ function expresionStock() {
   )`;
 }
 
-/** Costo promedio ponderado de las compras no anuladas de un producto. */
-function expresionCostoPromedio() {
-  return sql<number>`(
-    SELECT CASE WHEN SUM(fi.cantidad) > 0
-      THEN SUM(fi.cantidad * fi.precio_unitario_usd) / SUM(fi.cantidad)
-      ELSE 0
-    END
-    FROM factura_item fi
-    INNER JOIN factura f ON f.id = fi.factura_id
-    WHERE f.tipo = 'compra' AND f.estado <> 'anulada'
-      AND fi.producto_base_id = producto_base.id
-  )`;
+interface LoteCompraDisponible {
+  itemId: number;
+  fecha: string;
+  costoUnitarioUsd: number;
+  disponible: number;
 }
 
-/** Productos activos con su stock actual. */
-export async function obtenerProductosConStock(): Promise<ProductoConStock[]> {
+/**
+ * Lotes de compra que todavía tienen existencia, agrupados por producto.
+ * Se descuentan las ventas (lote_consumo) y las mermas, igual que el FIFO de
+ * las ventas, para no mezclar precios de mercancía ya vendida.
+ */
+async function obtenerLotesDisponiblesPorProducto(): Promise<Map<number, LoteCompraDisponible[]>> {
   const filas = await db
     .select({
-      id: productoBase.id,
-      nombre: productoBase.nombre,
-      categoria: productoBase.categoria,
-      unidadDefault: productoBase.unidadDefault,
-      activo: productoBase.activo,
-      creadoEn: productoBase.creadoEn,
-      stock: expresionStock(),
-      costoPromedioUsd: expresionCostoPromedio(),
+      productoBaseId: facturaItem.productoBaseId,
+      itemId: facturaItem.id,
+      fecha: factura.fechaEmision,
+      costoUnitarioUsd: facturaItem.costoUnitarioUsd,
+      disponible: sql<number>`(
+        ${facturaItem.cantidad}
+        - COALESCE((
+          SELECT SUM(lc.cantidad)
+          FROM lote_consumo lc
+          WHERE lc.factura_item_compra_id = ${facturaItem.id}
+        ), 0)
+        - COALESCE((
+          SELECT SUM(m.cantidad)
+          FROM merma m
+          WHERE m.anulada = 0 AND m.factura_item_compra_id = ${facturaItem.id}
+        ), 0)
+      )`,
     })
-    .from(productoBase)
-    .where(eq(productoBase.activo, true))
-    .orderBy(productoBase.nombre);
+    .from(facturaItem)
+    .innerJoin(factura, eq(facturaItem.facturaId, factura.id))
+    .innerJoin(productoBase, eq(facturaItem.productoBaseId, productoBase.id))
+    .where(
+      and(eq(factura.tipo, 'compra'), ne(factura.estado, 'anulada'), eq(productoBase.activo, true))
+    )
+    .orderBy(desc(factura.fechaEmision), desc(facturaItem.id));
+
+  const mapa = new Map<number, LoteCompraDisponible[]>();
+  for (const fila of filas) {
+    const disponible = Number(fila.disponible) || 0;
+    if (disponible <= 0.0001) continue;
+
+    const lista = mapa.get(fila.productoBaseId) ?? [];
+    lista.push({
+      itemId: fila.itemId,
+      fecha: fila.fecha,
+      costoUnitarioUsd: Number(fila.costoUnitarioUsd) || 0,
+      disponible,
+    });
+    mapa.set(fila.productoBaseId, lista);
+  }
+  return mapa;
+}
+
+/** Productos activos con su stock actual y los precios de compra en existencia. */
+export async function obtenerProductosConStock(): Promise<ProductoConStock[]> {
+  const [filas, lotesPorProducto] = await Promise.all([
+    db
+      .select({
+        id: productoBase.id,
+        nombre: productoBase.nombre,
+        categoria: productoBase.categoria,
+        unidadDefault: productoBase.unidadDefault,
+        activo: productoBase.activo,
+        creadoEn: productoBase.creadoEn,
+        stock: expresionStock(),
+      })
+      .from(productoBase)
+      .where(eq(productoBase.activo, true))
+      .orderBy(productoBase.nombre),
+    obtenerLotesDisponiblesPorProducto(),
+  ]);
 
   return filas.map((fila) => ({
     ...fila,
     stock: Number(fila.stock) || 0,
-    costoPromedioUsd: Number(fila.costoPromedioUsd) || 0,
+    preciosCompraUsd: ultimosPreciosDeLotes(lotesPorProducto.get(fila.id) ?? []),
   }));
 }
 

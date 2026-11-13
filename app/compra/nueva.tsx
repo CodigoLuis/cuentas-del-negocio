@@ -152,7 +152,7 @@ export default function NuevaCompra() {
   );
 
   const alCrearProducto = (creado: ProductoBase) => {
-    const nuevo: ProductoConStock = { ...creado, stock: 0, costoPromedioUsd: 0 };
+    const nuevo: ProductoConStock = { ...creado, stock: 0, preciosCompraUsd: [] };
     setProductos((actuales) =>
       [...actuales, nuevo].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
     );

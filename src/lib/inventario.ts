@@ -17,6 +17,27 @@ export interface AsignacionFifo {
   costoTotalUsd: number;
 }
 
+export interface LoteConCosto {
+  costoUnitarioUsd: number;
+}
+
+/**
+ * Devuelve hasta `maximo` precios de compra distintos de los lotes recibidos,
+ * conservando el orden en que llegan (se espera del más nuevo al más antiguo).
+ * Ignora lotes sin costo válido y precios repetidos.
+ */
+export function ultimosPreciosDeLotes(lotes: LoteConCosto[], maximo = 3): number[] {
+  const precios: number[] = [];
+  for (const lote of lotes) {
+    const precio = redondear4(Number(lote.costoUnitarioUsd) || 0);
+    if (precio <= 0) continue;
+    if (precios.includes(precio)) continue;
+    precios.push(precio);
+    if (precios.length >= maximo) break;
+  }
+  return precios;
+}
+
 export interface ResultadoAsignacionFifo {
   asignaciones: AsignacionFifo[];
   totalDisponible: number;

@@ -14,7 +14,7 @@ import {
   validarVencimientoIso,
 } from '../src/lib/format.ts';
 import { etiquetaFormaPago, resolverFormaPago } from '../src/lib/pagos.ts';
-import { calcularAsignacionFifo } from '../src/lib/inventario.ts';
+import { calcularAsignacionFifo, ultimosPreciosDeLotes } from '../src/lib/inventario.ts';
 import { escaparHtml, textoHtml } from '../src/lib/html.ts';
 import { generarCsv } from '../src/lib/csv.ts';
 import { nombreArchivoVisible } from '../src/lib/archivos.ts';
@@ -236,6 +236,33 @@ describe('asignación FIFO de inventario', () => {
     assert.deepEqual(resultado.asignaciones, [
       { loteId: 2, cantidad: 1, costoUnitarioUsd: 4, costoTotalUsd: 4 },
     ]);
+  });
+});
+
+describe('precios de compra en existencia', () => {
+  it('devuelve solo el último precio cuando todos los lotes valen igual', () => {
+    assert.deepEqual(
+      ultimosPreciosDeLotes([{ costoUnitarioUsd: 2.5 }, { costoUnitarioUsd: 2.5 }]),
+      [2.5]
+    );
+  });
+
+  it('devuelve hasta tres precios distintos, del más nuevo al más antiguo', () => {
+    assert.deepEqual(
+      ultimosPreciosDeLotes([
+        { costoUnitarioUsd: 3.1 },
+        { costoUnitarioUsd: 3.1 },
+        { costoUnitarioUsd: 2.8 },
+        { costoUnitarioUsd: 2.4 },
+        { costoUnitarioUsd: 2.1 },
+      ]),
+      [3.1, 2.8, 2.4]
+    );
+  });
+
+  it('ignora lotes sin costo y devuelve una lista vacía si no hay precios', () => {
+    assert.deepEqual(ultimosPreciosDeLotes([{ costoUnitarioUsd: 0 }]), []);
+    assert.deepEqual(ultimosPreciosDeLotes([]), []);
   });
 });
 

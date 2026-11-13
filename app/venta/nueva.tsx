@@ -500,14 +500,27 @@ export default function NuevaVenta() {
                 <Text style={styles.stockHint}>
                   Stock disponible: {producto.stock} {producto.unidadDefault}
                 </Text>
-                <Text style={styles.costHint}>
-                  Precio de compra:{' '}
-                  {producto.costoPromedioUsd > 0
-                    ? `$${formatearNumero(producto.costoPromedioUsd, 4)} / ${
-                        producto.unidadDefault ?? 'kg'
-                      }`
-                    : 'sin compras registradas'}
-                </Text>
+                {producto.preciosCompraUsd.length > 0 ? (
+                  <>
+                    <Text style={styles.costHint}>
+                      Último precio de compra: ${formatearNumero(producto.preciosCompraUsd[0], 4)} /{' '}
+                      {producto.unidadDefault ?? 'kg'}
+                    </Text>
+                    {producto.preciosCompraUsd.length > 1 ? (
+                      <Text style={styles.costHintSecondary}>
+                        Otros precios en existencia:{' '}
+                        {producto.preciosCompraUsd
+                          .slice(1)
+                          .map((precio) => `$${formatearNumero(precio, 4)}`)
+                          .join(' · ')}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={styles.costHintSecondary}>
+                    Sin compras registradas con existencia para este producto.
+                  </Text>
+                )}
               </View>
             ) : null}
 
@@ -770,6 +783,7 @@ const styles = StyleSheet.create({
   twoColumns: { flexDirection: 'row', gap: 10, marginTop: 6 },
   stockHint: { fontSize: 12, color: COLORS.textSecondary, marginTop: 10 },
   costHint: { fontSize: 12, color: COLORS.primary, fontWeight: '700', marginTop: 2 },
+  costHintSecondary: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
   productHints: { marginTop: 10, gap: 2 },
   emptyText: { fontSize: 13, color: COLORS.textMuted, fontStyle: 'italic' },
   paymentHint: { fontSize: 12, color: COLORS.textSecondary, lineHeight: 18 },
