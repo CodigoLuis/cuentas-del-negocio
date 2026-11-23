@@ -27,6 +27,7 @@ import {
   SectionTitle,
 } from '../../src/components/ui';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
+import { ModalEstadoCuenta } from '../../src/components/ModalEstadoCuenta';
 import { esVencida, formatearFecha } from '../../src/lib/format';
 import { etiquetaFormaPago } from '../../src/lib/pagos';
 import type { Persona } from '../../src/db/repositories/personaRepo';
@@ -135,6 +136,7 @@ export default function DetallePersona() {
   const [facturas, setFacturas] = useState<FacturaPersona[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtroFacturas, setFiltroFacturas] = useState<FiltroFacturas>('todas');
+  const [modalEstado, setModalEstado] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -272,6 +274,15 @@ export default function DetallePersona() {
         <KeyValueRow label="Dirección" value={persona.direccion || '—'} />
         <KeyValueRow label="Registrado" value={formatearFecha(persona.creadoEn)} />
       </Card>
+
+      {!esDueno ? (
+        <Button
+          label="Compartir estado de cuenta"
+          variant="outline"
+          onPress={() => setModalEstado(true)}
+          style={{ marginBottom: 12 }}
+        />
+      ) : null}
 
       {!esDueno ? (
         <View style={styles.saldosRow}>
@@ -441,6 +452,13 @@ export default function DetallePersona() {
         style={{ marginTop: 10 }}
       />
       <View style={{ height: 30 }} />
+
+      <ModalEstadoCuenta
+        visible={modalEstado}
+        onClose={() => setModalEstado(false)}
+        persona={persona}
+        facturas={facturas}
+      />
     </ScrollView>
   );
 }

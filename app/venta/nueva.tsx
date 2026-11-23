@@ -9,11 +9,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { requerirContexto, type ContextoNegocio } from '../../src/services/contextoService';
 import { listarPersonas } from '../../src/services/personaService';
 import { listarCatalogo, listarEstados } from '../../src/services/productoService';
 import { crearFacturaVenta } from '../../src/services/ventaService';
+import { marcarPedidoFactura, pedidoPorId } from '../../src/services/pedidoService';
 import { programarRecordatorioFactura } from '../../src/services/notificacionService';
 import { ModalTasaGlobal } from '../../src/components/ModalTasaGlobal';
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
@@ -58,6 +59,9 @@ function categoriaDe(producto: ProductoConStock): string {
 
 export default function NuevaVenta() {
   const router = useRouter();
+  const { pedidoId } = useLocalSearchParams<{ pedidoId?: string }>();
+  const pedidoOrigenId = Number(pedidoId) || null;
+  const pedidoAplicado = useRef(false);
   const [contexto, setContexto] = useState<ContextoNegocio | null>(null);
   const [clientes, setClientes] = useState<Persona[]>([]);
   const [productos, setProductos] = useState<ProductoConStock[]>([]);
@@ -88,11 +92,12 @@ export default function NuevaVenta() {
 
   const cargar = useCallback(async () => {
     try {
-      const [ctx, cls, prods, ests] = await Promise.all([
+      const [ctx, cls, prods, ests, pedidoOrigen] = await Promise.all([
         requerirContexto(),
         listarPersonas('clientes'),
         listarCatalogo(),
         listarEstados(),
+        pedidoOrigenId ? pedidoPorId(pedidoOrigenId) : Promise.resolve(null),
       ]);
       setContexto(ctx);
       setClientes(cls);
@@ -102,12 +107,27 @@ export default function NuevaVenta() {
       if (!tasaTocada.current) {
         setTasaVenta(tasaParaInput(ctx.tasa?.tasaBsUsd));
       }
+
+      if (pedidoOrigen && !pedidoAplicado.current) {
+        pedidoAplicado.current = true;
+        setCliente(cls.find((item) => item.id === pedidoOrigen.personaId) ?? null);
+        setItems(
+          pedidoOrigen.items.map((item) => ({
+            productoBaseId: item.productoBaseId,
+            estadoId: item.estadoId,
+            nombre: item.producto,
+            unidad: item.unidad,
+            cantidad: item.cantidad,
+            precioUnitarioUsd: item.precioEstimadoUsd || 0,
+          }))
+        );
+      }
     } catch (e: any) {
       Alert.alert('Error', e?.message ?? 'No se pudieron cargar los datos de la venta.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [pedidoOrigenId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -330,6 +350,14 @@ export default function NuevaVenta() {
           referenciaPago: formaPago === 'transferencia' ? referenciaPago : undefined,
         }
       );
+
+      if (pedidoOrigenId) {
+        try {
+          await marcarPedidoFactura(pedidoOrigenId, factura.id);
+        } catch (error) {
+          console.warn('No se pudo enlazar el pedido con la factura:', error);
+        }
+      }
 
       if (formaPago === 'credito' && datos.vencimientoIso) {
         try {

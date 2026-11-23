@@ -15,6 +15,7 @@ import {
 } from '../src/lib/format.ts';
 import { etiquetaFormaPago, resolverFormaPago, documentoEnBolivares } from '../src/lib/pagos.ts';
 import { calcularRentabilidad } from '../src/lib/rentabilidad.ts';
+import { totalesEstadoCuenta } from '../src/lib/estadoCuenta.ts';
 import { calcularAsignacionFifo, ultimosPreciosDeLotes } from '../src/lib/inventario.ts';
 import { escaparHtml, textoHtml } from '../src/lib/html.ts';
 import { generarCsv } from '../src/lib/csv.ts';
@@ -304,6 +305,44 @@ describe('rentabilidad de una venta', () => {
       costoUsd: 0,
       gananciaUsd: 0,
       margenPct: 0,
+    });
+  });
+});
+
+describe('totales del estado de cuenta', () => {
+  it('suma total, pagado y saldo de las facturas elegidas', () => {
+    assert.deepEqual(
+      totalesEstadoCuenta([
+        {
+          id: 1,
+          numeroFactura: 'F-1',
+          tipo: 'venta',
+          fechaEmision: '2026-11-16',
+          totalUsd: 100,
+          saldoUsd: 40,
+          estado: 'pendiente',
+          metodoPago: 'credito',
+        },
+        {
+          id: 2,
+          numeroFactura: 'F-2',
+          tipo: 'venta',
+          fechaEmision: '2026-11-17',
+          totalUsd: 50,
+          saldoUsd: 0,
+          estado: 'pagada',
+          metodoPago: 'efectivo_usd',
+        },
+      ]),
+      { totalUsd: 150, pagadoUsd: 110, saldoUsd: 40 }
+    );
+  });
+
+  it('devuelve ceros si no hay facturas', () => {
+    assert.deepEqual(totalesEstadoCuenta([]), {
+      totalUsd: 0,
+      pagadoUsd: 0,
+      saldoUsd: 0,
     });
   });
 });

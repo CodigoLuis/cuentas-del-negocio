@@ -1,7 +1,9 @@
 import {
   obtenerAbonosFactura,
   registrarAbono,
+  registrarAbonosLote,
   type MetodoPago,
+  type PagoLoteData,
 } from '../db/repositories/abonoRepo';
 
 /**
@@ -37,4 +39,31 @@ export async function crearAbono(
 
 export async function listarAbonosFactura(facturaId: number) {
   return obtenerAbonosFactura(facturaId);
+}
+
+/**
+ * Registra varios pagos de una misma factura, todos con la fecha y la tasa del
+ * día elegido. Cada pago conserva su referencia y queda agrupado en un lote.
+ */
+export async function crearPagosLote(
+  facturaId: number,
+  pagos: PagoLoteData[],
+  fecha?: string,
+  tasaBsUsd?: number
+) {
+  if (!Number.isFinite(facturaId) || facturaId <= 0) {
+    throw new Error('La factura no es válida.');
+  }
+  if (pagos.length === 0) {
+    throw new Error('Agrega al menos un pago.');
+  }
+  if (fecha && Number.isNaN(new Date(fecha).getTime())) {
+    throw new Error('La fecha de los pagos no es válida.');
+  }
+  if (tasaBsUsd !== undefined && (!Number.isFinite(tasaBsUsd) || tasaBsUsd <= 0)) {
+    throw new Error('La tasa de los pagos debe ser mayor a 0.');
+  }
+
+  const grupoPago = `lote-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  return registrarAbonosLote({ facturaId, pagos, fecha, tasaBsUsd, grupoPago });
 }

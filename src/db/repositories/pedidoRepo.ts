@@ -27,6 +27,7 @@ export interface PedidoItemListado {
   productoBaseId: number;
   producto: string;
   unidad: string;
+  estadoId: number | null;
   estado: string | null;
   cantidad: number;
   precioEstimadoUsd: number;
@@ -41,6 +42,7 @@ export interface PedidoListado {
   fechaPedido: string;
   fechaEntregaEstimada: string | null;
   estado: EstadoPedido;
+  facturaId: number | null;
   nota: string | null;
   items: PedidoItemListado[];
   cantidadItems: number;
@@ -120,6 +122,7 @@ export async function listarPedidos(negocioId: number): Promise<PedidoListado[]>
       fechaPedido: pedido.fechaPedido,
       fechaEntregaEstimada: pedido.fechaEntregaEstimada,
       estado: pedido.estado,
+      facturaId: pedido.facturaId,
       nota: pedido.nota,
     })
     .from(pedido)
@@ -137,6 +140,7 @@ export async function listarPedidos(negocioId: number): Promise<PedidoListado[]>
       productoBaseId: pedidoItem.productoBaseId,
       producto: productoBase.nombre,
       unidad: productoBase.unidadDefault,
+      estadoId: pedidoItem.estadoId,
       estado: estadoProducto.nombre,
       cantidad: pedidoItem.cantidad,
       precioEstimadoUsd: pedidoItem.precioEstimadoUsd,
@@ -156,6 +160,7 @@ export async function listarPedidos(negocioId: number): Promise<PedidoListado[]>
       productoBaseId: fila.productoBaseId,
       producto: fila.producto,
       unidad: fila.unidad ?? 'unidad',
+      estadoId: fila.estadoId ?? null,
       estado: fila.estado ?? null,
       cantidad: Number(fila.cantidad) || 0,
       precioEstimadoUsd: Number(fila.precioEstimadoUsd) || 0,
@@ -176,6 +181,7 @@ export async function listarPedidos(negocioId: number): Promise<PedidoListado[]>
       estado: (ESTADOS_VALIDOS.includes(fila.estado as EstadoPedido)
         ? fila.estado
         : 'pendiente') as EstadoPedido,
+      facturaId: fila.facturaId ?? null,
       nota: fila.nota,
       items,
       cantidadItems: items.length,
@@ -201,6 +207,32 @@ export async function cambiarEstadoPedido(
     .update(pedido)
     .set({ estado })
     .where(and(eq(pedido.id, pedidoId), eq(pedido.negocioId, negocioId)))
+    .returning({ id: pedido.id });
+
+  if (actualizados.length === 0) {
+    throw new Error('El pedido ya no existe.');
+  }
+}
+
+/** Devuelve un pedido con sus líneas, o `null` si no existe. */
+export async function obtenerPedidoPorId(pedidoId: number): Promise<PedidoListado | null> {
+  const filas = await db
+    .select({ negocioId: pedido.negocioId })
+    .from(pedido)
+    .where(eq(pedido.id, pedidoId))
+    .limit(1);
+  if (!filas[0]) return null;
+
+  const lista = await listarPedidos(filas[0].negocioId);
+  return lista.find((item) => item.id === pedidoId) ?? null;
+}
+
+/** Marca el pedido como entregado y lo enlaza con la factura generada. */
+export async function marcarPedidoFacturado(pedidoId: number, facturaId: number): Promise<void> {
+  const actualizados = await db
+    .update(pedido)
+    .set({ estado: 'entregado', facturaId })
+    .where(eq(pedido.id, pedidoId))
     .returning({ id: pedido.id });
 
   if (actualizados.length === 0) {

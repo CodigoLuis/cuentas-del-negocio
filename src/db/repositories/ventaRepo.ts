@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '../client';
 import {
   abono,
+  ajusteFactura,
   cajaMovimiento,
   estadoProducto,
   factura,
@@ -410,6 +411,7 @@ export async function obtenerDetalleFactura(facturaId: number) {
       tasaGlobalBsUsd: tasaCambio.tasaBsUsd,
       referencia: abono.referencia,
       nota: abono.nota,
+      grupoPago: abono.grupoPago,
       anulado: abono.anulado,
       creadoEn: abono.creadoEn,
     })
@@ -419,6 +421,17 @@ export async function obtenerDetalleFactura(facturaId: number) {
     .orderBy(desc(abono.fecha), desc(abono.id));
 
   const totalAbonado = abonos.reduce((acc, fila) => acc + (Number(fila.montoUsd) || 0), 0);
+  const ajustes = await db
+    .select({
+      id: ajusteFactura.id,
+      montoUsd: ajusteFactura.montoUsd,
+      motivo: ajusteFactura.motivo,
+      fecha: ajusteFactura.fecha,
+      creadoEn: ajusteFactura.creadoEn,
+    })
+    .from(ajusteFactura)
+    .where(eq(ajusteFactura.facturaId, facturaId))
+    .orderBy(desc(ajusteFactura.fecha), desc(ajusteFactura.id));
   const totalFactura = Number(cabeceras[0].factura.totalUsd) || 0;
   const costoVendidoUsd = redondear(
     items.reduce(
@@ -442,6 +455,7 @@ export async function obtenerDetalleFactura(facturaId: number) {
     tasa: cabeceras[0].tasa,
     items,
     abonos,
+    ajustes,
     totalAbonado: redondear(totalAbonado, 4),
     saldoUsd,
     estadoVisual,

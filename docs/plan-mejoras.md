@@ -533,3 +533,29 @@ Cada fase se implementará con estas reglas:
 8. Cartera, origen del dinero y pantallas para facturas grandes.
 
 Cada fase se entrega con pruebas, migración si aplica y un APK para probar en el teléfono.
+
+---
+
+## 8. Estado de implementación
+
+Actualizado el 23/11/2026.
+
+**Fase 1 · completa**
+- PDF y recibo sin tasa, con dólares como base.
+- Modales con área segura.
+- Ganancia por factura.
+- Cierre del día con facturado, ganancia, pagado y por cobrar.
+
+**Fase 2 · en curso**
+- Varios pagos por factura, agrupados por día y tasa, con referencias.
+- Ajuste por descuento, con reducción de deuda o devolución.
+- Estado de cuenta por persona, por texto o PDF.
+- Facturar un pedido desde la lista, con cliente y líneas precargadas.
+- Pendiente: pedidos parciales con cantidad entregada y faltante.
+
+**Fase 3 · pendiente**
+- Jornada con inversión y ganancia.
+- Ajustes de peso/inventario.
+
+**Fase 4 · pendiente**
+- Cartera por fecha, origen del dinero y pantallas para facturas grandes.

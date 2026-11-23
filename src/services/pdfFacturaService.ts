@@ -24,7 +24,7 @@ export function construirHtmlFactura(
   contexto: ContextoNegocio,
   recibo = false
 ): string {
-  const { factura, persona, items, abonos, saldoUsd } = detalle;
+  const { factura, persona, items, abonos, ajustes, saldoUsd } = detalle;
   const esCompra = factura.tipo === 'compra';
   const tasa =
     Number(factura.tasaBsUsd) ||
@@ -35,6 +35,8 @@ export function construirHtmlFactura(
   // Lo efectivamente pagado sale del saldo: así también cuenta el pago de
   // contado de las compras, que no genera una fila de abono.
   const pagadoUsd = Math.max(0, totalUsd - (Number(saldoUsd) || 0));
+  const descuentoUsd = ajustes.reduce((acc, ajuste) => acc + (Number(ajuste.montoUsd) || 0), 0);
+  const subtotalUsd = totalUsd + descuentoUsd;
   // Los bolívares solo se muestran cuando la factura o algún pago fue en Bs.
   const mostrarBs = documentoEnBolivares(
     factura.metodoPago,
@@ -99,7 +101,7 @@ export function construirHtmlFactura(
                 <td>${escaparHtml(etiquetaMetodo(abono.metodo))}</td>
                 <td>${abono.referencia ? escaparHtml(abono.referencia) : '—'}</td>
                 <td class="right">$${formatearMonedaHtml(Number(abono.montoUsd) || 0, 4)}</td>
-                ${mostrarBs ? `<td class="right">Bs. ${formatearMonedaHtml(Number(abono.montoBs) || 0, 4)}</td>` : ''}
+                ${mostrarBs ? `<td class="right">${Number(abono.montoBs) > 0 ? `Bs. ${formatearMonedaHtml(Number(abono.montoBs) || 0, 4)}` : '—'}</td>` : ''}
               </tr>
             `
           )
@@ -202,6 +204,12 @@ export function construirHtmlFactura(
   </table>
 
   <div class="totals">
+    ${
+      descuentoUsd > 0.0001
+        ? `<div><span>Subtotal productos</span><strong>$${formatearMonedaHtml(subtotalUsd, 4)}</strong></div>
+    <div><span>Descuento</span><strong>-$${formatearMonedaHtml(descuentoUsd, 4)}</strong></div>`
+        : ''
+    }
     <div><span>Total en dólares</span><strong>$${formatearMonedaHtml(totalUsd, 4)}</strong></div>
     <div><span>Pagado</span><strong>$${formatearMonedaHtml(pagadoUsd, 4)}</strong></div>
     <div class="grand"><span>Saldo pendiente</span><strong>$${formatearMonedaHtml(saldoUsd, 4)}</strong></div>

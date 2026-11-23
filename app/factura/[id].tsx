@@ -29,6 +29,8 @@ import {
   anularPagoAbono,
 } from '../../src/services/anulacionService';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
+import { ModalPagosFactura } from '../../src/components/ModalPagosFactura';
+import { ModalAjusteFactura } from '../../src/components/ModalAjusteFactura';
 import {
   Badge,
   Button,
@@ -69,6 +71,8 @@ export default function DetalleFactura() {
   const [loading, setLoading] = useState(true);
   const [tasaActual, setTasaActual] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
+  const [modalPagos, setModalPagos] = useState(false);
+  const [modalAjuste, setModalAjuste] = useState(false);
   const [monto, setMonto] = useState('');
   const [tasaAbono, setTasaAbono] = useState('');
   const [metodo, setMetodo] = useState<MetodoPago>('efectivo');
@@ -133,6 +137,20 @@ export default function DetalleFactura() {
     return Number(detalle.factura.totalUsd) * tasaFactura;
   }, [detalle, tasaFactura]);
 
+  const subtotalProductos = useMemo(
+    () =>
+      detalle ? detalle.items.reduce((acc, item) => acc + (Number(item.subtotalUsd) || 0), 0) : 0,
+    [detalle]
+  );
+
+  const descuentoTotal = useMemo(
+    () =>
+      detalle
+        ? detalle.ajustes.reduce((acc, ajuste) => acc + (Number(ajuste.montoUsd) || 0), 0)
+        : 0,
+    [detalle]
+  );
+
   const abrirModal = () => {
     setMonto(detalle ? detalle.saldoUsd.toFixed(4).replace('.', ',') : '');
     setTasaAbono(tasaParaInput(tasaActual));
@@ -166,6 +184,10 @@ export default function DetalleFactura() {
       const contexto = await requerirContexto();
       const factura = detalle.factura;
       const totalUsd = Number(factura.totalUsd) || 0;
+      const descuentoRecibo = detalle.ajustes.reduce(
+        (acc, ajuste) => acc + (Number(ajuste.montoUsd) || 0),
+        0
+      );
       const formaPago = etiquetaFormaPago(factura.metodoPago, factura.estado);
       const estadoTexto =
         detalle.estadoVisual === 'pagada'
@@ -223,7 +245,14 @@ export default function DetalleFactura() {
       );
       const pagadoBs = detalle.abonos.reduce((acc, abono) => acc + (Number(abono.montoBs) || 0), 0);
 
-      lineas.push('', '💰 RESUMEN DE PAGO', `• Total: $${formatearNumero(totalUsd, 4)}`);
+      lineas.push('', '💰 RESUMEN DE PAGO');
+      if (descuentoRecibo > 0.0001) {
+        lineas.push(
+          `• Subtotal productos: $${formatearNumero(totalUsd + descuentoRecibo, 4)}`,
+          `• Descuento: -$${formatearNumero(descuentoRecibo, 4)}`
+        );
+      }
+      lineas.push(`• Total: $${formatearNumero(totalUsd, 4)}`);
 
       if (pagadoUsd > 0.0001) {
         lineas.push(`• Pagado: $${formatearNumero(pagadoUsd, 4)}`);
@@ -562,6 +591,19 @@ export default function DetalleFactura() {
           label="Tasa de la factura"
           value={<NumeroDecimal valor={tasaFactura} decimales={4} prefijo="Bs. " sufijo=" / $" />}
         />
+        {descuentoTotal > 0.0001 ? (
+          <>
+            <KeyValueRow
+              label="Subtotal productos"
+              value={<NumeroDecimal valor={subtotalProductos} decimales={2} prefijo="$" />}
+            />
+            <KeyValueRow
+              label="Descuento aplicado"
+              value={<NumeroDecimal valor={descuentoTotal} decimales={2} prefijo="-$" />}
+              valueTone="danger"
+            />
+          </>
+        ) : null}
         <KeyValueRow
           label="Total"
           value={<NumeroDecimal valor={Number(factura.totalUsd)} decimales={2} prefijo="$" />}
@@ -620,6 +662,32 @@ export default function DetalleFactura() {
                 Esta factura no tiene costo registrado, así que no se puede calcular la ganancia.
               </Text>
             )}
+          </Card>
+        </>
+      ) : null}
+
+      {detalle.ajustes.length > 0 ? (
+        <>
+          <SectionTitle title="Ajustes aplicados" />
+          <Card style={styles.card}>
+            {detalle.ajustes.map((ajuste, index) => (
+              <View key={ajuste.id}>
+                {index > 0 ? <Divider /> : null}
+                <View style={styles.ajusteRow}>
+                  <View style={{ flex: 1 }}>
+                    <NumeroDecimal
+                      valor={Number(ajuste.montoUsd)}
+                      decimales={2}
+                      prefijo="-$"
+                      style={styles.ajusteMonto}
+                    />
+                    <Text style={styles.ajusteDetalle}>
+                      {formatearFecha(ajuste.fecha)} · {ajuste.motivo}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ))}
           </Card>
         </>
       ) : null}
@@ -684,6 +752,9 @@ export default function DetalleFactura() {
                         <Text style={styles.referenceValue}>{abono.referencia}</Text>
                       </View>
                     ) : null}
+                    {abono.grupoPago ? (
+                      <Text style={styles.grupoPago}>Pago cargado en lote</Text>
+                    ) : null}
                     <Pressable
                       onPress={() => confirmarAnulacionAbono(abono.id)}
                       disabled={anulandoAbonoId === abono.id}
@@ -726,10 +797,26 @@ export default function DetalleFactura() {
       {detalle.factura.estado === 'anulada' ? (
         <Badge label="Documento anulado" tone="danger" />
       ) : detalle.saldoUsd > 0.0001 ? (
-        <Button label={esCompra ? 'Registrar pago' : 'Registrar abono'} onPress={abrirModal} />
+        <View style={{ gap: 8 }}>
+          <Button label="Registrar varios pagos" onPress={() => setModalPagos(true)} />
+          <Button
+            label={esCompra ? 'Registrar un pago' : 'Registrar un abono'}
+            variant="outline"
+            onPress={abrirModal}
+          />
+        </View>
       ) : (
         <Badge label="Documento pagado" tone="success" />
       )}
+
+      {!esCompra && detalle.factura.estado !== 'anulada' ? (
+        <Button
+          label="Ajustar factura"
+          variant="outline"
+          onPress={() => setModalAjuste(true)}
+          style={{ marginTop: 10 }}
+        />
+      ) : null}
 
       {detalle.factura.estado !== 'anulada' ? (
         <Button
@@ -927,6 +1014,25 @@ export default function DetalleFactura() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <ModalPagosFactura
+        visible={modalPagos}
+        onClose={() => setModalPagos(false)}
+        facturaId={facturaId}
+        saldoUsd={detalle.saldoUsd}
+        esCompra={Boolean(esCompra)}
+        tasaActual={tasaActual}
+        onSaved={() => void cargar(false)}
+      />
+
+      <ModalAjusteFactura
+        visible={modalAjuste}
+        onClose={() => setModalAjuste(false)}
+        facturaId={facturaId}
+        totalUsd={Number(detalle.factura.totalUsd) || 0}
+        pagadoUsd={detalle.totalAbonado}
+        onSaved={() => void cargar(false)}
+      />
     </ScrollView>
   );
 }
@@ -951,6 +1057,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
     lineHeight: 16,
   },
+  ajusteRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 4 },
+  ajusteMonto: { fontSize: 15, fontWeight: '800', color: COLORS.danger },
+  ajusteDetalle: { fontSize: 12, color: COLORS.textSecondary, marginTop: 3, lineHeight: 17 },
   card: { padding: 16 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   itemName: { fontSize: 14, fontWeight: '700', color: COLORS.text },
@@ -981,6 +1090,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   referenceValue: { fontSize: 13, fontWeight: '800', color: COLORS.primary },
+  grupoPago: { fontSize: 10, color: COLORS.textMuted, marginTop: 4, fontStyle: 'italic' },
   anularAbonoText: { fontSize: 11, color: COLORS.danger, fontWeight: '800', marginTop: 6 },
   abonoBs: { fontSize: 12, color: COLORS.textSecondary, fontWeight: '600' },
   saldoCard: { padding: 18, alignItems: 'center', marginTop: 16, marginBottom: 14 },

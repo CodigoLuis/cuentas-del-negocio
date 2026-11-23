@@ -216,6 +216,35 @@ export default function ListaPedidos() {
             </View>
 
             {pedido.estado === 'pendiente' ? (
+              <Button
+                label="Facturar pedido"
+                compact
+                onPress={() =>
+                  router.push({
+                    pathname: '/venta/nueva',
+                    params: { pedidoId: String(pedido.id) },
+                  })
+                }
+                style={{ marginBottom: 8 }}
+              />
+            ) : null}
+
+            {pedido.facturaId ? (
+              <Button
+                label="Ver factura"
+                variant="outline"
+                compact
+                onPress={() =>
+                  router.push({
+                    pathname: '/factura/[id]',
+                    params: { id: String(pedido.facturaId) },
+                  })
+                }
+                style={{ marginBottom: 8 }}
+              />
+            ) : null}
+
+            {pedido.estado === 'pendiente' ? (
               <View style={styles.actions}>
                 <Button
                   label="Marcar realizado"

@@ -187,12 +187,34 @@ export const abono = sqliteTable(
     tasaBsUsd: real('tasa_bs_usd'),
     referencia: text('referencia'),
     nota: text('nota'),
+    /** Identificador del lote cuando se cargan varios pagos de una vez. */
+    grupoPago: text('grupo_pago'),
     anulado: integer('anulado', { mode: 'boolean' }).notNull().default(false),
     creadoEn: text('creado_en').notNull(),
   },
   (table) => ({
     facturaIdx: index('idx_abono_factura').on(table.facturaId),
     facturaAnuladoIdx: index('idx_abono_factura_anulado').on(table.facturaId, table.anulado),
+  })
+);
+
+// ============================================
+// 6b. AJUSTES DE FACTURA
+// ============================================
+export const ajusteFactura = sqliteTable(
+  'ajuste_factura',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    facturaId: integer('factura_id')
+      .notNull()
+      .references(() => factura.id),
+    montoUsd: real('monto_usd').notNull(),
+    motivo: text('motivo').notNull(),
+    fecha: text('fecha').notNull(),
+    creadoEn: text('creado_en').notNull(),
+  },
+  (table) => ({
+    facturaIdx: index('idx_ajuste_factura').on(table.facturaId),
   })
 );
 
@@ -212,6 +234,7 @@ export const pedido = sqliteTable(
     fechaPedido: text('fecha_pedido').notNull(),
     fechaEntregaEstimada: text('fecha_entrega_estimada'),
     estado: text('estado').notNull().default('pendiente'), // pendiente, entregado, cancelado
+    facturaId: integer('factura_id').references(() => factura.id),
     nota: text('nota'),
     creadoEn: text('creado_en').notNull(),
   },
