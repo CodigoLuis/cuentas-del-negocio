@@ -241,16 +241,16 @@ jornada y la ganancia, incluyendo trabajadores, combustible y otros gastos.
 **Lo que pide:** de 100 kg, 15 salieron dañados y el cliente avisa días después. El usuario
 hace un arreglo: baja el precio o descuenta dólares. Vende todo el mismo día y no recupera
 mercancía, así que no necesita restar ni agregar productos como ajuste permanente. Pero sí
-quiere poder **corregir la factura durante las primeras 24 horas** (cantidad, precio o
+quiere poder **corregir la factura durante las primeras 2 horas** (cantidad, precio o
 producto equivocado) y, después de ese plazo, si quiere más producto, hacer otra factura.
 
 **Propuesta: dos herramientas separadas**
 
-**A. Corregir factura (primeras 24 horas)**
-- Botón “Corregir factura” visible solo dentro de las 24 horas siguientes a su creación.
+**A. Corregir factura (primeras 2 horas)**
+- Botón “Corregir factura” visible solo dentro de las 2 horas siguientes a su creación.
+- La **fecha y la tasa de la factura no cambian**: la corrección es para el mismo día.
 - Permite cambiar:
   - cliente,
-  - fecha,
   - nota,
   - cantidades y precios de las líneas,
   - agregar o quitar una línea.
@@ -259,9 +259,9 @@ producto equivocado) y, después de ese plazo, si quiere más producto, hacer ot
 - Si ya tiene pagos:
   - si el nuevo total es menor, se registra la **devolución** de la diferencia;
   - si es mayor, se registra el pago adicional o queda el saldo pendiente.
-- Guarda un registro con el antes y el después, la fecha y el motivo. No es una edición
+- Guarda un registro con el antes y el después, la hora y el motivo. No es una edición
   silenciosa.
-- Pasadas las 24 horas, el botón desaparece y solo queda el ajuste por descuento o emitir
+- Pasadas las 2 horas, el botón desaparece y solo queda el ajuste por descuento o emitir
   otra factura.
 
 **B. Ajuste por descuento (siempre)**
@@ -273,16 +273,15 @@ producto equivocado) y, después de ese plazo, si quiere más producto, hacer ot
 - Si ya está pagada, genera una **devolución** por la diferencia.
 - **Sin saldo a favor automático.**
 
-**Por qué me parece bien el límite de 24 horas:** corrige el error humano del día de la
-venta sin abrir la puerta a cambiar facturas viejas, que es donde se rompen el stock, la
-caja y los reportes. Es un buen equilibrio entre flexibilidad y control. Yo lo dejaría
-visible con la hora límite: “Editable hasta el 24/11/2026 a las 18:30”.
+**Por qué me parece bien el límite de 2 horas:** mantiene intactos la fecha y la tasa de la
+factura, que es justo lo que se quiere. La corrección queda para el error inmediato, no para
+reabrir ventas de días anteriores. Se muestra la hora límite: “Editable hasta las 18:30”.
 
-**Recomendación adicional:** en esta primera etapa, la corrección de 24 horas se aplica
+**Recomendación adicional:** en esta primera etapa, la corrección de 2 horas se aplica
 solo a **facturas de venta**. Las compras tienen su propio ajuste de peso/cantidad (punto
 14), porque ahí también entra el proveedor y el costo FIFO.
 
-**Esfuerzo:** corrección 24 h: 4–5 días; ajuste por descuento: 2 días.
+**Esfuerzo:** corrección 2 h: 3–4 días; ajuste por descuento: 2 días.
 
 ---
 
@@ -434,7 +433,7 @@ problemas y comparte el estado de cuenta del cliente sin tocar la contabilidad.
 | Punto | Entrega |
 |---|---|
 | 9 y 11 | Jornada compra/venta con inversión, gastos y ganancia |
-| 10b | Corrección de factura de venta dentro de 24 h |
+| 10b | Corrección de factura de venta dentro de 2 h (fecha y tasa fijas) |
 | 14 | Ajustes de peso/inventario con auditoría |
 
 Resultado: se resuelve la inversión del domingo, la ganancia del lunes y las correcciones
@@ -466,8 +465,8 @@ Ya quedaron definidos:
   persona se comparte como texto o PDF.
 - **Punto 10:** el ajuste por descuento reduce la deuda si la factura no está pagada; si ya
   está pagada, genera devolución. **No se implementará saldo a favor.** Los ítems solo se
-  pueden corregir en facturas de venta durante las primeras 24 horas; después se emite otra
-  factura.
+  pueden corregir en facturas de venta durante las primeras 2 horas (sin cambiar fecha ni
+  tasa); después se emite otra factura.
 
 Falta confirmar:
 
