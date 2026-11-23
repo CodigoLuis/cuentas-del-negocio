@@ -75,6 +75,11 @@ export function rangoPersonalizado(desde: string, hasta: string): RangoExportaci
   return { desde, hasta, etiqueta: 'Personalizado' };
 }
 
+/** Un solo día: desde y hasta la misma fecha. */
+export function rangoDia(fecha: string): RangoExportacion {
+  return { desde: fecha, hasta: fecha, etiqueta: 'Día seleccionado' };
+}
+
 /**
  * Indica si una fecha cae dentro del rango.
  * Acepta ISO con hora o una fecha simple `aaaa-mm-dd`.

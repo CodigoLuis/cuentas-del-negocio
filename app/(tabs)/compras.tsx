@@ -78,8 +78,17 @@ export default function Compras() {
   const [modalRango, setModalRango] = useState(false);
   const [modalFiltros, setModalFiltros] = useState(false);
 
-  const { preset, setPreset, desdeCustom, setDesdeCustom, hastaCustom, setHastaCustom, rango } =
-    useFiltroPeriodo('mes');
+  const {
+    preset,
+    setPreset,
+    diaCustom,
+    setDiaCustom,
+    desdeCustom,
+    setDesdeCustom,
+    hastaCustom,
+    setHastaCustom,
+    rango,
+  } = useFiltroPeriodo('mes');
 
   const cargar = useCallback(async () => {
     try {
@@ -299,6 +308,8 @@ export default function Compras() {
         <SelectorPeriodo
           preset={preset}
           onPreset={setPreset}
+          dia={diaCustom}
+          onDia={setDiaCustom}
           desde={desdeCustom}
           onDesde={setDesdeCustom}
           hasta={hastaCustom}

@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { obtenerDetalleFactura } from '../../src/db/repositories/ventaRepo';
 import { crearAbono } from '../../src/services/abonoService';
 import { requerirContexto } from '../../src/services/contextoService';
@@ -46,13 +47,12 @@ import {
   formatearFechaHora,
   formatearMoneda,
   formatearNumero,
-  formatearTasa,
   hoyFechaInput,
   parsearFechaInput,
   tasaParaInput,
   validarVencimientoIso,
 } from '../../src/lib/format';
-import { etiquetaFormaPago } from '../../src/lib/pagos';
+import { etiquetaFormaPago, documentoEnBolivares } from '../../src/lib/pagos';
 import { parsearDecimal, parsearMonto } from '../../src/lib/numeros';
 import type { MetodoPago } from '../../src/db/repositories/abonoRepo';
 import type { PersonaConSaldo } from '../../src/db/repositories/personaRepo';
@@ -62,6 +62,7 @@ type Detalle = NonNullable<Awaited<ReturnType<typeof obtenerDetalleFactura>>>;
 export default function DetalleFactura() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const facturaId = Number(id);
 
   const [detalle, setDetalle] = useState<Detalle | null>(null);
@@ -165,7 +166,6 @@ export default function DetalleFactura() {
       const contexto = await requerirContexto();
       const factura = detalle.factura;
       const totalUsd = Number(factura.totalUsd) || 0;
-      const totalReciboBs = totalUsd * tasaFactura;
       const formaPago = etiquetaFormaPago(factura.metodoPago, factura.estado);
       const estadoTexto =
         detalle.estadoVisual === 'pagada'
@@ -217,16 +217,19 @@ export default function DetalleFactura() {
         );
       }
 
-      lineas.push(
-        '',
-        '💰 RESUMEN DE PAGO',
-        `• Total: $${formatearNumero(totalUsd, 4)}`,
-        `• Tasa aplicada: Bs. ${formatearTasa(tasaFactura)} / $`,
-        `• Total en bolívares: Bs. ${formatearNumero(totalReciboBs, 4)}`
+      const mostrarBs = documentoEnBolivares(
+        factura.metodoPago,
+        detalle.abonos.map((abono) => abono.moneda)
       );
+      const pagadoBs = detalle.abonos.reduce((acc, abono) => acc + (Number(abono.montoBs) || 0), 0);
+
+      lineas.push('', '💰 RESUMEN DE PAGO', `• Total: $${formatearNumero(totalUsd, 4)}`);
 
       if (pagadoUsd > 0.0001) {
         lineas.push(`• Pagado: $${formatearNumero(pagadoUsd, 4)}`);
+      }
+      if (mostrarBs && pagadoBs > 0.0001) {
+        lineas.push(`• Pagado en bolívares: Bs. ${formatearNumero(pagadoBs, 4)}`);
       }
       if (detalle.saldoUsd > 0.0001) {
         lineas.push(`• Saldo pendiente: $${formatearNumero(detalle.saldoUsd, 4)}`);
@@ -585,6 +588,42 @@ export default function DetalleFactura() {
         />
       </Card>
 
+      {!esCompra ? (
+        <>
+          <SectionTitle title="Ganancia de esta factura" />
+          <Card style={styles.card}>
+            {detalle.costoVendidoUsd > 0.0001 ? (
+              <>
+                <KeyValueRow
+                  label="Costo de lo vendido"
+                  value={
+                    <NumeroDecimal valor={detalle.costoVendidoUsd} decimales={2} prefijo="$" />
+                  }
+                />
+                <KeyValueRow
+                  label="Ganancia bruta"
+                  value={
+                    <NumeroDecimal valor={detalle.gananciaBrutaUsd} decimales={2} prefijo="$" />
+                  }
+                  valueTone={detalle.gananciaBrutaUsd >= 0 ? 'success' : 'danger'}
+                />
+                <KeyValueRow label="Margen" value={`${formatearNumero(detalle.margenPct, 1)} %`} />
+                {detalle.saldoUsd > 0.0001 ? (
+                  <Text style={styles.profitHint}>
+                    Ganancia devengada: la factura todavía tiene un saldo de $
+                    {formatearNumero(detalle.saldoUsd, 2)}.
+                  </Text>
+                ) : null}
+              </>
+            ) : (
+              <Text style={styles.profitHint}>
+                Esta factura no tiene costo registrado, así que no se puede calcular la ganancia.
+              </Text>
+            )}
+          </Card>
+        </>
+      ) : null}
+
       <SectionTitle title="Productos" />
       <Card style={styles.card}>
         {items.map((item, index) => (
@@ -715,7 +754,7 @@ export default function DetalleFactura() {
           style={styles.modalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
             <Text style={styles.modalTitle}>{esCompra ? 'Registrar pago' : 'Registrar abono'}</Text>
             <Text style={styles.modalSubtitle}>
               Saldo pendiente: <NumeroDecimal valor={detalle.saldoUsd} decimales={2} prefijo="$" />{' '}
@@ -837,7 +876,7 @@ export default function DetalleFactura() {
           style={styles.modalOverlay}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(24, insets.bottom + 16) }]}>
             <Text style={styles.modalTitle}>Editar datos del documento</Text>
             <Text style={styles.modalSubtitle}>
               Corrige cliente/proveedor, vencimiento o nota. No cambia productos, stock, caja ni
@@ -906,6 +945,12 @@ const styles = StyleSheet.create({
   headerTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { fontSize: 20, fontWeight: '800', color: COLORS.primary },
   subtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 3 },
+  profitHint: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 8,
+    lineHeight: 16,
+  },
   card: { padding: 16 },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   itemName: { fontSize: 14, fontWeight: '700', color: COLORS.text },

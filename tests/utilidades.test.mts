@@ -13,7 +13,8 @@ import {
   tasaParaInput,
   validarVencimientoIso,
 } from '../src/lib/format.ts';
-import { etiquetaFormaPago, resolverFormaPago } from '../src/lib/pagos.ts';
+import { etiquetaFormaPago, resolverFormaPago, documentoEnBolivares } from '../src/lib/pagos.ts';
+import { calcularRentabilidad } from '../src/lib/rentabilidad.ts';
 import { calcularAsignacionFifo, ultimosPreciosDeLotes } from '../src/lib/inventario.ts';
 import { escaparHtml, textoHtml } from '../src/lib/html.ts';
 import { generarCsv } from '../src/lib/csv.ts';
@@ -24,6 +25,7 @@ import { crearXlsx } from '../src/lib/xlsx.ts';
 import {
   fechaEnRango,
   rangoAnioActual,
+  rangoDia,
   rangoMesActual,
   rangoSemanaActual,
   rangoTodo,
@@ -288,6 +290,38 @@ describe('descripción de personas', () => {
   });
 });
 
+describe('rentabilidad de una venta', () => {
+  it('calcula ganancia y margen a partir del costo FIFO', () => {
+    assert.deepEqual(calcularRentabilidad(100, 60), {
+      costoUsd: 60,
+      gananciaUsd: 40,
+      margenPct: 40,
+    });
+  });
+
+  it('evita división por cero cuando la venta es cero', () => {
+    assert.deepEqual(calcularRentabilidad(0, 0), {
+      costoUsd: 0,
+      gananciaUsd: 0,
+      margenPct: 0,
+    });
+  });
+});
+
+describe('mostrar bolívares en documentos', () => {
+  it('muestra bolívares cuando la factura o un abono son en Bs', () => {
+    assert.equal(documentoEnBolivares('efectivo_bs'), true);
+    assert.equal(documentoEnBolivares('transferencia'), true);
+    assert.equal(documentoEnBolivares('credito', ['USD', 'VES']), true);
+  });
+
+  it('no muestra bolívares en facturas solo en dólares', () => {
+    assert.equal(documentoEnBolivares('efectivo_usd', ['USD']), false);
+    assert.equal(documentoEnBolivares('credito'), false);
+    assert.equal(documentoEnBolivares(null), false);
+  });
+});
+
 describe('formas de pago de factura', () => {
   it('traduce la forma de pago a un bolsillo de caja', () => {
     assert.deepEqual(resolverFormaPago('efectivo_bs'), {
@@ -414,6 +448,14 @@ describe('rangos de exportación', () => {
       desde: '2026-11-02',
       hasta: '2026-11-08',
       etiqueta: 'Esta semana',
+    });
+  });
+
+  it('arma un rango de un solo día', () => {
+    assert.deepEqual(rangoDia('2026-11-16'), {
+      desde: '2026-11-16',
+      hasta: '2026-11-16',
+      etiqueta: 'Día seleccionado',
     });
   });
 

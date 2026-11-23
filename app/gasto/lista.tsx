@@ -28,8 +28,17 @@ export default function ListaGastos() {
   const [error, setError] = useState<string | null>(null);
   const [anulando, setAnulando] = useState<number | null>(null);
 
-  const { preset, setPreset, desdeCustom, setDesdeCustom, hastaCustom, setHastaCustom, rango } =
-    useFiltroPeriodo('mes');
+  const {
+    preset,
+    setPreset,
+    diaCustom,
+    setDiaCustom,
+    desdeCustom,
+    setDesdeCustom,
+    hastaCustom,
+    setHastaCustom,
+    rango,
+  } = useFiltroPeriodo('mes');
 
   const cargar = useCallback(async (tipoActual: TipoGasto) => {
     try {
@@ -155,6 +164,8 @@ export default function ListaGastos() {
         <SelectorPeriodo
           preset={preset}
           onPreset={setPreset}
+          dia={diaCustom}
+          onDia={setDiaCustom}
           desde={desdeCustom}
           onDesde={setDesdeCustom}
           hasta={hastaCustom}

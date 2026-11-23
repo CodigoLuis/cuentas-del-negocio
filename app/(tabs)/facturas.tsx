@@ -78,8 +78,17 @@ export default function Facturas() {
   const [modalRango, setModalRango] = useState(false);
   const [modalFiltros, setModalFiltros] = useState(false);
 
-  const { preset, setPreset, desdeCustom, setDesdeCustom, hastaCustom, setHastaCustom, rango } =
-    useFiltroPeriodo('mes');
+  const {
+    preset,
+    setPreset,
+    diaCustom,
+    setDiaCustom,
+    desdeCustom,
+    setDesdeCustom,
+    hastaCustom,
+    setHastaCustom,
+    rango,
+  } = useFiltroPeriodo('mes');
 
   const cargarFacturas = useCallback(async () => {
     try {
@@ -133,6 +142,79 @@ export default function Facturas() {
     [filtradas]
   );
 
+  const resumenDia = useMemo(
+    () => ({
+      vendido: filtradas.reduce((acc, factura) => acc + factura.total, 0),
+      ganancia: filtradas.reduce((acc, factura) => acc + factura.ganancia, 0),
+      cobrado: filtradas.reduce(
+        (acc, factura) => acc + Math.max(0, factura.total - factura.saldo),
+        0
+      ),
+    }),
+    [filtradas]
+  );
+
+  const esVistaDia = preset === 'dia';
+
+  const cabeceraLista = esVistaDia ? (
+    <Card style={styles.dailyCard}>
+      <View style={styles.dailyHeader}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.dailyTitle}>Cierre del día</Text>
+          <Text style={styles.dailyDate}>
+            {rango?.desde ? formatearFecha(rango.desde) : 'Fecha inválida'}
+          </Text>
+        </View>
+        <Badge label={`${filtradas.length} facturas`} tone="info" />
+      </View>
+      <View style={styles.dailyGrid}>
+        <View style={styles.dailyItem}>
+          <Text style={styles.dailyLabel}>FACTURADO</Text>
+          <NumeroDecimal
+            valor={resumenDia.vendido}
+            decimales={2}
+            prefijo="$"
+            style={styles.dailyValue}
+          />
+        </View>
+        <View style={styles.dailyItem}>
+          <Text style={styles.dailyLabel}>GANANCIA</Text>
+          <NumeroDecimal
+            valor={resumenDia.ganancia}
+            decimales={2}
+            prefijo="$"
+            style={[
+              styles.dailyValue,
+              { color: resumenDia.ganancia >= 0 ? COLORS.secondary : COLORS.danger },
+            ]}
+          />
+        </View>
+        <View style={styles.dailyItem}>
+          <Text style={styles.dailyLabel}>PAGADO</Text>
+          <NumeroDecimal
+            valor={resumenDia.cobrado}
+            decimales={2}
+            prefijo="$"
+            style={styles.dailyValue}
+          />
+        </View>
+        <View style={styles.dailyItem}>
+          <Text style={styles.dailyLabel}>POR COBRAR</Text>
+          <NumeroDecimal
+            valor={totalPendiente}
+            decimales={2}
+            prefijo="$"
+            style={[styles.dailyValue, { color: COLORS.accent }]}
+          />
+        </View>
+      </View>
+      <Text style={styles.dailyHint}>
+        Ganancia de las ventas de ese día. “Pagado” y “Por cobrar” corresponden a esas mismas
+        facturas.
+      </Text>
+    </Card>
+  ) : null;
+
   const filtrosActivos = [
     preset !== 'todo',
     busqueda.trim() !== '',
@@ -140,9 +222,11 @@ export default function Facturas() {
     filtro !== 'todas',
   ].filter(Boolean).length;
 
-  const resumenFiltros = `${rango?.etiqueta ?? 'Período inválido'} · ${
-    FILTROS.find((item) => item.key === filtro)?.label ?? 'Todas'
-  }`;
+  const resumenFiltros = `${
+    preset === 'dia' && rango?.desde
+      ? formatearFecha(rango.desde)
+      : (rango?.etiqueta ?? 'Período inválido')
+  } · ${FILTROS.find((item) => item.key === filtro)?.label ?? 'Todas'}`;
 
   const limpiarFiltros = () => {
     setFiltro('todas');
@@ -220,6 +304,7 @@ export default function Facturas() {
         data={filtradas}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
+        ListHeaderComponent={cabeceraLista}
         initialNumToRender={12}
         maxToRenderPerBatch={12}
         windowSize={7}
@@ -272,6 +357,20 @@ export default function Facturas() {
                     />
                   </Text>
                 </View>
+                {item.costo > 0.0001 ? (
+                  <View style={styles.cardProfitRow}>
+                    <Text style={styles.cardProfitLabel}>Ganancia</Text>
+                    <NumeroDecimal
+                      valor={item.ganancia}
+                      decimales={2}
+                      prefijo="$"
+                      style={[
+                        styles.cardProfitValue,
+                        { color: item.ganancia >= 0 ? COLORS.secondary : COLORS.danger },
+                      ]}
+                    />
+                  </View>
+                ) : null}
               </Card>
             </Pressable>
           );
@@ -300,6 +399,8 @@ export default function Facturas() {
         <SelectorPeriodo
           preset={preset}
           onPreset={setPreset}
+          dia={diaCustom}
+          onDia={setDiaCustom}
           desde={desdeCustom}
           onDesde={setDesdeCustom}
           hasta={hastaCustom}
@@ -400,5 +501,36 @@ const styles = StyleSheet.create({
   },
   saldoText: { fontSize: 12, color: COLORS.textSecondary },
   saldoValue: { fontWeight: '800', color: COLORS.text },
+  cardProfitRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 6,
+    paddingTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  cardProfitLabel: { fontSize: 11, color: COLORS.textMuted, fontWeight: '600' },
+  cardProfitValue: { fontSize: 12, fontWeight: '800' },
+  dailyCard: { padding: 16, marginBottom: 12 },
+  dailyHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
+  dailyTitle: { fontSize: 18, fontWeight: '800', color: COLORS.primary },
+  dailyDate: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2 },
+  dailyGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  dailyItem: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    backgroundColor: COLORS.bg,
+    borderRadius: 10,
+    padding: 10,
+  },
+  dailyLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    color: COLORS.textMuted,
+  },
+  dailyValue: { fontSize: 17, fontWeight: '800', color: COLORS.primary, marginTop: 3 },
+  dailyHint: { fontSize: 10.5, color: COLORS.textSecondary, marginTop: 10, lineHeight: 15 },
   error: { color: COLORS.danger, paddingHorizontal: 20, paddingTop: 10 },
 });

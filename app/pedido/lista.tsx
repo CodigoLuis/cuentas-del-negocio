@@ -47,8 +47,17 @@ export default function ListaPedidos() {
   const [filtro, setFiltro] = useState<Filtro>('pendiente');
   const [procesando, setProcesando] = useState<number | null>(null);
 
-  const { preset, setPreset, desdeCustom, setDesdeCustom, hastaCustom, setHastaCustom, rango } =
-    useFiltroPeriodo('todo');
+  const {
+    preset,
+    setPreset,
+    diaCustom,
+    setDiaCustom,
+    desdeCustom,
+    setDesdeCustom,
+    hastaCustom,
+    setHastaCustom,
+    rango,
+  } = useFiltroPeriodo('todo');
 
   const cargar = useCallback(async () => {
     try {
@@ -137,6 +146,8 @@ export default function ListaPedidos() {
       <SelectorPeriodo
         preset={preset}
         onPreset={setPreset}
+        dia={diaCustom}
+        onDia={setDiaCustom}
         desde={desdeCustom}
         onDesde={setDesdeCustom}
         hasta={hastaCustom}

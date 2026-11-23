@@ -45,6 +45,18 @@ export function etiquetaFormaPago(forma?: string | null, estado?: string | null)
 }
 
 /**
+ * Indica si un documento debe mostrar montos en bolívares.
+ * Es true cuando la factura se paga en bolívares o alguno de sus abonos fue en Bs.
+ */
+export function documentoEnBolivares(
+  formaPago: string | null | undefined,
+  monedas: (string | null | undefined)[] = []
+): boolean {
+  if (formaPago === 'efectivo_bs' || formaPago === 'transferencia') return true;
+  return monedas.some((moneda) => moneda === 'VES');
+}
+
+/**
  * Traduce la forma de pago al bolsillo y método de caja.
  * Devuelve `null` para crédito, porque no hay movimiento de dinero al emitir.
  */

@@ -15,6 +15,7 @@ import {
 import { esVencida } from '../../lib/format';
 import { redondear } from '../../lib/numeros';
 import { resolverFormaPago, type FormaPagoFactura } from '../../lib/pagos';
+import { calcularRentabilidad } from '../../lib/rentabilidad';
 import { generarNumeroFactura } from './facturaNumero';
 import { expresionSaldoFactura } from './facturaSql';
 
@@ -45,6 +46,10 @@ export interface FacturaVentaListado {
   fechaVencimiento: string | null;
   total: number;
   saldo: number;
+  /** Costo FIFO de lo vendido. */
+  costo: number;
+  /** Ganancia bruta: total − costo. */
+  ganancia: number;
   estado: string;
   metodoPago: string | null;
   estadoVisual: 'pendiente' | 'pagada' | 'vencida' | 'anulada';
@@ -311,6 +316,11 @@ export async function obtenerFacturasVenta(negocioId: number): Promise<FacturaVe
       fechaVencimiento: factura.fechaVencimiento,
       total: factura.totalUsd,
       saldo: expresionSaldoFactura(),
+      costo: sql<number>`COALESCE((
+        SELECT SUM(fi.cantidad * fi.costo_unitario_usd)
+        FROM factura_item fi
+        WHERE fi.factura_id = factura.id
+      ), 0)`,
       estado: factura.estado,
       metodoPago: factura.metodoPago,
       cliente: persona.nombre,
@@ -330,6 +340,8 @@ export async function obtenerFacturasVenta(negocioId: number): Promise<FacturaVe
 
   return filas.map((fila) => {
     const saldo = redondear(Number(fila.saldo) || 0, 4);
+    const total = Number(fila.total) || 0;
+    const { costoUsd, gananciaUsd } = calcularRentabilidad(total, Number(fila.costo) || 0);
     let estadoVisual: FacturaVentaListado['estadoVisual'] = 'pendiente';
     if (fila.estado === 'anulada') estadoVisual = 'anulada';
     else if (fila.estado === 'pagada' || saldo <= 0.0001) estadoVisual = 'pagada';
@@ -337,8 +349,10 @@ export async function obtenerFacturasVenta(negocioId: number): Promise<FacturaVe
 
     return {
       ...fila,
-      total: Number(fila.total) || 0,
+      total,
       saldo,
+      costo: costoUsd,
+      ganancia: gananciaUsd,
       estadoVisual,
       tasaBsUsd:
         fila.tasaBsUsd === null || fila.tasaBsUsd === undefined
@@ -405,10 +419,17 @@ export async function obtenerDetalleFactura(facturaId: number) {
     .orderBy(desc(abono.fecha), desc(abono.id));
 
   const totalAbonado = abonos.reduce((acc, fila) => acc + (Number(fila.montoUsd) || 0), 0);
+  const totalFactura = Number(cabeceras[0].factura.totalUsd) || 0;
+  const costoVendidoUsd = redondear(
+    items.reduce(
+      (acc, item) => acc + (Number(item.cantidad) || 0) * (Number(item.costoUnitarioUsd) || 0),
+      0
+    ),
+    4
+  );
+  const { gananciaUsd, margenPct } = calcularRentabilidad(totalFactura, costoVendidoUsd);
   const saldoUsd =
-    cabeceras[0].factura.estado === 'pagada'
-      ? 0
-      : redondear((Number(cabeceras[0].factura.totalUsd) || 0) - totalAbonado, 4);
+    cabeceras[0].factura.estado === 'pagada' ? 0 : redondear(totalFactura - totalAbonado, 4);
 
   let estadoVisual: 'pendiente' | 'pagada' | 'vencida' | 'anulada' = 'pendiente';
   if (cabeceras[0].factura.estado === 'anulada') estadoVisual = 'anulada';
@@ -424,5 +445,8 @@ export async function obtenerDetalleFactura(facturaId: number) {
     totalAbonado: redondear(totalAbonado, 4),
     saldoUsd,
     estadoVisual,
+    costoVendidoUsd,
+    gananciaBrutaUsd: gananciaUsd,
+    margenPct,
   };
 }

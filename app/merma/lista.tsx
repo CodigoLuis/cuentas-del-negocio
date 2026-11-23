@@ -27,8 +27,17 @@ export default function ListaMermas() {
   const [anulando, setAnulando] = useState<string | null>(null);
   const [exportandoExcel, setExportandoExcel] = useState(false);
 
-  const { preset, setPreset, desdeCustom, setDesdeCustom, hastaCustom, setHastaCustom, rango } =
-    useFiltroPeriodo('mes');
+  const {
+    preset,
+    setPreset,
+    diaCustom,
+    setDiaCustom,
+    desdeCustom,
+    setDesdeCustom,
+    hastaCustom,
+    setHastaCustom,
+    rango,
+  } = useFiltroPeriodo('mes');
 
   const cargar = useCallback(async (mostrarError = true) => {
     try {
@@ -153,6 +162,8 @@ export default function ListaMermas() {
         <SelectorPeriodo
           preset={preset}
           onPreset={setPreset}
+          dia={diaCustom}
+          onDia={setDiaCustom}
           desde={desdeCustom}
           onDesde={setDesdeCustom}
           hasta={hastaCustom}

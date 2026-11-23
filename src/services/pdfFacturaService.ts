@@ -5,10 +5,9 @@ import {
   formatearFechaHora,
   formatearMonedaHtml,
   formatearNumeroHtml,
-  formatearTasaHtml,
 } from '../lib/format';
 import { escaparHtml, textoHtml } from '../lib/html';
-import { etiquetaFormaPago } from '../lib/pagos';
+import { etiquetaFormaPago, documentoEnBolivares } from '../lib/pagos';
 import type { ContextoNegocio } from './contextoService';
 import { generarYCompartirPdf } from './compartirPdf';
 
@@ -33,10 +32,15 @@ export function construirHtmlFactura(
     Number(contexto.tasa?.tasaBsUsd) ||
     0;
   const totalUsd = Number(factura.totalUsd) || 0;
-  const totalBs = totalUsd * tasa;
   // Lo efectivamente pagado sale del saldo: así también cuenta el pago de
   // contado de las compras, que no genera una fila de abono.
   const pagadoUsd = Math.max(0, totalUsd - (Number(saldoUsd) || 0));
+  // Los bolívares solo se muestran cuando la factura o algún pago fue en Bs.
+  const mostrarBs = documentoEnBolivares(
+    factura.metodoPago,
+    abonos.map((fila) => fila.moneda)
+  );
+  const columnasPago = mostrarBs ? 5 : 4;
   const numero = factura.numeroFactura || `${esCompra ? 'Compra' : 'Factura'} #${factura.id}`;
   const titulo = recibo
     ? esCompra
@@ -94,9 +98,8 @@ export function construirHtmlFactura(
                 <td>${formatearFechaHora(abono.fecha)}</td>
                 <td>${escaparHtml(etiquetaMetodo(abono.metodo))}</td>
                 <td>${abono.referencia ? escaparHtml(abono.referencia) : '—'}</td>
-                <td class="right">Bs. ${formatearTasaHtml(Number(abono.tasaBsUsd ?? abono.tasaGlobalBsUsd) || tasa)}</td>
                 <td class="right">$${formatearMonedaHtml(Number(abono.montoUsd) || 0, 4)}</td>
-                <td class="right">Bs. ${formatearMonedaHtml(Number(abono.montoBs) || 0, 4)}</td>
+                ${mostrarBs ? `<td class="right">Bs. ${formatearMonedaHtml(Number(abono.montoBs) || 0, 4)}</td>` : ''}
               </tr>
             `
           )
@@ -106,11 +109,10 @@ export function construirHtmlFactura(
             <td>${formatearFecha(factura.fechaEmision)}</td>
             <td>${escaparHtml(etiquetaFormaPago(factura.metodoPago, factura.estado))}</td>
             <td>—</td>
-            <td class="right">Bs. ${formatearTasaHtml(tasa)}</td>
             <td class="right">$${formatearMonedaHtml(pagadoUsd, 4)}</td>
-            <td class="right">Bs. ${formatearMonedaHtml(pagadoUsd * tasa, 4)}</td>
+            ${mostrarBs ? `<td class="right">Bs. ${formatearMonedaHtml(pagadoUsd * tasa, 4)}</td>` : ''}
           </tr>`
-        : `<tr><td colspan="6" class="muted">Sin movimientos registrados.</td></tr>`;
+        : `<tr><td colspan="${columnasPago}" class="muted">Sin movimientos registrados.</td></tr>`;
 
   return `<!DOCTYPE html>
 <html lang="es">
@@ -140,12 +142,8 @@ export function construirHtmlFactura(
     th:nth-child(2) { width: 18%; }
     th:nth-child(3) { width: 20%; }
     th:nth-child(4) { width: 20%; }
-    .section table th:nth-child(1) { width: 20%; }
-    .section table th:nth-child(2) { width: 16%; }
-    .section table th:nth-child(3) { width: 16%; }
-    .section table th:nth-child(4) { width: 16%; }
-    .section table th:nth-child(5) { width: 16%; }
-    .section table th:nth-child(6) { width: 16%; }
+    .section table { table-layout: auto; }
+    .section table th { white-space: nowrap; }
     .right { text-align: right; white-space: nowrap; }
     .muted { color: #8A96A6; }
     .decimal { color: #8A96A6; }
@@ -205,7 +203,6 @@ export function construirHtmlFactura(
 
   <div class="totals">
     <div><span>Total en dólares</span><strong>$${formatearMonedaHtml(totalUsd, 4)}</strong></div>
-    <div><span>Total en bolívares</span><strong>Bs. ${formatearMonedaHtml(totalBs, 4)}</strong></div>
     <div><span>Pagado</span><strong>$${formatearMonedaHtml(pagadoUsd, 4)}</strong></div>
     <div class="grand"><span>Saldo pendiente</span><strong>$${formatearMonedaHtml(saldoUsd, 4)}</strong></div>
   </div>
@@ -214,15 +211,14 @@ export function construirHtmlFactura(
 
   <div class="section">
     <h3>${esCompra ? 'Pagos realizados' : 'Pagos y abonos'}</h3>
-    <table>
+    <table class="pagos">
       <thead>
         <tr>
           <th>Fecha</th>
           <th>Método</th>
           <th>Referencia</th>
-          <th class="right">Tasa Bs/USD</th>
           <th class="right">Monto USD</th>
-          <th class="right">Monto Bs</th>
+          ${mostrarBs ? '<th class="right">Monto Bs</th>' : ''}
         </tr>
       </thead>
       <tbody>${filasAbonos}</tbody>
@@ -231,7 +227,8 @@ export function construirHtmlFactura(
 
   <div class="footer">
     <strong>${esCompra ? '¡Gracias por su apoyo!' : '¡Gracias por su compra!'}</strong><br/>
-    Tasa aplicada: Bs. ${formatearTasaHtml(tasa)} por dólar · Emitido el ${formatearFechaHora(new Date().toISOString())}<br/>
+    ${mostrarBs ? 'Los pagos en bolívares se muestran por el monto efectivamente recibido.<br/>' : ''}
+    Emitido el ${formatearFechaHora(new Date().toISOString())}<br/>
     ${escaparHtml(nombrePrincipal)}${negocio.telefonoContacto ? ` · Tel: ${escaparHtml(negocio.telefonoContacto)}` : ''}
   </div>
 </body>

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Input, Select, COLORS } from './ui';
 import {
   rangoAnioActual,
+  rangoDia,
   rangoMesActual,
   rangoPersonalizado,
   rangoSemanaActual,
@@ -11,9 +12,11 @@ import {
 } from '../lib/rangoFechas';
 import { hoyFechaInput } from '../lib/format';
 
-export type PresetPeriodo = 'semana' | 'mes' | 'trimestre' | 'anio' | 'todo' | 'personalizado';
+export type PresetPeriodo =
+  'dia' | 'semana' | 'mes' | 'trimestre' | 'anio' | 'todo' | 'personalizado';
 
 const OPCIONES: { label: string; value: PresetPeriodo }[] = [
+  { label: 'Un día', value: 'dia' },
   { label: 'Esta semana', value: 'semana' },
   { label: 'Este mes', value: 'mes' },
   { label: 'Este trimestre', value: 'trimestre' },
@@ -35,10 +38,12 @@ function primerDiaMes(): string {
 /** Maneja el período seleccionado y devuelve el rango de fechas equivalente. */
 export function useFiltroPeriodo(inicial: PresetPeriodo = 'mes') {
   const [preset, setPreset] = useState<PresetPeriodo>(inicial);
+  const [diaCustom, setDiaCustom] = useState(hoyFechaInput());
   const [desdeCustom, setDesdeCustom] = useState(primerDiaMes());
   const [hastaCustom, setHastaCustom] = useState(hoyFechaInput());
 
   const rango: RangoExportacion | null = useMemo(() => {
+    if (preset === 'dia') return fechaValida(diaCustom) ? rangoDia(diaCustom) : null;
     if (preset === 'semana') return rangoSemanaActual();
     if (preset === 'trimestre') return rangoTrimestreActual();
     if (preset === 'anio') return rangoAnioActual();
@@ -48,11 +53,13 @@ export function useFiltroPeriodo(inicial: PresetPeriodo = 'mes') {
     if (!fechaValida(desdeCustom) || !fechaValida(hastaCustom)) return null;
     if (desdeCustom > hastaCustom) return null;
     return rangoPersonalizado(desdeCustom, hastaCustom);
-  }, [desdeCustom, hastaCustom, preset]);
+  }, [desdeCustom, diaCustom, hastaCustom, preset]);
 
   return {
     preset,
     setPreset,
+    diaCustom,
+    setDiaCustom,
     desdeCustom,
     setDesdeCustom,
     hastaCustom,
@@ -65,6 +72,8 @@ export function useFiltroPeriodo(inicial: PresetPeriodo = 'mes') {
 export function SelectorPeriodo({
   preset,
   onPreset,
+  dia,
+  onDia,
   desde,
   onDesde,
   hasta,
@@ -74,6 +83,8 @@ export function SelectorPeriodo({
 }: {
   preset: PresetPeriodo;
   onPreset: (preset: PresetPeriodo) => void;
+  dia: string;
+  onDia: (fecha: string) => void;
   desde: string;
   onDesde: (fecha: string) => void;
   hasta: string;
@@ -90,6 +101,17 @@ export function SelectorPeriodo({
         onChange={onPreset}
         containerStyle={styles.select}
       />
+
+      {preset === 'dia' ? (
+        <Input
+          label="Día"
+          value={dia}
+          onChangeText={onDia}
+          placeholder="AAAA-MM-DD"
+          keyboardType="numbers-and-punctuation"
+          containerStyle={{ marginTop: 10, marginBottom: 0 }}
+        />
+      ) : null}
 
       {preset === 'personalizado' ? (
         <View style={styles.customRow}>
