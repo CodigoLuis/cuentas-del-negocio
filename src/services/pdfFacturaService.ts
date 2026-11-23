@@ -138,10 +138,10 @@ export function construirHtmlFactura(
     table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; }
     th { background: #1B4F72; color: #FFFFFF; text-align: left; padding: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; overflow-wrap: anywhere; }
     td { border-bottom: 1px solid #E3E8EF; padding: 8px; vertical-align: top; overflow-wrap: anywhere; }
-    th:nth-child(1) { width: 42%; }
-    th:nth-child(2) { width: 18%; }
-    th:nth-child(3) { width: 20%; }
-    th:nth-child(4) { width: 20%; }
+    .productos th:nth-child(1) { width: 42%; }
+    .productos th:nth-child(2) { width: 18%; }
+    .productos th:nth-child(3) { width: 20%; }
+    .productos th:nth-child(4) { width: 20%; }
     .section table { table-layout: auto; }
     .section table th { white-space: nowrap; }
     .right { text-align: right; white-space: nowrap; }
@@ -189,7 +189,7 @@ export function construirHtmlFactura(
     </div>
   </div>
 
-  <table>
+  <table class="productos">
     <thead>
       <tr>
         <th>Producto</th>
