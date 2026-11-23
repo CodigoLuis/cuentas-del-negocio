@@ -154,27 +154,33 @@ dejando los códigos de cada pago bancario.
 **Aclaración importante:** no es un cobro global entre clientes distintos. Todos los pagos
 pertenecen a **una sola factura de una sola persona**. Eso simplifica mucho el diseño.
 
+**Regla de tasas:** cada pago conserva la tasa del día en que se hizo. Un lote corresponde
+a **un solo día**: todos sus pagos usan la misma tasa. Si la persona pagó el martes y el
+viernes, se cargan dos lotes, uno por día, cada uno con su tasa.
+
 **Propuesta:**
 - Botón “Registrar varios pagos” en el detalle de la factura.
-- Ventana con filas para agregar cada pago:
-  - fecha del pago,
+- En la cabecera del lote:
+  - fecha de los pagos (un solo día),
+  - tasa Bs/USD de ese día, sugerida desde el historial de tasas y editable,
+  - aviso claro: “Todos los pagos de este grupo se registrarán a la tasa del 23/11/2026:
+    Bs. X por dólar”.
+- Filas para agregar cada pago:
   - método (pago móvil, transferencia, efectivo, divisas),
   - código o referencia,
   - monto (en bolívares o en dólares),
   - nota opcional.
-- Una sola tasa editable para el lote, con la tasa global del día por defecto.
 - Total del lote en Bs y USD, y saldo que quedaría pendiente.
 - Validaciones:
   - que la suma no supere el saldo, salvo confirmación expresa;
   - que no se repita una referencia ya registrada en esa factura;
-  - que cada pago bancario tenga su código.
+  - que cada pago bancario tenga su código;
+  - que todos los pagos del lote tengan la misma fecha y tasa.
 - Al guardar se crea **un abono por cada pago**, todos enlazados con un mismo grupo
-  (`abono.grupo_pago`). Así la cartera, la caja y los reportes siguen exactos, pero el
-  usuario carga todo de una vez.
-- El detalle de la factura muestra el grupo: “3 pagos · Bs. 1.200,00 · registrado el
-  23/11/2026”.
-- Se puede registrar el mismo día o días después: cada pago conserva su fecha real y la
-  app guarda también cuándo se cargó.
+  (`abono.grupo_pago`), con la fecha y la tasa del lote.
+- El detalle de la factura muestra el grupo: “3 pagos · 23/11/2026 · Bs. 1.200,00 ·
+  tasa Bs. 36,50 / $ · registrado el 25/11/2026”.
+- Si hay pagos de varios días, se repite la operación por cada día.
 
 **Datos nuevos:** un campo de grupo en `abono` (texto o identificador). No hacen falta
 tablas nuevas.
@@ -230,22 +236,44 @@ jornada y la ganancia, incluyendo trabajadores, combustible y otros gastos.
 
 ---
 
-### 10. Pérdida o ajuste después de facturar
+### 10. Ajustes después de facturar
 
-**Lo que pide:** de 100 kg, 15 salieron dañados; a veces baja el precio del saco o hace un
-arreglo con el cliente.
+**Lo que pide:** de 100 kg, 15 salieron dañados y el cliente avisa días después. El usuario
+hace un arreglo: baja el precio, descuenta producto, agrega producto o resta dólares de la
+ganancia. Según el caso, el cliente ya pagó o todavía debe.
 
 **Propuesta:**
-- Nuevo “Ajuste de factura” con tipos:
-  - **descuento comercial** (baja el total, no mueve inventario),
-  - **pérdida reconocida** (informativa, para saber qué pasó),
-  - **devolución** (si vuelve mercancía buena, sube stock; si está dañada, no sube).
-- Se puede registrar al emitir o después, desde el detalle de la factura.
-- Si la factura ya estaba pagada, el ajuste genera saldo a favor o nota de crédito.
-- La ganancia de la factura se recalcula con el descuento.
-- Informe de ajustes por fecha y motivo.
+- Botón “Ajustar factura” en el detalle, disponible siempre, con una sección de ajuste que
+  se habilita al tocarlo.
+- Tipos de ajuste:
+  1. **Descontar dólares del total:** baja el total y la ganancia; no mueve inventario.
+  2. **Restar producto:** reduce la cantidad de una línea. Se elige qué pasa con la
+     mercancía:
+     - vuelve al inventario (si sirve),
+     - se registra como merma (si está dañada),
+     - no vuelve (la tiene el cliente).
+  3. **Agregar producto:** suma una línea nueva, descuenta stock y recalcula el FIFO.
+- Siempre se pide un **comentario/motivo** y queda el registro de qué cambió, cuándo y el
+  valor anterior y nuevo.
+- Efecto sobre el saldo:
+  - **Factura fiada o con saldo:** el ajuste reduce primero lo que la persona debe.
+  - **Factura ya pagada:** si después del ajuste pagó de más, se registra una
+    **devolución** (salida de caja en el bolsillo que elija el usuario).
+  - **Pago parcial:** se reduce la deuda y solo se devuelve si lo pagado supera el nuevo
+    total.
+- **Sin saldo a favor automático.** Si el cliente decide dejar el dinero, se registra como
+  un ingreso manual o se resuelve con el cliente; no se crea un crédito que después haya
+  que rastrear.
+- La ganancia de la factura y la ganancia del día se recalculan con el ajuste.
+- Informe de ajustes por fecha, factura y motivo.
 
-**Esfuerzo:** 5–7 días.
+**Sobre quitar el saldo a favor:** estoy de acuerdo. Un saldo a favor obliga a llevar una
+cuenta aparte por persona, a descontarlo en la próxima venta y a explicar por qué una
+factura vieja sigue “viva”. Con **reducir deuda o devolver** el modelo queda claro y la
+cartera sigue diciendo la verdad. Si algún cliente deja el dinero, se registra como ingreso
+manual y listo.
+
+**Esfuerzo:** 6–8 días (incluye los tres tipos de ajuste y la devolución).
 
 ---
 
@@ -420,22 +448,21 @@ facturas grandes.
 Ya quedaron definidos:
 
 - **Punto 7:** son varios pagos de una sola factura, no un cobro entre clientes.
+- **Tasas:** cada lote de pagos corresponde a un día y usa una sola tasa; si hay pagos en
+  varios días, se cargan lotes separados. Cada abono guarda la tasa de su día.
 - **Punto 8:** dólares como base; bolívares solo cuando el movimiento sea en bolívares; sin
   publicar la tasa en el PDF del cliente.
 - **Puntos 2 y 15:** el cierre es un reporte para el usuario; el estado de cuenta por
   persona se comparte como texto o PDF.
+- **Punto 10:** el ajuste reduce la deuda si la factura no está pagada; si ya está pagada,
+  genera devolución. **No se implementará saldo a favor** por ahora.
 
 Falta confirmar:
 
-1. **Ajuste después de pagada:** ¿saldo a favor para la próxima compra, devolución en
-   efectivo o nota de crédito?
-2. **Varios pagos:** ¿una sola tasa para todo el lote o una tasa por cada pago? Recomiendo
-   una por pago, con la tasa del día por defecto, porque los pagos pueden ser de días
-   distintos.
-3. **Pedidos:** ¿deben reservar stock al crearse o solo al facturarse?
-4. **Uso:** ¿la app la usa solo el dueño o también trabajadores? Define permisos y
+1. **Pedidos:** ¿deben reservar stock al crearse o solo al facturarse?
+2. **Uso:** ¿la app la usa solo el dueño o también trabajadores? Define permisos y
    auditoría.
-5. **Comprobantes:** ¿los PDF son comprobantes internos o necesitan formato fiscal?
+3. **Comprobantes:** ¿los PDF son comprobantes internos o necesitan formato fiscal?
 
 ---
 
@@ -453,6 +480,9 @@ Cada fase se implementará con estas reglas:
   novedades se agregan como botones, tarjetas o pantallas nuevas.
 - **Totales y saldos:** cualquier cambio en una factura pasa por un ajuste explícito y
   auditado; nunca por edición silenciosa.
+- **Tasas:** las facturas y los abonos conservan la tasa de su día; no se recalculan con la
+  tasa global. La valoración actual de los bolsillos en caja sí usa la tasa global, porque
+  es una foto del dinero de hoy.
 - **Pruebas de regresión:** FIFO, saldo, caja, abonos y reportes deben seguir dando los
   mismos números antes y después.
 - **Entrega por fases:** un APK por fase, con una lista corta de qué probar.
