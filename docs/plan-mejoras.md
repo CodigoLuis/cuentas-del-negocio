@@ -236,44 +236,53 @@ jornada y la ganancia, incluyendo trabajadores, combustible y otros gastos.
 
 ---
 
-### 10. Ajustes después de facturar
+### 10. Ajustes y corrección de facturas
 
 **Lo que pide:** de 100 kg, 15 salieron dañados y el cliente avisa días después. El usuario
-hace un arreglo: baja el precio, descuenta producto, agrega producto o resta dólares de la
-ganancia. Según el caso, el cliente ya pagó o todavía debe.
+hace un arreglo: baja el precio o descuenta dólares. Vende todo el mismo día y no recupera
+mercancía, así que no necesita restar ni agregar productos como ajuste permanente. Pero sí
+quiere poder **corregir la factura durante las primeras 24 horas** (cantidad, precio o
+producto equivocado) y, después de ese plazo, si quiere más producto, hacer otra factura.
 
-**Propuesta:**
-- Botón “Ajustar factura” en el detalle, disponible siempre, con una sección de ajuste que
-  se habilita al tocarlo.
-- Tipos de ajuste:
-  1. **Descontar dólares del total:** baja el total y la ganancia; no mueve inventario.
-  2. **Restar producto:** reduce la cantidad de una línea. Se elige qué pasa con la
-     mercancía:
-     - vuelve al inventario (si sirve),
-     - se registra como merma (si está dañada),
-     - no vuelve (la tiene el cliente).
-  3. **Agregar producto:** suma una línea nueva, descuenta stock y recalcula el FIFO.
-- Siempre se pide un **comentario/motivo** y queda el registro de qué cambió, cuándo y el
-  valor anterior y nuevo.
-- Efecto sobre el saldo:
-  - **Factura fiada o con saldo:** el ajuste reduce primero lo que la persona debe.
-  - **Factura ya pagada:** si después del ajuste pagó de más, se registra una
-    **devolución** (salida de caja en el bolsillo que elija el usuario).
-  - **Pago parcial:** se reduce la deuda y solo se devuelve si lo pagado supera el nuevo
-    total.
-- **Sin saldo a favor automático.** Si el cliente decide dejar el dinero, se registra como
-  un ingreso manual o se resuelve con el cliente; no se crea un crédito que después haya
-  que rastrear.
-- La ganancia de la factura y la ganancia del día se recalculan con el ajuste.
-- Informe de ajustes por fecha, factura y motivo.
+**Propuesta: dos herramientas separadas**
 
-**Sobre quitar el saldo a favor:** estoy de acuerdo. Un saldo a favor obliga a llevar una
-cuenta aparte por persona, a descontarlo en la próxima venta y a explicar por qué una
-factura vieja sigue “viva”. Con **reducir deuda o devolver** el modelo queda claro y la
-cartera sigue diciendo la verdad. Si algún cliente deja el dinero, se registra como ingreso
-manual y listo.
+**A. Corregir factura (primeras 24 horas)**
+- Botón “Corregir factura” visible solo dentro de las 24 horas siguientes a su creación.
+- Permite cambiar:
+  - cliente,
+  - fecha,
+  - nota,
+  - cantidades y precios de las líneas,
+  - agregar o quitar una línea.
+- Recalcula stock, FIFO, total y saldo.
+- Si la factura no está pagada: solo cambia la deuda.
+- Si ya tiene pagos:
+  - si el nuevo total es menor, se registra la **devolución** de la diferencia;
+  - si es mayor, se registra el pago adicional o queda el saldo pendiente.
+- Guarda un registro con el antes y el después, la fecha y el motivo. No es una edición
+  silenciosa.
+- Pasadas las 24 horas, el botón desaparece y solo queda el ajuste por descuento o emitir
+  otra factura.
 
-**Esfuerzo:** 6–8 días (incluye los tres tipos de ajuste y la devolución).
+**B. Ajuste por descuento (siempre)**
+- Botón “Ajustar factura” disponible en cualquier momento.
+- Solo descuenta dólares del total, con un comentario/motivo.
+- Baja la ganancia de la factura y la del día.
+- No mueve inventario.
+- Si la factura tiene saldo, reduce la deuda.
+- Si ya está pagada, genera una **devolución** por la diferencia.
+- **Sin saldo a favor automático.**
+
+**Por qué me parece bien el límite de 24 horas:** corrige el error humano del día de la
+venta sin abrir la puerta a cambiar facturas viejas, que es donde se rompen el stock, la
+caja y los reportes. Es un buen equilibrio entre flexibilidad y control. Yo lo dejaría
+visible con la hora límite: “Editable hasta el 24/11/2026 a las 18:30”.
+
+**Recomendación adicional:** en esta primera etapa, la corrección de 24 horas se aplica
+solo a **facturas de venta**. Las compras tienen su propio ajuste de peso/cantidad (punto
+14), porque ahí también entra el proveedor y el costo FIFO.
+
+**Esfuerzo:** corrección 24 h: 4–5 días; ajuste por descuento: 2 días.
 
 ---
 
@@ -407,28 +416,29 @@ abajo.
 Resultado: el cliente ve ganancia y cierre diario, y los documentos dejan de exponer la
 tasa.
 
-### Fase 2 · Operación semanal (8–11 días)
+### Fase 2 · Operación semanal (9–12 días)
 
 | Punto | Entrega |
 |---|---|
 | 7 | Varios pagos con referencias para una misma factura |
 | 5 | Pedido → factura |
 | 6 | Pedidos parciales y faltantes |
+| 10a | Ajuste por descuento (siempre) |
 | 15 | Cierre por varias fechas y estado de cuenta por persona |
 
-Resultado: carga los pagos de la semana de una vez, factura pedidos y comparte el estado de
-cuenta del cliente sin tocar la contabilidad.
+Resultado: carga los pagos de la semana de una vez, factura pedidos, descuenta facturas con
+problemas y comparte el estado de cuenta del cliente sin tocar la contabilidad.
 
-### Fase 3 · Jornada y ajustes (10–14 días)
+### Fase 3 · Jornada y correcciones (10–14 días)
 
 | Punto | Entrega |
 |---|---|
 | 9 y 11 | Jornada compra/venta con inversión, gastos y ganancia |
-| 10 | Ajustes de factura y nota de crédito |
+| 10b | Corrección de factura de venta dentro de 24 h |
 | 14 | Ajustes de peso/inventario con auditoría |
 
-Resultado: se resuelve la inversión del domingo, la ganancia del lunes y las diferencias de
-precio o peso.
+Resultado: se resuelve la inversión del domingo, la ganancia del lunes y las correcciones
+del día siguiente sin abrir la puerta a editar facturas viejas.
 
 ### Fase 4 · Cartera y visibilidad (6–8 días)
 
@@ -454,8 +464,10 @@ Ya quedaron definidos:
   publicar la tasa en el PDF del cliente.
 - **Puntos 2 y 15:** el cierre es un reporte para el usuario; el estado de cuenta por
   persona se comparte como texto o PDF.
-- **Punto 10:** el ajuste reduce la deuda si la factura no está pagada; si ya está pagada,
-  genera devolución. **No se implementará saldo a favor** por ahora.
+- **Punto 10:** el ajuste por descuento reduce la deuda si la factura no está pagada; si ya
+  está pagada, genera devolución. **No se implementará saldo a favor.** Los ítems solo se
+  pueden corregir en facturas de venta durante las primeras 24 horas; después se emite otra
+  factura.
 
 Falta confirmar:
 
