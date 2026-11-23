@@ -29,8 +29,8 @@ Lo que falta se agrupa en cuatro bloques:
    cartera por fecha y reporte de varias fechas.
 2. **Operación semanal**: pedido → factura, pedidos incompletos y jornada
    compra-domingo/venta-lunes.
-3. **Cobros y ajustes**: cobro bancario global con muchas referencias, ajustes de precio
-   después de facturar y correcciones de peso/inventario.
+3. **Cobros y ajustes**: varios pagos para una misma factura, ajustes de precio después de
+   facturar y correcciones de peso/inventario.
 4. **Pulido de interfaz**: modales, facturas grandes y PDFs sin tasa.
 
 ---
@@ -57,13 +57,22 @@ Lo que falta se agrupa en cuatro bloques:
 
 ### 2. Facturas globales por día
 
-**Lo que pide:** ver “toda la factura del lunes”, es decir, el total del día.
+**Lo que pide:** ver “toda la factura del lunes”, es decir, el total del día, y saber
+**cuánto ganó ese día** y **cuánto le deben de las facturas de ese día**.
 
 **Propuesta:**
 - Nuevo filtro “Día” con selector de fecha en facturas y compras.
-- Tarjeta de cierre del día: número de facturas, total vendido, cobrado, fiado, ganancia,
-  compras y gastos del día.
-- Acceso directo desde el panel.
+- Tarjeta de cierre del día:
+  - número de facturas,
+  - total vendido,
+  - **ganancia del día** (ventas − costo FIFO − ajustes − gastos de la jornada),
+  - **cobrado del día** (pagos recibidos ese día, sin importar de qué factura),
+  - **por cobrar de ese día** (saldo de las facturas emitidas ese día),
+  - compras y gastos del día.
+- Acceso directo desde el panel y desde la lista de facturas.
+
+Así el cliente ve tres cosas distintas que hoy se mezclan: lo que vendió, lo que ganó y lo
+que todavía le deben de esa fecha.
 
 **Esfuerzo:** 2–3 días (se comparte con los puntos 11 y 15).
 
@@ -92,18 +101,17 @@ Lo que falta se agrupa en cuatro bloques:
 
 **Lo que pide:** normalmente saca la factura por semana.
 
-Hay dos interpretaciones:
-
-- **A. Reporte semanal:** ver las ventas de lunes a domingo y el acumulado.
-- **B. Factura consolidada:** emitir una sola factura por cliente con todas las ventas de
-  la semana.
+Con la aclaración del punto 15, lo que necesita es **ver y compartir** el conjunto de
+facturas de la semana, no emitir una factura nueva que las reemplace.
 
 **Propuesta:**
-- Implementar primero el reporte semanal (rápido y sin riesgo).
-- Si confirma la opción B, agregar “Factura consolidada” que agrupa facturas de un cliente
-  en un rango y genera un documento nuevo, dejando las originales intactas.
+- Reporte semanal (lunes a domingo) con ventas, ganancia, cobrado y pendiente.
+- Desde la ficha de la persona, compartir el estado de cuenta de la semana como texto o
+  PDF.
+- No se crea una factura consolidada: se conservan las facturas originales y se comparte
+  un resumen.
 
-**Esfuerzo:** reporte 1 día; factura consolidada 4–6 días.
+**Esfuerzo:** 1–2 días (se comparte con los puntos 2 y 15).
 
 ---
 
@@ -137,51 +145,65 @@ Hay dos interpretaciones:
 
 ---
 
-### 7. Cobro bancario global con muchas referencias
+### 7. Varios pagos para una misma factura
 
-**Lo que pide:** los clientes le pagan a la cuenta del usuario; a veces son cientos de
-transferencias. Él suma todo y lo registra como una sola transferencia, pero quiere poder
-guardar las referencias. A veces registra el mismo día y a veces días después.
+**Lo que pide:** una persona se llevó productos fiados y hace varios pagos móviles durante
+el día o la semana. El usuario no quiere registrarlos uno por uno, sino **todos de una vez**,
+dejando los códigos de cada pago bancario.
 
-**Riesgo actual:** un abono global sin detalle impide saber qué cliente pagó y puede
-duplicar o perder pagos.
+**Aclaración importante:** no es un cobro global entre clientes distintos. Todos los pagos
+pertenecen a **una sola factura de una sola persona**. Eso simplifica mucho el diseño.
 
 **Propuesta:**
-- Nuevo “Cobro global”:
-  - cabecera: fecha del depósito, fecha de registro, bolsillo, tasa y nota;
-  - detalle: N referencias con monto, banco y fecha;
-  - total de referencias vs monto del depósito (control de diferencias).
-- Reparto del cobro entre facturas:
-  - automático por factura más antigua, o
-  - manual por persona/factura.
-- Cada factura recibe su abono normal, pero todos quedan agrupados por el mismo cobro
-  global para poder auditar.
-- Soporte para registrar hoy un pago de la semana pasada y para dejar un saldo a favor si
-  sobra dinero.
-- Pantalla de conciliación: cobrado, aplicado, sobrante y facturas que siguen pendientes.
+- Botón “Registrar varios pagos” en el detalle de la factura.
+- Ventana con filas para agregar cada pago:
+  - fecha del pago,
+  - método (pago móvil, transferencia, efectivo, divisas),
+  - código o referencia,
+  - monto (en bolívares o en dólares),
+  - nota opcional.
+- Una sola tasa editable para el lote, con la tasa global del día por defecto.
+- Total del lote en Bs y USD, y saldo que quedaría pendiente.
+- Validaciones:
+  - que la suma no supere el saldo, salvo confirmación expresa;
+  - que no se repita una referencia ya registrada en esa factura;
+  - que cada pago bancario tenga su código.
+- Al guardar se crea **un abono por cada pago**, todos enlazados con un mismo grupo
+  (`abono.grupo_pago`). Así la cartera, la caja y los reportes siguen exactos, pero el
+  usuario carga todo de una vez.
+- El detalle de la factura muestra el grupo: “3 pagos · Bs. 1.200,00 · registrado el
+  23/11/2026”.
+- Se puede registrar el mismo día o días después: cada pago conserva su fecha real y la
+  app guarda también cuándo se cargó.
 
-**Datos nuevos:** `cobro_global`, `cobro_global_referencia`, `abono.cobro_global_id`.
+**Datos nuevos:** un campo de grupo en `abono` (texto o identificador). No hacen falta
+tablas nuevas.
 
-**Esfuerzo:** 8–12 días. Es el cambio más grande y el que más tiempo le ahorra al cliente.
+**Esfuerzo:** 3–5 días. Es mucho más simple y seguro que el cobro global entre facturas.
 
 ---
 
-### 8. PDF y recibo sin el precio del dólar
+### 8. PDF y recibo: dólares como base, bolívares solo cuando haga falta
 
 **Lo que pide:** que el cliente no vea la tasa registrada para que no pague después con
-una tasa vieja.
+una tasa vieja. El dinero se muestra en dólares y solo en bolívares cuando sea necesario.
 
-**Propuesta:**
-- Quitar del PDF la línea “Tasa aplicada” y la columna “Tasa Bs/USD” de los abonos.
-- Quitar del recibo simple la línea de tasa.
-- Decidir si el PDF muestra:
-  - **solo dólares** (recomendado para el cliente),
-  - solo bolívares, o
-  - ambos importes pero con la nota “el pago en bolívares se calcula a la tasa del día de
-    pago”.
-- La vista interna de la app sigue mostrando la tasa y los bolívares.
+**Regla propuesta:**
+- **App interna:** dólares como moneda principal; bolívares a la vista cuando el movimiento
+  sea en bolívares (pago móvil, caja en Bs, gasto en Bs).
+- **PDF del cliente:**
+  - totales en dólares;
+  - se quita la línea “Tasa aplicada”;
+  - se quita la columna “Tasa Bs/USD” de los abonos;
+  - los pagos hechos en bolívares se muestran en Bs, sin publicar la tasa;
+  - el “Total en bolívares” solo aparece si la factura o sus pagos son en bolívares.
+- **Recibo simple:** igual criterio; se elimina la línea de la tasa.
+- **Excel y reportes internos:** pueden seguir mostrando USD y Bs porque son de uso del
+  dueño.
 
-**Esfuerzo:** 0,5 día.
+Con esto el cliente ve lo que pagó sin poder calcular una tasa vieja para pagar después.
+
+**Esfuerzo:** 0,5–1 día.
 
 ---
 
@@ -300,10 +322,11 @@ también baja el precio después de una queja.
 
 ---
 
-### 15. Facturas globales por varias fechas
+### 15. Cierre por varias fechas y estado de cuenta por persona
 
 **Lo que pide:** ver por día y la suma de los días que marque, y cuánto falta por cobrar
-del día 7.
+del día 7. Además, desde la ficha de una persona, poder compartirle la lista de facturas
+que elija, como texto o PDF.
 
 **Propuesta:**
 - Pantalla “Cierre por fechas”:
@@ -312,10 +335,16 @@ del día 7.
   - gran total,
   - cobrado, fiado y pendiente por día,
   - detalle de facturas y personas.
-- Si “factura global” significa un documento consolidado, se agrega la generación de ese
-  PDF después del reporte.
+- En la ficha de la persona, botón “Compartir estado de cuenta”:
+  - elegir qué facturas incluir (todas, pendientes o seleccionadas),
+  - mostrar total, pagado y saldo antes de compartir,
+  - compartir como mensaje de texto o como PDF.
+- No se modifica ninguna factura: solo se genera un resumen para enviar.
 
-**Esfuerzo:** 3–4 días (reporte); 2–3 días más si incluye documento consolidado.
+Me parece bien la idea: es más simple y útil que una “factura consolidada”, y no toca la
+contabilidad.
+
+**Esfuerzo:** 3–4 días (cierre); 2 días (estado de cuenta por persona).
 
 ---
 
@@ -338,73 +367,108 @@ abajo.
 
 ## 3. Fases propuestas
 
-### Fase 1 · Rápida y de alto impacto (5–7 días)
+### Fase 1 · Rápida y de alto impacto (7–9 días)
 
 | Punto | Entrega |
 |---|---|
-| 8 | PDF y recibo sin tasa |
+| 8 | PDF y recibo con dólares como base y bolívares solo cuando haga falta; sin tasa |
 | 13 | Componente único de modales con área segura |
 | 1 | Ganancia por factura en el detalle |
-| 2 | Filtro y cierre del día |
+| 2 | Filtro, ganancia y deuda del día |
 
 Resultado: el cliente ve ganancia y cierre diario, y los documentos dejan de exponer la
 tasa.
 
-### Fase 2 · Operación semanal (8–12 días)
+### Fase 2 · Operación semanal (8–11 días)
 
 | Punto | Entrega |
 |---|---|
+| 7 | Varios pagos con referencias para una misma factura |
 | 5 | Pedido → factura |
 | 6 | Pedidos parciales y faltantes |
-| 9 y 11 | Jornada compra/venta con inversión y ganancia |
-| 15 | Cierre por varias fechas |
+| 15 | Cierre por varias fechas y estado de cuenta por persona |
 
-Resultado: el flujo viernes-pedido, domingo-compra, lunes-venta queda cubierto.
+Resultado: carga los pagos de la semana de una vez, factura pedidos y comparte el estado de
+cuenta del cliente sin tocar la contabilidad.
 
-### Fase 3 · Cobros y ajustes (15–20 días)
+### Fase 3 · Jornada y ajustes (10–14 días)
 
 | Punto | Entrega |
 |---|---|
-| 7 | Cobro global con referencias y conciliación |
+| 9 y 11 | Jornada compra/venta con inversión, gastos y ganancia |
 | 10 | Ajustes de factura y nota de crédito |
 | 14 | Ajustes de peso/inventario con auditoría |
-| 12 | Cartera por fecha |
-| 3 | Origen del dinero |
 
-Resultado: se resuelve el registro de cientos de pagos y las diferencias de precio/peso.
+Resultado: se resuelve la inversión del domingo, la ganancia del lunes y las diferencias de
+precio o peso.
 
-### Fase 4 · Escalabilidad visual (3–5 días)
+### Fase 4 · Cartera y visibilidad (6–8 días)
 
 | Punto | Entrega |
 |---|---|
+| 12 | Cartera por fecha y deudores |
+| 3 | Origen del dinero |
 | 16 | Facturas grandes y navegación inferior |
-| — | Repaso de accesibilidad, textos y pruebas |
+
+Resultado: control de quién debe, de dónde entra el dinero y pantallas cómodas para
+facturas grandes.
 
 ---
 
 ## 4. Decisiones que necesitamos confirmar
 
-1. **“Factura global”**: ¿es un reporte de todas las facturas de un día o una sola factura
-   consolidada para el cliente?
-2. **Ganancia**: ¿la quiere ver al momento de vender (devengada) o cuando cobra
-   (cobrada)? Se pueden mostrar las dos.
-3. **PDF**: ¿mostramos solo dólares, solo bolívares, o ambos sin la tasa?
-4. **Ajuste después de pagada**: ¿saldo a favor para la próxima compra, devolución en
+Ya quedaron definidos:
+
+- **Punto 7:** son varios pagos de una sola factura, no un cobro entre clientes.
+- **Punto 8:** dólares como base; bolívares solo cuando el movimiento sea en bolívares; sin
+  publicar la tasa en el PDF del cliente.
+- **Puntos 2 y 15:** el cierre es un reporte para el usuario; el estado de cuenta por
+  persona se comparte como texto o PDF.
+
+Falta confirmar:
+
+1. **Ajuste después de pagada:** ¿saldo a favor para la próxima compra, devolución en
    efectivo o nota de crédito?
-5. **Cobro global**: ¿reparto automático a las facturas más antiguas o manual?
-6. **Pedidos**: ¿deben reservar stock al crearse?
-7. **Uso**: ¿la app la usa solo el dueño o también trabajadores? (define permisos y
-   auditoría).
-8. **Factura fiscal**: ¿los documentos son comprobantes internos o necesitan formato
-   fiscal?
+2. **Varios pagos:** ¿una sola tasa para todo el lote o una tasa por cada pago? Recomiendo
+   una por pago, con la tasa del día por defecto, porque los pagos pueden ser de días
+   distintos.
+3. **Pedidos:** ¿deben reservar stock al crearse o solo al facturarse?
+4. **Uso:** ¿la app la usa solo el dueño o también trabajadores? Define permisos y
+   auditoría.
+5. **Comprobantes:** ¿los PDF son comprobantes internos o necesitan formato fiscal?
 
 ---
 
-## 5. Riesgos y cuidados
+## 5. Cómo evitar romper el negocio
+
+Cada fase se implementará con estas reglas:
+
+- **Cambios aditivos:** tablas y campos nuevos con valor por defecto; no se renombra ni se
+  borra nada existente.
+- **Migraciones probadas:** primero con una copia real de la base del cliente, no con datos
+  inventados.
+- **Respaldo obligatorio:** exportar el `.db` antes de instalar una versión con cambios de
+  estructura.
+- **Flujos intactos:** venta, compra, abono, caja y merma siguen funcionando igual; las
+  novedades se agregan como botones, tarjetas o pantallas nuevas.
+- **Totales y saldos:** cualquier cambio en una factura pasa por un ajuste explícito y
+  auditado; nunca por edición silenciosa.
+- **Pruebas de regresión:** FIFO, saldo, caja, abonos y reportes deben seguir dando los
+  mismos números antes y después.
+- **Entrega por fases:** un APK por fase, con una lista corta de qué probar.
+- **Rendimiento:** listas virtualizadas e índices en las consultas nuevas; nada de cargar
+  todo el historial en cada pantalla.
+- **Vuelta atrás:** se conserva el APK anterior y el respaldo para poder volver si algo
+  falla.
+
+---
+
+## 6. Riesgos y cuidados
 
 - **Doble conteo de la compra:** la inversión y el costo de lo vendido son cosas distintas;
   el reporte debe explicarlo.
-- **Pagos duplicados:** el cobro global debe impedir aplicar dos veces la misma referencia.
+- **Pagos duplicados:** el registro de varios pagos debe impedir repetir una referencia en
+  la misma factura.
 - **Ajustes sin auditoría:** todo cambio posterior a una factura debe guardar quién, cuándo
   y por qué.
 - **Migraciones:** cada fase con datos nuevos necesita migración y prueba con una copia
@@ -416,15 +480,15 @@ Resultado: se resuelve el registro de cientos de pagos y las diferencias de prec
 
 ---
 
-## 6. Orden recomendado
+## 7. Orden recomendado
 
-1. PDF sin tasa y modales (rápido, visible).
-2. Ganancia por factura y cierre del día.
-3. Pedido → factura y pedidos parciales.
-4. Jornada con inversión y ganancia.
-5. Cobro global con referencias.
-6. Ajustes de factura, peso y cartera.
-7. Origen del dinero y reportes multi-fecha.
-8. Pantallas para facturas grandes.
+1. PDF con dólares como base y modales (rápido, visible).
+2. Ganancia por factura y cierre del día (ganancia y deuda de esa fecha).
+3. Varios pagos con referencias para una factura.
+4. Pedido → factura y pedidos parciales.
+5. Estado de cuenta por persona y cierre por varias fechas.
+6. Jornada con inversión, gastos y ganancia.
+7. Ajustes de factura y ajustes de peso.
+8. Cartera, origen del dinero y pantallas para facturas grandes.
 
 Cada fase se entrega con pruebas, migración si aplica y un APK para probar en el teléfono.
