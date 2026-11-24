@@ -1,7 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../client';
 import { abono } from '../schema';
-import { fechaEnRango, rangoDia } from '../../lib/rangoFechas';
 import { obtenerFacturasVenta } from './ventaRepo';
 
 export interface CarteraFactura {
@@ -28,8 +27,8 @@ export interface CarteraPersona {
  * dólares y bolívares y lo que sigue pendiente.
  */
 export async function carteraPorFecha(negocioId: number, fecha: string): Promise<CarteraPersona[]> {
-  const facturas = await obtenerFacturasVenta(negocioId);
-  const delDia = facturas.filter((factura) => fechaEnRango(factura.fecha, rangoDia(fecha)));
+  const facturas = await obtenerFacturasVenta(negocioId, { desde: fecha, hasta: fecha });
+  const delDia = facturas;
 
   if (delDia.length === 0) return [];
 

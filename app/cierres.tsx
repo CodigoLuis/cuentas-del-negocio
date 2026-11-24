@@ -41,13 +41,13 @@ export default function Cierres() {
     setError(null);
     try {
       const contexto = await requerirContexto();
-      setFacturas(await listarFacturasVenta(contexto.negocio.id));
+      setFacturas(await listarFacturasVenta(contexto.negocio.id, rango ?? undefined));
     } catch (e: any) {
       setError(e?.message ?? 'No se pudieron cargar las facturas.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [rango]);
 
   useFocusEffect(
     useCallback(() => {

@@ -1,4 +1,4 @@
-import { and, desc, eq, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from '../client';
 import { categoriaProducto, estadoProducto, factura, facturaItem, productoBase } from '../schema';
 import { ultimosPreciosDeLotes } from '../../lib/inventario';
@@ -14,6 +14,8 @@ export interface ProductoConStock extends ProductoBase {
    * del más nuevo al más antiguo. Máximo 3 precios distintos.
    */
   preciosCompraUsd: number[];
+  /** Estado con el que se registró la última compra del producto, si existe. */
+  ultimoEstadoId?: number | null;
 }
 
 /**
@@ -56,7 +58,9 @@ interface LoteCompraDisponible {
  * Se descuentan las ventas (lote_consumo) y las mermas, igual que el FIFO de
  * las ventas, para no mezclar precios de mercancía ya vendida.
  */
-async function obtenerLotesDisponiblesPorProducto(): Promise<Map<number, LoteCompraDisponible[]>> {
+async function obtenerLotesDisponiblesPorProducto(
+  productoIds?: number[]
+): Promise<Map<number, LoteCompraDisponible[]>> {
   const filas = await db
     .select({
       productoBaseId: facturaItem.productoBaseId,
@@ -81,7 +85,14 @@ async function obtenerLotesDisponiblesPorProducto(): Promise<Map<number, LoteCom
     .innerJoin(factura, eq(facturaItem.facturaId, factura.id))
     .innerJoin(productoBase, eq(facturaItem.productoBaseId, productoBase.id))
     .where(
-      and(eq(factura.tipo, 'compra'), ne(factura.estado, 'anulada'), eq(productoBase.activo, true))
+      and(
+        eq(factura.tipo, 'compra'),
+        ne(factura.estado, 'anulada'),
+        eq(productoBase.activo, true),
+        productoIds && productoIds.length > 0
+          ? inArray(facturaItem.productoBaseId, productoIds)
+          : undefined
+      )
     )
     .orderBy(desc(factura.fechaEmision), desc(facturaItem.id));
 
@@ -114,6 +125,15 @@ export async function obtenerProductosConStock(): Promise<ProductoConStock[]> {
         activo: productoBase.activo,
         creadoEn: productoBase.creadoEn,
         stock: expresionStock(),
+        ultimoEstadoId: sql<number | null>`(
+          SELECT fi.estado_id
+          FROM factura_item fi
+          INNER JOIN factura f ON f.id = fi.factura_id
+          WHERE f.tipo = 'compra' AND f.estado <> 'anulada'
+            AND fi.producto_base_id = producto_base.id
+          ORDER BY f.fecha_emision DESC, fi.id DESC
+          LIMIT 1
+        )`,
       })
       .from(productoBase)
       .where(eq(productoBase.activo, true))
@@ -124,8 +144,25 @@ export async function obtenerProductosConStock(): Promise<ProductoConStock[]> {
   return filas.map((fila) => ({
     ...fila,
     stock: Number(fila.stock) || 0,
+    ultimoEstadoId: fila.ultimoEstadoId ? Number(fila.ultimoEstadoId) : null,
     preciosCompraUsd: ultimosPreciosDeLotes(lotesPorProducto.get(fila.id) ?? []),
   }));
+}
+
+/**
+ * Precios de compra con existencia, indexados por producto.
+ * Se usa para mostrar referencias de costo en pedidos y otras pantallas internas.
+ */
+export async function obtenerPreciosCompraPorProducto(
+  maximo = 3,
+  productoIds?: number[]
+): Promise<Map<number, number[]>> {
+  const lotes = await obtenerLotesDisponiblesPorProducto(productoIds);
+  const mapa = new Map<number, number[]>();
+  for (const [productoId, lista] of lotes) {
+    mapa.set(productoId, ultimosPreciosDeLotes(lista, maximo));
+  }
+  return mapa;
 }
 
 /**

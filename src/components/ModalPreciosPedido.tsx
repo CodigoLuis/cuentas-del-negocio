@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, COLORS, Input } from './ui';
 import { NumeroDecimal } from './NumeroDecimal';
 import { parsearMonto } from '../lib/numeros';
-import { formatearFecha } from '../lib/format';
+import { formatearFecha, formatearNumero } from '../lib/format';
 import type { PedidoListado } from '../db/repositories/pedidoRepo';
 
 interface ModalPreciosPedidoProps {
@@ -185,6 +185,15 @@ export function ModalPreciosPedido({
                       {item.estado ? ` · ${item.estado}` : ''}
                       {item.nota ? ` · ${item.nota}` : ''}
                     </Text>
+                    {item.preciosCompraUsd && item.preciosCompraUsd.length > 0 ? (
+                      <Text style={styles.costHint}>
+                        Compra:{' '}
+                        {item.preciosCompraUsd
+                          .map((precio) => `$${formatearNumero(precio, 2)}`)
+                          .join(' · ')}{' '}
+                        por {item.unidad}
+                      </Text>
+                    ) : null}
                   </View>
                   <Text style={styles.itemNumber}>{indice + 1}</Text>
                 </View>
@@ -312,6 +321,7 @@ const styles = StyleSheet.create({
   },
   itemName: { fontSize: 14, fontWeight: '800', color: COLORS.text },
   itemMeta: { fontSize: 11, color: COLORS.textSecondary, marginTop: 2 },
+  costHint: { fontSize: 10.5, color: COLORS.textMuted, marginTop: 3, fontWeight: '600' },
   itemNumber: {
     fontSize: 10,
     fontWeight: '800',

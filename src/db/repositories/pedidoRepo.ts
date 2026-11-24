@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { db } from '../client';
 import { estadoProducto, pedido, pedidoItem, persona, productoBase } from '../schema';
 import { redondear } from '../../lib/numeros';
+import { obtenerPreciosCompraPorProducto } from './productoRepo';
 
 export type EstadoPedido = 'pendiente' | 'entregado' | 'cancelado';
 
@@ -33,6 +34,8 @@ export interface PedidoItemListado {
   cantidadEntregada: number | null;
   precioEstimadoUsd: number;
   nota: string | null;
+  /** Precios de compra con existencia, del más nuevo al más antiguo. */
+  preciosCompraUsd?: number[];
 }
 
 export interface PedidoListado {
@@ -154,6 +157,11 @@ export async function listarPedidos(negocioId: number): Promise<PedidoListado[]>
     .where(inArray(pedidoItem.pedidoId, ids))
     .orderBy(asc(pedidoItem.id));
 
+  const preciosPorProducto = await obtenerPreciosCompraPorProducto(
+    2,
+    [...new Set(filasItems.map((fila) => fila.productoBaseId))]
+  );
+
   const itemsPorPedido = new Map<number, PedidoItemListado[]>();
   for (const fila of filasItems) {
     const lista = itemsPorPedido.get(fila.pedidoId) ?? [];
@@ -171,6 +179,7 @@ export async function listarPedidos(negocioId: number): Promise<PedidoListado[]>
           : Number(fila.cantidadEntregada) || 0,
       precioEstimadoUsd: Number(fila.precioEstimadoUsd) || 0,
       nota: fila.nota,
+      preciosCompraUsd: preciosPorProducto.get(fila.productoBaseId) ?? [],
     });
     itemsPorPedido.set(fila.pedidoId, lista);
   }

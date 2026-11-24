@@ -570,3 +570,21 @@ Actualizado el 24/11/2026.
 - `app/cartera.tsx`
 - `app/origen-dinero.tsx`
 - `app/cierres.tsx`
+
+**Revisión final previa al APK · 24/11/2026**
+- Textos con codificación rota corregidos en compras, ventas, factura, inventario y Excel.
+- Submenú del drawer corregido para Jornada, Cartera, Origen del dinero y Cierre por fechas.
+- Al vender, se preselecciona el estado con el que se compró el producto; se puede cambiar.
+- Detalle de factura: “Precio de venta”, “Precio de compra”, “Ganancia bruta”, “Margen” y
+  costo FIFO por unidad.
+- Modal de precios del pedido: muestra hasta dos precios de compra con existencia.
+- Ganancia del panel ahora usa el total con descuentos aplicados, igual que el resto de reportes.
+- Cartera, cierre por fechas y jornada filtran por fecha en SQL en lugar de cargar todo el
+  historial y filtrar en memoria.
+- Pruebas ampliadas a 52 casos (incluye navegación); lint y tipos sin errores.
+
+**Pendiente para después del APK**
+- Corrección de factura dentro de 2 h (stock, FIFO y caja).
+- Ajuste de peso/cantidad comprada con auditoría.
+- Virtualizar listas de facturas grandes y fijar totales en pantalla.
+- Configurar OTA y compilar el APK final (requiere autorización).

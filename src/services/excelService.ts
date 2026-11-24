@@ -18,7 +18,7 @@ const ETIQUETA_ESTADO: Record<string, string> = {
 };
 
 function formatearDia(valor?: string | null): string {
-  if (!valor) return 'â€”';
+  if (!valor) return '—';
   return formatearFecha(valor.length === 10 ? parsearFechaInput(valor) : valor);
 }
 
@@ -29,7 +29,7 @@ function sufijoRango(rango?: RangoExportacion): string {
 }
 
 /**
- * Escribe el libro en la cachÃ© y lo comparte con el diÃ¡logo del sistema.
+ * Escribe el libro en la caché y lo comparte con el diálogo del sistema.
  */
 async function compartirXlsx(
   base64: string,
@@ -54,7 +54,7 @@ async function compartirXlsx(
 
 /**
  * Genera un archivo Excel real (`.xlsx`) con el listado de facturas y un
- * resumen del negocio, y lo comparte con el diÃ¡logo del sistema.
+ * resumen del negocio, y lo comparte con el diálogo del sistema.
  */
 export async function exportarFacturasExcel(
   facturas: FacturaVentaListado[],
@@ -89,8 +89,8 @@ export async function exportarFacturasExcel(
 
   const resumen: CeldaXlsx[][] = [
     ['Negocio', contexto.negocio.nombreComercial],
-    ['RIF', contexto.negocio.rif ?? 'â€”'],
-    ['TelÃ©fono', contexto.negocio.telefonoContacto ?? 'â€”'],
+    ['RIF', contexto.negocio.rif ?? '—'],
+    ['Teléfono', contexto.negocio.telefonoContacto ?? '—'],
     ['Reporte', 'Facturas de venta'],
     ['Generado', formatearFechaHora(new Date().toISOString())],
     ['Rango', rango?.etiqueta ?? 'Todo el historial'],
@@ -111,7 +111,7 @@ export async function exportarFacturasExcel(
   const columnas: ColumnaXlsx[] = [
     { titulo: 'Documento', ancho: 16 },
     { titulo: 'Cliente', ancho: 26 },
-    { titulo: 'EmisiÃ³n', ancho: 12, tipo: 'centro' },
+    { titulo: 'Emisión', ancho: 12, tipo: 'centro' },
     { titulo: 'Vencimiento', ancho: 13, tipo: 'centro' },
     { titulo: 'Estado', ancho: 12, tipo: 'centro' },
     { titulo: 'Forma de pago', ancho: 18 },
@@ -128,7 +128,7 @@ export async function exportarFacturasExcel(
       factura.numeroFactura || `Factura #${factura.id}`,
       factura.cliente,
       formatearFecha(factura.fecha),
-      factura.fechaVencimiento ? formatearFecha(factura.fechaVencimiento) : 'â€”',
+      factura.fechaVencimiento ? formatearFecha(factura.fechaVencimiento) : '—',
       ETIQUETA_ESTADO[factura.estadoVisual] ?? factura.estadoVisual,
       etiquetaFormaPago(factura.metodoPago, factura.estadoVisual),
       factura.total,
@@ -187,7 +187,7 @@ export async function exportarFacturasExcel(
 
 /**
  * Genera un archivo Excel real (`.xlsx`) con el listado de compras y un
- * resumen del negocio, y lo comparte con el diÃ¡logo del sistema.
+ * resumen del negocio, y lo comparte con el diálogo del sistema.
  */
 export async function exportarComprasExcel(
   compras: CompraListado[],
@@ -222,8 +222,8 @@ export async function exportarComprasExcel(
 
   const resumen: CeldaXlsx[][] = [
     ['Negocio', contexto.negocio.nombreComercial],
-    ['RIF', contexto.negocio.rif ?? 'â€”'],
-    ['TelÃ©fono', contexto.negocio.telefonoContacto ?? 'â€”'],
+    ['RIF', contexto.negocio.rif ?? '—'],
+    ['Teléfono', contexto.negocio.telefonoContacto ?? '—'],
     ['Reporte', 'Compras'],
     ['Generado', formatearFechaHora(new Date().toISOString())],
     ['Rango', rango?.etiqueta ?? 'Todo el historial'],
@@ -244,7 +244,7 @@ export async function exportarComprasExcel(
   const columnas: ColumnaXlsx[] = [
     { titulo: 'Documento', ancho: 16 },
     { titulo: 'Proveedor', ancho: 26 },
-    { titulo: 'EmisiÃ³n', ancho: 12, tipo: 'centro' },
+    { titulo: 'Emisión', ancho: 12, tipo: 'centro' },
     { titulo: 'Vencimiento', ancho: 13, tipo: 'centro' },
     { titulo: 'Estado', ancho: 12, tipo: 'centro' },
     { titulo: 'Forma de pago', ancho: 18 },
@@ -261,7 +261,7 @@ export async function exportarComprasExcel(
       compra.numeroFactura || `Compra #${compra.id}`,
       compra.proveedor,
       formatearFecha(compra.fecha),
-      compra.fechaVencimiento ? formatearFecha(compra.fechaVencimiento) : 'â€”',
+      compra.fechaVencimiento ? formatearFecha(compra.fechaVencimiento) : '—',
       ETIQUETA_ESTADO[compra.estadoVisual] ?? compra.estadoVisual,
       etiquetaFormaPago(compra.metodoPago, compra.estadoVisual),
       compra.total,
@@ -342,8 +342,8 @@ export async function exportarMermasExcel(
 
   const resumen: CeldaXlsx[][] = [
     ['Negocio', contexto.negocio.nombreComercial],
-    ['RIF', contexto.negocio.rif ?? 'â€”'],
-    ['TelÃ©fono', contexto.negocio.telefonoContacto ?? 'â€”'],
+    ['RIF', contexto.negocio.rif ?? '—'],
+    ['Teléfono', contexto.negocio.telefonoContacto ?? '—'],
     ['Reporte', 'Mermas de inventario'],
     ['Generado', formatearFechaHora(new Date().toISOString())],
     ['Rango', rango?.etiqueta ?? 'Todo el historial'],
@@ -367,7 +367,7 @@ export async function exportarMermasExcel(
 
   const filas: CeldaXlsx[][] = mermas.map((merma) => [
     merma.producto,
-    merma.estado ?? 'â€”',
+    merma.estado ?? '—',
     merma.cantidad,
     merma.unidad,
     merma.costoTotalUsd,

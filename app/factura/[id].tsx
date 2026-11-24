@@ -170,7 +170,7 @@ export default function DetalleFactura() {
       const contexto = await requerirContexto();
       await compartirPdfFactura(detalle, contexto, true);
     } catch (e: any) {
-      Alert.alert('No se pudo generar el PDF', e?.message ?? 'IntÃ©ntalo de nuevo.');
+      Alert.alert('No se pudo generar el PDF', e?.message ?? 'Inténtalo de nuevo.');
     } finally {
       setGenerandoPdf(false);
     }
@@ -199,30 +199,30 @@ export default function DetalleFactura() {
       const pagadoUsd = Math.max(0, totalUsd - detalle.saldoUsd);
 
       const lineas: string[] = [
-        esCompra ? 'ðŸ§¾ RECIBO DE COMPRA' : 'ðŸ§¾ RECIBO DE VENTA',
-        `ðŸ›’ ${contexto.negocio.nombreComercial}`,
+        esCompra ? '🧾 RECIBO DE COMPRA' : '🧾 RECIBO DE VENTA',
+        `🛒 ${contexto.negocio.nombreComercial}`,
       ];
       const etiquetaPersona = esCompra ? 'Proveedor' : 'Cliente';
 
       const datosNegocio: string[] = [];
-      if (contexto.negocio.rif) datosNegocio.push(`ðŸªª RIF: ${contexto.negocio.rif}`);
+      if (contexto.negocio.rif) datosNegocio.push(`🪪 RIF: ${contexto.negocio.rif}`);
       if (contexto.negocio.telefonoContacto) {
-        datosNegocio.push(`â˜Žï¸ Tel: ${contexto.negocio.telefonoContacto}`);
+        datosNegocio.push(`☎️ Tel: ${contexto.negocio.telefonoContacto}`);
       }
       if (datosNegocio.length > 0) lineas.push(datosNegocio.join(' | '));
 
       if (contexto.dueno?.nombre) {
-        lineas.push(`ðŸ‘¤ Atendido por: ${contexto.dueno.nombre}`);
+        lineas.push(`👤 Atendido por: ${contexto.dueno.nombre}`);
       }
 
       lineas.push(
         '',
-        `ðŸ“… Fecha: ${formatearFecha(factura.fechaEmision)} | ðŸ“„ ${
+        `📅 Fecha: ${formatearFecha(factura.fechaEmision)} | 📄 ${
           esCompra ? 'Compra' : 'Factura'
         }: ${factura.numeroFactura || `#${factura.id}`}`,
-        `ðŸ‘¤ ${etiquetaPersona}: ${detalle.persona.nombre}`,
+        `👤 ${etiquetaPersona}: ${detalle.persona.nombre}`,
         '',
-        'ðŸ“¦ PRODUCTOS:'
+        '📦 PRODUCTOS:'
       );
 
       for (const item of detalle.items) {
@@ -230,9 +230,9 @@ export default function DetalleFactura() {
         const unidad = esUnidad ? (item.cantidad === 1 ? 'unidad' : 'unidades') : item.unidad;
         const conector = esUnidad ? ' ' : ' de ';
         lineas.push(
-          `â€¢ ${formatearNumero(Number(item.cantidad) || 0, 2)} ${unidad}${conector}${
+          `• ${formatearNumero(Number(item.cantidad) || 0, 2)} ${unidad}${conector}${
             item.producto
-          }${item.estado ? ` (${item.estado})` : ''} â€” $${formatearNumero(
+          }${item.estado ? ` (${item.estado})` : ''} — $${formatearNumero(
             Number(item.subtotalUsd) || 0,
             4
           )}`
@@ -245,39 +245,39 @@ export default function DetalleFactura() {
       );
       const pagadoBs = detalle.abonos.reduce((acc, abono) => acc + (Number(abono.montoBs) || 0), 0);
 
-      lineas.push('', 'ðŸ’° RESUMEN DE PAGO');
+      lineas.push('', '💰 RESUMEN DE PAGO');
       if (descuentoRecibo > 0.0001) {
         lineas.push(
-          `â€¢ Subtotal productos: $${formatearNumero(totalUsd + descuentoRecibo, 4)}`,
-          `â€¢ Descuento: -$${formatearNumero(descuentoRecibo, 4)}`
+          `• Subtotal productos: $${formatearNumero(totalUsd + descuentoRecibo, 4)}`,
+          `• Descuento: -$${formatearNumero(descuentoRecibo, 4)}`
         );
       }
-      lineas.push(`â€¢ Total: $${formatearNumero(totalUsd, 4)}`);
+      lineas.push(`• Total: $${formatearNumero(totalUsd, 4)}`);
 
       if (pagadoUsd > 0.0001) {
-        lineas.push(`â€¢ Pagado: $${formatearNumero(pagadoUsd, 4)}`);
+        lineas.push(`• Pagado: $${formatearNumero(pagadoUsd, 4)}`);
       }
       if (mostrarBs && pagadoBs > 0.0001) {
-        lineas.push(`â€¢ Pagado en bolÃ­vares: Bs. ${formatearNumero(pagadoBs, 4)}`);
+        lineas.push(`• Pagado en bolívares: Bs. ${formatearNumero(pagadoBs, 4)}`);
       }
       if (detalle.saldoUsd > 0.0001) {
-        lineas.push(`â€¢ Saldo pendiente: $${formatearNumero(detalle.saldoUsd, 4)}`);
+        lineas.push(`• Saldo pendiente: $${formatearNumero(detalle.saldoUsd, 4)}`);
       }
 
-      let estadoLinea = `ðŸ“Œ Forma de pago: ${formaPago} Â· Estado: ${estadoTexto}`;
+      let estadoLinea = `📌 Forma de pago: ${formaPago} · Estado: ${estadoTexto}`;
       if (detalle.saldoUsd > 0.0001 && factura.fechaVencimiento) {
-        estadoLinea += ` Â· Vence: ${formatearFecha(factura.fechaVencimiento)}`;
+        estadoLinea += ` · Vence: ${formatearFecha(factura.fechaVencimiento)}`;
       }
       lineas.push('', estadoLinea);
 
-      lineas.push('', esCompra ? 'âœ¨ Â¡Gracias por su apoyo!' : 'âœ¨ Â¡Gracias por su compra!');
+      lineas.push('', esCompra ? '✨ ¡Gracias por su apoyo!' : '✨ ¡Gracias por su compra!');
 
       await Share.share({
         message: lineas.join('\n'),
         title: 'Recibo simple',
       });
     } catch (e: any) {
-      Alert.alert('No se pudo compartir', e?.message ?? 'IntÃ©ntalo de nuevo.');
+      Alert.alert('No se pudo compartir', e?.message ?? 'Inténtalo de nuevo.');
     } finally {
       setCompartiendoSimple(false);
     }
@@ -296,10 +296,10 @@ export default function DetalleFactura() {
       await cargar(false);
       Alert.alert(
         esCompra ? 'Compra anulada' : 'Venta anulada',
-        'El documento quedÃ³ anulado y se revirtieron stock, caja y abonos cuando correspondÃ­a.'
+        'El documento quedó anulado y se revirtieron stock, caja y abonos cuando correspondía.'
       );
     } catch (e: any) {
-      Alert.alert('No se pudo anular', e?.message ?? 'IntÃ©ntalo de nuevo.');
+      Alert.alert('No se pudo anular', e?.message ?? 'Inténtalo de nuevo.');
     } finally {
       setAnulandoDocumento(false);
     }
@@ -310,8 +310,8 @@ export default function DetalleFactura() {
     Alert.alert(
       esCompra ? 'Anular compra' : 'Anular venta',
       esCompra
-        ? 'Se revertirÃ¡ la entrada de mercancÃ­a, la caja y los pagos. Solo se permite si la mercancÃ­a no fue vendida ni mermada.'
-        : 'Se devolverÃ¡ la mercancÃ­a al stock, se liberarÃ¡n los lotes FIFO y se revertirÃ¡n caja y abonos.',
+        ? 'Se revertirá la entrada de mercancía, la caja y los pagos. Solo se permite si la mercancía no fue vendida ni mermada.'
+        : 'Se devolverá la mercancía al stock, se liberarán los lotes FIFO y se revertirán caja y abonos.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -319,12 +319,12 @@ export default function DetalleFactura() {
           style: 'destructive',
           onPress: () => {
             Alert.alert(
-              'ConfirmaciÃ³n final',
-              `Â¿Confirmas que deseas anular ${esCompra ? 'esta compra' : 'esta venta'}?`,
+              'Confirmación final',
+              `¿Confirmas que deseas anular ${esCompra ? 'esta compra' : 'esta venta'}?`,
               [
                 { text: 'No, volver', style: 'cancel' },
                 {
-                  text: 'SÃ­, anular',
+                  text: 'Sí, anular',
                   style: 'destructive',
                   onPress: () => {
                     void ejecutarAnulacionDocumento();
@@ -348,10 +348,10 @@ export default function DetalleFactura() {
       await cargar(false);
       Alert.alert(
         'Pago anulado',
-        'El movimiento se revirtiÃ³ en caja y el saldo del documento fue recalculado.'
+        'El movimiento se revirtió en caja y el saldo del documento fue recalculado.'
       );
     } catch (e: any) {
-      Alert.alert('No se pudo anular el pago', e?.message ?? 'IntÃ©ntalo de nuevo.');
+      Alert.alert('No se pudo anular el pago', e?.message ?? 'Inténtalo de nuevo.');
     } finally {
       setAnulandoAbonoId(null);
     }
@@ -360,7 +360,7 @@ export default function DetalleFactura() {
   const confirmarAnulacionAbono = (abonoId: number) => {
     Alert.alert(
       'Anular pago',
-      'Se revertirÃ¡ este pago en caja y se recalcularÃ¡ el saldo del documento.',
+      'Se revertirá este pago en caja y se recalculará el saldo del documento.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -368,12 +368,12 @@ export default function DetalleFactura() {
           style: 'destructive',
           onPress: () => {
             Alert.alert(
-              'ConfirmaciÃ³n final',
-              'Â¿Confirmas que deseas anular este pago?',
+              'Confirmación final',
+              '¿Confirmas que deseas anular este pago?',
               [
                 { text: 'No, volver', style: 'cancel' },
                 {
-                  text: 'SÃ­, anular',
+                  text: 'Sí, anular',
                   style: 'destructive',
                   onPress: () => {
                     void ejecutarAnulacionAbono(abonoId);
@@ -399,12 +399,12 @@ export default function DetalleFactura() {
     if (vencimientoEdicion.trim()) {
       vencimientoIso = parsearFechaInput(vencimientoEdicion);
       if (!vencimientoIso) {
-        Alert.alert('Vencimiento invÃ¡lido', 'Usa una fecha vÃ¡lida en formato AAAA-MM-DD.');
+        Alert.alert('Vencimiento inválido', 'Usa una fecha válida en formato AAAA-MM-DD.');
         return;
       }
       const errorVencimiento = validarVencimientoIso(vencimientoIso, detalle.factura.fechaEmision);
       if (errorVencimiento) {
-        Alert.alert('Vencimiento invÃ¡lido', errorVencimiento);
+        Alert.alert('Vencimiento inválido', errorVencimiento);
         return;
       }
     }
@@ -417,7 +417,7 @@ export default function DetalleFactura() {
         nota: notaEdicion,
       });
     } catch (e: any) {
-      Alert.alert('No se pudieron guardar los datos', e?.message ?? 'IntÃ©ntalo de nuevo.');
+      Alert.alert('No se pudieron guardar los datos', e?.message ?? 'Inténtalo de nuevo.');
       return;
     } finally {
       setGuardandoEdicion(false);
@@ -463,7 +463,7 @@ export default function DetalleFactura() {
 
     if (montoNum <= 0) {
       setMontoError('Escribe un monto mayor a 0.');
-      Alert.alert('Monto invÃ¡lido', 'Escribe un monto mayor a 0.');
+      Alert.alert('Monto inválido', 'Escribe un monto mayor a 0.');
       return;
     }
     if (montoNum > detalle.saldoUsd + 0.0001) {
@@ -474,21 +474,21 @@ export default function DetalleFactura() {
     }
     if (tasaAbonoNum <= 0) {
       setTasaAbonoError('Escribe una tasa mayor a 0.');
-      Alert.alert('Tasa invÃ¡lida', 'Escribe una tasa Bs/USD mayor a 0 para este pago.');
+      Alert.alert('Tasa inválida', 'Escribe una tasa Bs/USD mayor a 0 para este pago.');
       return;
     }
     if (esTransferencia && !/^(\d{4}|\d{6})$/.test(referencia.trim())) {
-      setReferenciaError('Escribe los Ãºltimos 4 o 6 dÃ­gitos de la operaciÃ³n.');
+      setReferenciaError('Escribe los últimos 4 o 6 dígitos de la operación.');
       Alert.alert(
-        'Faltan los dÃ­gitos',
-        'Para transferencias o pago mÃ³vil escribe los Ãºltimos 4 o 6 dÃ­gitos de la operaciÃ³n.'
+        'Faltan los dígitos',
+        'Para transferencias o pago móvil escribe los últimos 4 o 6 dígitos de la operación.'
       );
       return;
     }
     const fechaIso = parsearFechaInput(fechaAbono);
     if (!fechaIso) {
-      setFechaError('Usa una fecha vÃ¡lida en formato AAAA-MM-DD.');
-      Alert.alert('Fecha invÃ¡lida', 'Corrige la fecha antes de guardar el movimiento.');
+      setFechaError('Usa una fecha válida en formato AAAA-MM-DD.');
+      Alert.alert('Fecha inválida', 'Corrige la fecha antes de guardar el movimiento.');
       return;
     }
 
@@ -509,7 +509,7 @@ export default function DetalleFactura() {
       setGuardando(false);
     }
 
-    // El abono ya estÃ¡ guardado. La recarga es solo visual y nunca debe
+    // El abono ya está guardado. La recarga es solo visual y nunca debe
     // presentarse como un error de guardado.
     setModalVisible(false);
     setMonto('');
@@ -525,8 +525,8 @@ export default function DetalleFactura() {
     Alert.alert(
       esCompra ? 'Pago registrado' : 'Abono registrado',
       actualizado
-        ? 'La caja se actualizÃ³ correctamente.'
-        : 'El movimiento se guardÃ³, pero no se pudo refrescar el saldo. Vuelve a abrir la factura para verlo.'
+        ? 'La caja se actualizó correctamente.'
+        : 'El movimiento se guardó, pero no se pudo refrescar el saldo. Vuelve a abrir la factura para verlo.'
     );
   };
 
@@ -542,7 +542,7 @@ export default function DetalleFactura() {
     return (
       <View style={styles.center}>
         <EmptyState
-          icon="ðŸ§¾"
+          icon="🧾"
           title="Factura no encontrada"
           message="El documento no existe o fue eliminado."
           actionLabel="Volver"
@@ -579,7 +579,7 @@ export default function DetalleFactura() {
 
         <Divider />
 
-        <KeyValueRow label="EmisiÃ³n" value={formatearFecha(factura.fechaEmision)} />
+        <KeyValueRow label="Emisión" value={formatearFecha(factura.fechaEmision)} />
         <KeyValueRow
           label="Vencimiento"
           value={
@@ -609,7 +609,7 @@ export default function DetalleFactura() {
           value={<NumeroDecimal valor={Number(factura.totalUsd)} decimales={2} prefijo="$" />}
         />
         <KeyValueRow
-          label="Total en bolÃ­vares"
+          label="Total en bolívares"
           value={<NumeroDecimal valor={totalBs} decimales={2} prefijo="Bs. " />}
         />
         <Button
@@ -637,7 +637,17 @@ export default function DetalleFactura() {
             {detalle.costoVendidoUsd > 0.0001 ? (
               <>
                 <KeyValueRow
-                  label="Costo de lo vendido"
+                  label="Precio de venta"
+                  value={
+                    <NumeroDecimal
+                      valor={Number(detalle.factura.totalUsd) || 0}
+                      decimales={2}
+                      prefijo="$"
+                    />
+                  }
+                />
+                <KeyValueRow
+                  label="Precio de compra"
                   value={
                     <NumeroDecimal valor={detalle.costoVendidoUsd} decimales={2} prefijo="$" />
                   }
@@ -652,14 +662,14 @@ export default function DetalleFactura() {
                 <KeyValueRow label="Margen" value={`${formatearNumero(detalle.margenPct, 1)} %`} />
                 {detalle.saldoUsd > 0.0001 ? (
                   <Text style={styles.profitHint}>
-                    Ganancia devengada: la factura todavÃ­a tiene un saldo de $
+                    Ganancia devengada: la factura todavía tiene un saldo de $
                     {formatearNumero(detalle.saldoUsd, 2)}.
                   </Text>
                 ) : null}
               </>
             ) : (
               <Text style={styles.profitHint}>
-                Esta factura no tiene costo registrado, asÃ­ que no se puede calcular la ganancia.
+                Esta factura no tiene costo registrado, así que no se puede calcular la ganancia.
               </Text>
             )}
           </Card>
@@ -682,7 +692,7 @@ export default function DetalleFactura() {
                       style={styles.ajusteMonto}
                     />
                     <Text style={styles.ajusteDetalle}>
-                      {formatearFecha(ajuste.fecha)} Â· {ajuste.motivo}
+                      {formatearFecha(ajuste.fecha)} · {ajuste.motivo}
                     </Text>
                   </View>
                 </View>
@@ -702,10 +712,21 @@ export default function DetalleFactura() {
                 <Text style={styles.itemName}>{item.producto}</Text>
                 <Text style={styles.itemDetail}>
                   {item.cantidad} {item.unidad}
-                  {item.estado ? ` Â· ${item.estado}` : ''} Â·{' '}
+                  {item.estado ? ` · ${item.estado}` : ''} ·{' '}
                   <NumeroDecimal valor={Number(item.precioUnitarioUsd)} decimales={2} prefijo="$" />{' '}
                   c/u
                 </Text>
+                {!esCompra && Number(item.costoUnitarioUsd) > 0 ? (
+                  <Text style={styles.itemDetail}>
+                    Costo FIFO:{' '}
+                    <NumeroDecimal
+                      valor={Number(item.costoUnitarioUsd)}
+                      decimales={2}
+                      prefijo="$"
+                    />{' '}
+                    c/u
+                  </Text>
+                ) : null}
               </View>
               <NumeroDecimal
                 valor={Number(item.subtotalUsd)}
@@ -735,7 +756,7 @@ export default function DetalleFactura() {
                       style={styles.abonoAmount}
                     />
                     <Text style={styles.abonoDetail}>
-                      {etiquetaMetodo(abono.metodo)} Â· {formatearFechaHora(abono.fecha)}
+                      {etiquetaMetodo(abono.metodo)} · {formatearFechaHora(abono.fecha)}
                     </Text>
                     <NumeroDecimal
                       valor={Number(abono.tasaBsUsd ?? abono.tasaGlobalBsUsd) || tasaFactura}
@@ -754,7 +775,7 @@ export default function DetalleFactura() {
                     ) : null}
                     {abono.grupoPago ? (
                       <Text style={styles.grupoPago}>Pago cargado en lote</Text>
-                    ) : abono.referencia?.includes('Â·') ? (
+                    ) : abono.referencia?.includes('·') ? (
                       <Text style={styles.grupoPago}>Pago con varias referencias</Text>
                     ) : null}
                     <Pressable
@@ -789,7 +810,7 @@ export default function DetalleFactura() {
               style={styles.saldoValue}
             />
             <Text style={styles.saldoBs}>
-              â‰ˆ{' '}
+              ≈{' '}
               <NumeroDecimal valor={detalle.saldoUsd * tasaFactura} decimales={2} prefijo="Bs. " />
             </Text>
           </Card>
@@ -847,7 +868,7 @@ export default function DetalleFactura() {
             <Text style={styles.modalTitle}>{esCompra ? 'Registrar pago' : 'Registrar abono'}</Text>
             <Text style={styles.modalSubtitle}>
               Saldo pendiente: <NumeroDecimal valor={detalle.saldoUsd} decimales={2} prefijo="$" />{' '}
-              Â·{' '}
+              ·{' '}
               <NumeroDecimal
                 valor={tasaActual}
                 decimales={4}
@@ -863,7 +884,7 @@ export default function DetalleFactura() {
               showsVerticalScrollIndicator={false}
             >
               <Input
-                label="Tasa de este pago (Bs por dÃ³lar) *"
+                label="Tasa de este pago (Bs por dólar) *"
                 value={tasaAbono}
                 onChangeText={(valor) => {
                   setTasaAbono(valor);
@@ -876,7 +897,7 @@ export default function DetalleFactura() {
               />
 
               <Input
-                label="Monto a pagar en dÃ³lares *"
+                label="Monto a pagar en dólares *"
                 value={monto}
                 onChangeText={(valor) => {
                   setMonto(valor);
@@ -889,12 +910,12 @@ export default function DetalleFactura() {
               />
 
               <Select
-                label={esCompra ? 'Â¿De dÃ³nde sale el dinero?' : 'Â¿DÃ³nde entra el dinero?'}
+                label={esCompra ? '¿De dónde sale el dinero?' : '¿Dónde entra el dinero?'}
                 value={metodo}
                 options={[
-                  { label: 'Efectivo Bs', value: 'efectivo', icon: 'ðŸ’µ' },
-                  { label: 'Transferencia / Pago mÃ³vil', value: 'banco', icon: 'ðŸ¦' },
-                  { label: 'DÃ³lares', value: 'divisas', icon: 'ðŸ’µ' },
+                  { label: 'Efectivo Bs', value: 'efectivo', icon: '💵' },
+                  { label: 'Transferencia / Pago móvil', value: 'banco', icon: '🏦' },
+                  { label: 'Dólares', value: 'divisas', icon: '💵' },
                 ]}
                 onChange={(valor) => {
                   setMetodo(valor);
@@ -917,14 +938,14 @@ export default function DetalleFactura() {
 
               {esTransferencia ? (
                 <Input
-                  label="Ãšltimos 4 o 6 dÃ­gitos de la operaciÃ³n *"
+                  label="Últimos 4 o 6 dígitos de la operación *"
                   value={referencia}
                   onChangeText={(valor) => {
                     setReferencia(valor);
                     setReferenciaError(null);
                   }}
                   placeholder="Ej: 482913"
-                  hint="Escribe 4 o 6 dÃ­gitos segÃºn la operaciÃ³n. Obligatorio para transferencia o pago mÃ³vil."
+                  hint="Escribe 4 o 6 dígitos según la operación. Obligatorio para transferencia o pago móvil."
                   keyboardType="numeric"
                   maxLength={6}
                   error={referenciaError}
@@ -932,7 +953,7 @@ export default function DetalleFactura() {
               ) : null}
 
               <View style={styles.modalSummary}>
-                <Text style={styles.modalSummaryLabel}>Equivalente en bolÃ­vares</Text>
+                <Text style={styles.modalSummaryLabel}>Equivalente en bolívares</Text>
                 <NumeroDecimal
                   valor={montoNum * tasaAbonoNum}
                   decimales={2}
@@ -988,7 +1009,7 @@ export default function DetalleFactura() {
               value={vencimientoEdicion}
               onChangeText={setVencimientoEdicion}
               placeholder="AAAA-MM-DD"
-              hint="DÃ©jala vacÃ­a si el documento no tiene vencimiento."
+              hint="Déjala vacía si el documento no tiene vencimiento."
             />
 
             <Input

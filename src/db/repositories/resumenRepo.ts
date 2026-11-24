@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { startOfMonth, subMonths } from 'date-fns';
 import { db } from '../client';
-import { factura, facturaItem, merma, negocio, tasaCambio } from '../schema';
+import { factura, merma, negocio, tasaCambio } from '../schema';
 import { redondear } from '../../lib/numeros';
 import { obtenerBolsillos, listarMovimientos, type MovimientoCaja } from './cajaRepo';
 import { totalesGastos } from './gastoRepo';
@@ -83,12 +83,18 @@ export async function obtenerResumenDashboard(): Promise<ResumenDashboard | null
 
   const [ganancia] = await db
     .select({
-      total: sql<number>`COALESCE(SUM(
-        (factura_item.precio_unitario_usd - factura_item.costo_unitario_usd) * factura_item.cantidad
+      // Se usa el total de la factura (ya con descuentos aplicados), no la suma
+      // de precios de línea, para que un ajuste reduzca la ganancia real.
+      total: sql<number>`COALESCE(SUM(${factura.totalUsd}), 0) - COALESCE((
+        SELECT SUM(fi.costo_unitario_usd * fi.cantidad)
+        FROM factura_item fi
+        INNER JOIN factura f2 ON f2.id = fi.factura_id
+        WHERE f2.negocio_id = ${negocioActual.id}
+          AND f2.tipo = 'venta'
+          AND f2.estado <> 'anulada'
       ), 0)`,
     })
-    .from(facturaItem)
-    .innerJoin(factura, eq(facturaItem.facturaId, factura.id))
+    .from(factura)
     .where(
       and(
         eq(factura.negocioId, negocioActual.id),

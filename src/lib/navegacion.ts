@@ -7,13 +7,23 @@ export type SeccionMenu = 'dashboard' | 'facturas' | 'clientes' | 'compras' | 'c
 export function obtenerSeccion(pathname: string): SeccionMenu {
   const ruta = pathname.toLowerCase();
 
-  if (ruta.startsWith('/factura') || ruta.startsWith('/venta') || ruta.startsWith('/ganancias')) {
+  if (
+    ruta.startsWith('/factura') ||
+    ruta.startsWith('/venta') ||
+    ruta.startsWith('/ganancias') ||
+    ruta.startsWith('/cierres')
+  ) {
     return 'facturas';
   }
   if (ruta.startsWith('/compras') || ruta.startsWith('/compra') || ruta.startsWith('/merma')) {
     return 'compras';
   }
-  if (ruta.startsWith('/clientes') || ruta.startsWith('/cliente') || ruta.startsWith('/pedido')) {
+  if (
+    ruta.startsWith('/clientes') ||
+    ruta.startsWith('/cliente') ||
+    ruta.startsWith('/pedido') ||
+    ruta.startsWith('/cartera')
+  ) {
     return 'clientes';
   }
   if (

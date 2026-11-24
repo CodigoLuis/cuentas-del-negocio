@@ -43,6 +43,9 @@ export async function crearFacturaVenta(
   return registrarVenta(negocioId, clienteId, tasaId, items, opciones);
 }
 
-export async function listarFacturasVenta(negocioId: number) {
-  return obtenerFacturasVenta(negocioId);
+export async function listarFacturasVenta(
+  negocioId: number,
+  rango?: { desde: string | null; hasta: string | null }
+) {
+  return obtenerFacturasVenta(negocioId, rango);
 }

@@ -31,6 +31,7 @@ import {
   rangoSemanaActual,
   rangoTodo,
 } from '../src/lib/rangoFechas.ts';
+import { esOpcionActiva, obtenerSeccion } from '../src/lib/navegacion.ts';
 
 describe('redondear', () => {
   it('redondea a 4 decimales por defecto', () => {
@@ -550,5 +551,28 @@ describe('datos de cobro', () => {
       ),
       ''
     );
+  });
+});
+
+describe('submenú del drawer', () => {
+  it('mantiene el submenú correcto en las pantallas nuevas', () => {
+    assert.equal(obtenerSeccion('/cierres'), 'facturas');
+    assert.equal(obtenerSeccion('/cartera'), 'clientes');
+    assert.equal(obtenerSeccion('/jornada'), 'dashboard');
+    assert.equal(obtenerSeccion('/origen-dinero'), 'dashboard');
+  });
+
+  it('conserva los submenús existentes', () => {
+    assert.equal(obtenerSeccion('/factura/12'), 'facturas');
+    assert.equal(obtenerSeccion('/compra/nueva'), 'compras');
+    assert.equal(obtenerSeccion('/pedido/lista'), 'clientes');
+    assert.equal(obtenerSeccion('/producto/lista'), 'configuracion');
+  });
+
+  it('marca la opción activa también en sus pantallas hijas', () => {
+    assert.equal(esOpcionActiva('/factura/12', '/facturas'), true);
+    assert.equal(esOpcionActiva('/gasto/nuevo', '/gasto/lista'), true);
+    assert.equal(esOpcionActiva('/cartera', '/clientes'), false);
+    assert.equal(esOpcionActiva('/cierres', '/facturas'), false);
   });
 });

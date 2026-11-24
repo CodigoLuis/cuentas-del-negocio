@@ -46,10 +46,10 @@ export interface ResultadoAsignacionFifo {
 }
 
 /**
- * Reparte una cantidad entre lotes ya ordenados del mÃ¡s antiguo al mÃ¡s nuevo.
+ * Reparte una cantidad entre lotes ya ordenados del más antiguo al más nuevo.
  *
  * No lanza errores: devuelve `faltante` para que cada caso de uso decida si
- * rechaza la operaciÃ³n (merma) o la valora con el Ãºltimo costo conocido (venta
+ * rechaza la operación (merma) o la valora con el último costo conocido (venta
  * por encima del stock).
  */
 export function calcularAsignacionFifo(

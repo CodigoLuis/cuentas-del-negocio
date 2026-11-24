@@ -2,7 +2,6 @@ import { listarCompras } from '../db/repositories/compraRepo';
 import { gastosDelDia } from '../db/repositories/gastoRepo';
 import { obtenerFacturasVenta } from '../db/repositories/ventaRepo';
 import { requerirContexto } from './contextoService';
-import { fechaEnRango, rangoDia } from '../lib/rangoFechas';
 
 export interface JornadaResumen {
   fechaCompra: string;
@@ -40,14 +39,14 @@ export async function calcularJornada(
 ): Promise<JornadaResumen> {
   const contexto = await requerirContexto();
   const [compras, ventas, gastosCompra, gastosVenta] = await Promise.all([
-    listarCompras(contexto.negocio.id),
-    obtenerFacturasVenta(contexto.negocio.id),
+    listarCompras(contexto.negocio.id, { desde: fechaCompra, hasta: fechaCompra }),
+    obtenerFacturasVenta(contexto.negocio.id, { desde: fechaVenta, hasta: fechaVenta }),
     gastosDelDia(contexto.negocio.id, fechaCompra),
     gastosDelDia(contexto.negocio.id, fechaVenta),
   ]);
 
-  const comprasDia = compras.filter((compra) => fechaEnRango(compra.fecha, rangoDia(fechaCompra)));
-  const ventasDia = ventas.filter((venta) => fechaEnRango(venta.fecha, rangoDia(fechaVenta)));
+  const comprasDia = compras;
+  const ventasDia = ventas;
 
   const comprasTotalUsd = redondear4(
     comprasDia.reduce((acc, compra) => acc + (Number(compra.total) || 0), 0)

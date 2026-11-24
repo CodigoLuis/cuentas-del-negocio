@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
 import { db } from '../client';
 import {
   abono,
@@ -308,7 +308,22 @@ export async function registrarVenta(
 }
 
 /** Facturas de venta del negocio con saldo pendiente y estado visual. */
-export async function obtenerFacturasVenta(negocioId: number): Promise<FacturaVentaListado[]> {
+export async function obtenerFacturasVenta(
+  negocioId: number,
+  rango?: { desde: string | null; hasta: string | null }
+): Promise<FacturaVentaListado[]> {
+  const condiciones: SQL[] = [
+    eq(factura.negocioId, negocioId),
+    eq(factura.tipo, 'venta'),
+    sql`factura.estado <> 'anulada'`,
+  ];
+  if (rango?.desde) {
+    condiciones.push(sql`date(${factura.fechaEmision}, 'localtime') >= ${rango.desde}`);
+  }
+  if (rango?.hasta) {
+    condiciones.push(sql`date(${factura.fechaEmision}, 'localtime') <= ${rango.hasta}`);
+  }
+
   const filas = await db
     .select({
       id: factura.id,
@@ -330,13 +345,7 @@ export async function obtenerFacturasVenta(negocioId: number): Promise<FacturaVe
     })
     .from(factura)
     .innerJoin(persona, eq(factura.personaId, persona.id))
-    .where(
-      and(
-        eq(factura.negocioId, negocioId),
-        eq(factura.tipo, 'venta'),
-        sql`factura.estado <> 'anulada'`
-      )
-    )
+    .where(and(...condiciones))
     .orderBy(desc(factura.fechaEmision), desc(factura.id));
 
   return filas.map((fila) => {

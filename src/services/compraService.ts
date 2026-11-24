@@ -40,6 +40,9 @@ export async function crearCompra(data: RegistrarCompraData) {
   return registrarCompra(data);
 }
 
-export async function listarComprasNegocio(negocioId: number) {
-  return listarCompras(negocioId);
+export async function listarComprasNegocio(
+  negocioId: number,
+  rango?: { desde: string | null; hasta: string | null }
+) {
+  return listarCompras(negocioId, rango);
 }
