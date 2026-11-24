@@ -30,6 +30,7 @@ export interface PedidoItemListado {
   estadoId: number | null;
   estado: string | null;
   cantidad: number;
+  cantidadEntregada: number | null;
   precioEstimadoUsd: number;
   nota: string | null;
 }
@@ -143,6 +144,7 @@ export async function listarPedidos(negocioId: number): Promise<PedidoListado[]>
       estadoId: pedidoItem.estadoId,
       estado: estadoProducto.nombre,
       cantidad: pedidoItem.cantidad,
+      cantidadEntregada: pedidoItem.cantidadEntregada,
       precioEstimadoUsd: pedidoItem.precioEstimadoUsd,
       nota: pedidoItem.nota,
     })
@@ -163,6 +165,10 @@ export async function listarPedidos(negocioId: number): Promise<PedidoListado[]>
       estadoId: fila.estadoId ?? null,
       estado: fila.estado ?? null,
       cantidad: Number(fila.cantidad) || 0,
+      cantidadEntregada:
+        fila.cantidadEntregada === null || fila.cantidadEntregada === undefined
+          ? null
+          : Number(fila.cantidadEntregada) || 0,
       precioEstimadoUsd: Number(fila.precioEstimadoUsd) || 0,
       nota: fila.nota,
     });
@@ -240,10 +246,10 @@ export async function marcarPedidoFacturado(pedidoId: number, facturaId: number)
   }
 }
 
-/** Guarda los precios acordados de cada línea antes de facturar el pedido. */
+/** Guarda los precios y cantidades entregadas antes de facturar el pedido. */
 export async function actualizarPreciosPedido(
   pedidoId: number,
-  precios: { itemId: number; precioUsd: number }[]
+  precios: { itemId: number; precioUsd: number; cantidadEntregada?: number | null }[]
 ): Promise<void> {
   if (precios.length === 0) {
     throw new Error('El pedido no tiene productos para facturar.');
@@ -254,10 +260,25 @@ export async function actualizarPreciosPedido(
       if (!Number.isFinite(precio.precioUsd) || precio.precioUsd <= 0) {
         throw new Error('Cada producto necesita un precio mayor a 0.');
       }
+      if (
+        precio.cantidadEntregada !== undefined &&
+        precio.cantidadEntregada !== null &&
+        (!Number.isFinite(precio.cantidadEntregada) || precio.cantidadEntregada <= 0)
+      ) {
+        throw new Error('Cada cantidad entregada debe ser mayor a 0.');
+      }
 
       const actualizados = await tx
         .update(pedidoItem)
-        .set({ precioEstimadoUsd: redondear(precio.precioUsd, 4) })
+        .set({
+          precioEstimadoUsd: redondear(precio.precioUsd, 4),
+          ...(precio.cantidadEntregada !== undefined
+            ? {
+                cantidadEntregada:
+                  precio.cantidadEntregada === null ? null : redondear(precio.cantidadEntregada, 4),
+              }
+            : {}),
+        })
         .where(and(eq(pedidoItem.id, precio.itemId), eq(pedidoItem.pedidoId, pedidoId)))
         .returning({ id: pedidoItem.id });
 

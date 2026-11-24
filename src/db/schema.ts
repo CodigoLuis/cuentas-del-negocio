@@ -256,6 +256,8 @@ export const pedidoItem = sqliteTable(
       .references(() => productoBase.id),
     estadoId: integer('estado_id').references(() => estadoProducto.id),
     cantidad: real('cantidad').notNull(),
+    /** Cantidad realmente entregada; si es menor, el pedido queda parcial. */
+    cantidadEntregada: real('cantidad_entregada'),
     precioEstimadoUsd: real('precio_estimado_usd'),
     nota: text('nota'),
   },

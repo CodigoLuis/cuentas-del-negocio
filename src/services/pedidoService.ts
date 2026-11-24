@@ -32,7 +32,7 @@ export async function marcarPedidoFactura(pedidoId: number, facturaId: number) {
 /** Guarda los precios por producto antes de abrir la venta. */
 export async function guardarPreciosPedido(
   pedidoId: number,
-  precios: { itemId: number; precioUsd: number }[]
+  precios: { itemId: number; precioUsd: number; cantidadEntregada?: number | null }[]
 ) {
   return actualizarPreciosPedido(pedidoId, precios);
 }

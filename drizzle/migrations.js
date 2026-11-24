@@ -12,6 +12,7 @@ import m0007 from './0007_grupo_pago.sql';
 import m0008 from './0008_ajuste_factura.sql';
 import m0009 from './0009_pedido_factura.sql';
 import m0010 from './0010_estados_mercado_final.sql';
+import m0011 from './0011_pedido_cantidad_entregada.sql';
 
   export default {
     journal,
@@ -26,7 +27,8 @@ m0006,
 m0007,
 m0008,
 m0009,
-m0010
+m0010,
+m0011
     }
   }
   

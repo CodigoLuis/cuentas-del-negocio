@@ -30,13 +30,16 @@ interface MenuItem {
 const MENUS_DINAMICOS: Record<string, MenuItem[]> = {
   dashboard: [
     { title: 'Resumen General', icon: '🏠', route: '/dashboard' },
+    { title: 'Jornada', icon: '📅', route: '/jornada' },
     { title: 'Análisis del negocio', icon: '📊', route: '/analisis' },
+    { title: 'Origen del dinero', icon: '🔎', route: '/origen-dinero' },
     { title: 'Caja y Bolsillos', icon: '💰', route: '/caja/movimientos' },
     { title: 'Datos de cobro', icon: '💳', route: '/cobro/datos' },
   ],
   facturas: [
     { title: 'Facturas de ventas', icon: '🧾', route: '/facturas' },
     { title: 'Nueva Venta', icon: '➕', route: '/venta/nueva' },
+    { title: 'Cierre por fechas', icon: '🗓️', route: '/cierres' },
     { title: 'Ganancias', icon: '📈', route: '/ganancias' },
   ],
   compras: [
@@ -46,6 +49,7 @@ const MENUS_DINAMICOS: Record<string, MenuItem[]> = {
   ],
   clientes: [
     { title: 'Directorio', icon: '👥', route: '/clientes' },
+    { title: 'Cartera por fecha', icon: '💳', route: '/cartera' },
     { title: 'Nuevo Cliente/Proveedor', icon: '➕', route: '/cliente/nuevo' },
     { title: 'Pedidos y Encargos', icon: '📝', route: '/pedido/lista' },
   ],
@@ -265,6 +269,10 @@ export default function RootLayout() {
             />
             <Drawer.Screen name="caja/movimientos" options={{ title: 'Caja y Bolsillos' }} />
             <Drawer.Screen name="caja/ingreso" options={{ title: 'Registrar ingreso' }} />
+            <Drawer.Screen name="jornada" options={{ title: 'Jornada' }} />
+            <Drawer.Screen name="cartera" options={{ title: 'Cartera por fecha' }} />
+            <Drawer.Screen name="origen-dinero" options={{ title: 'Origen del dinero' }} />
+            <Drawer.Screen name="cierres" options={{ title: 'Cierre por fechas' }} />
             <Drawer.Screen name="ganancias" options={{ title: 'Ganancias' }} />
             <Drawer.Screen name="analisis" options={{ title: 'Análisis del negocio' }} />
             <Drawer.Screen name="conversion/nueva" options={{ title: 'Cambiar moneda' }} />

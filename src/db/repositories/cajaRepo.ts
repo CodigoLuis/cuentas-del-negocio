@@ -1,6 +1,6 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { db } from '../client';
-import { cajaMovimiento, tasaCambio } from '../schema';
+import { abono, cajaMovimiento, factura, tasaCambio } from '../schema';
 import { redondear } from '../../lib/numeros';
 
 export type Moneda = 'USD' | 'VES';
@@ -186,4 +186,102 @@ export async function registrarIngresoManual(data: IngresoManualData): Promise<n
     .returning({ id: cajaMovimiento.id });
 
   return movimiento.id;
+}
+
+function diaSiguiente(dia: string): string {
+  const fecha = new Date(`${dia}T12:00:00`);
+  if (Number.isNaN(fecha.getTime())) return dia;
+  fecha.setDate(fecha.getDate() + 1);
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const numero = String(fecha.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${numero}`;
+}
+
+export interface OrigenDineroFila {
+  origen: string;
+  entradasUsd: number;
+  salidasUsd: number;
+  entradasBs: number;
+  salidasBs: number;
+}
+
+/**
+ * Agrupa los movimientos de caja por origen para responder de dónde viene y
+ * a dónde va el dinero. Las conversiones se muestran aparte porque no son
+ * ingreso ni gasto.
+ */
+export async function resumenOrigenDinero(
+  negocioId: number,
+  desde: string | null,
+  hasta: string | null
+): Promise<OrigenDineroFila[]> {
+  const filtros = [eq(cajaMovimiento.negocioId, negocioId)];
+  if (desde) filtros.push(gte(cajaMovimiento.fecha, desde));
+  if (hasta) filtros.push(lt(cajaMovimiento.fecha, diaSiguiente(hasta)));
+
+  const movimientos = await db
+    .select({
+      tipo: cajaMovimiento.tipo,
+      moneda: cajaMovimiento.moneda,
+      monto: cajaMovimiento.monto,
+      montoUsdEquivalente: cajaMovimiento.montoUsdEquivalente,
+      referenciaTipo: cajaMovimiento.referenciaTipo,
+      facturaTipo: factura.tipo,
+    })
+    .from(cajaMovimiento)
+    .leftJoin(
+      abono,
+      and(eq(cajaMovimiento.referenciaTipo, 'abono'), eq(cajaMovimiento.referenciaId, abono.id))
+    )
+    .leftJoin(factura, eq(abono.facturaId, factura.id))
+    .where(and(...filtros));
+
+  const mapa = new Map<string, OrigenDineroFila>();
+
+  for (const movimiento of movimientos) {
+    const entrada = esEntrada(movimiento.tipo);
+    const origen = (() => {
+      if (movimiento.tipo.startsWith('conversion')) return 'Conversiones';
+      if (movimiento.referenciaTipo === 'compra') return 'Compras de mercancía';
+      if (movimiento.referenciaTipo === 'gasto') return 'Gastos';
+      if (movimiento.referenciaTipo === 'ajuste') return 'Ajustes y devoluciones';
+      if (movimiento.referenciaTipo === 'abono') {
+        return movimiento.facturaTipo === 'compra' ? 'Pagos a proveedores' : 'Cobros de ventas';
+      }
+      if (movimiento.referenciaTipo === 'ingreso_manual') return 'Ingresos manuales';
+      return 'Otros movimientos';
+    })();
+
+    const fila = mapa.get(origen) ?? {
+      origen,
+      entradasUsd: 0,
+      salidasUsd: 0,
+      entradasBs: 0,
+      salidasBs: 0,
+    };
+
+    const monto = Number(movimiento.monto) || 0;
+    const usd = Number(movimiento.montoUsdEquivalente) || (movimiento.moneda === 'USD' ? monto : 0);
+
+    if (entrada) {
+      fila.entradasUsd += usd;
+      if (movimiento.moneda === 'VES') fila.entradasBs += monto;
+    } else {
+      fila.salidasUsd += usd;
+      if (movimiento.moneda === 'VES') fila.salidasBs += monto;
+    }
+
+    mapa.set(origen, fila);
+  }
+
+  return Array.from(mapa.values())
+    .map((fila) => ({
+      ...fila,
+      entradasUsd: redondear(fila.entradasUsd, 4),
+      salidasUsd: redondear(fila.salidasUsd, 4),
+      entradasBs: redondear(fila.entradasBs, 4),
+      salidasBs: redondear(fila.salidasBs, 4),
+    }))
+    .sort((a, b) => b.entradasUsd + b.salidasUsd - (a.entradasUsd + a.salidasUsd));
 }

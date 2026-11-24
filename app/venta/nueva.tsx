@@ -56,7 +56,7 @@ interface LineaVenta {
 }
 
 function categoriaDe(producto: ProductoConStock): string {
-  return producto.categoria?.trim() || 'Sin categoría';
+  return producto.categoria?.trim() || 'Sin categorÃ­a';
 }
 
 export default function NuevaVenta() {
@@ -123,7 +123,7 @@ export default function NuevaVenta() {
             estadoId: item.estadoId,
             nombre: item.producto,
             unidad: item.unidad,
-            cantidad: item.cantidad,
+            cantidad: item.cantidadEntregada ?? item.cantidad,
             precioUnitarioUsd: item.precioEstimadoUsd || 0,
           }))
         );
@@ -200,21 +200,21 @@ export default function NuevaVenta() {
     const precioNum = parsearMonto(precio);
 
     if (!cantidadNum || cantidadNum <= 0) {
-      Alert.alert('Cantidad inválida', 'Escribe una cantidad mayor a 0.');
+      Alert.alert('Cantidad invÃ¡lida', 'Escribe una cantidad mayor a 0.');
       return;
     }
     if (precioNum === null || precioNum < 0) {
-      Alert.alert('Precio inválido', 'Escribe un precio válido.');
+      Alert.alert('Precio invÃ¡lido', 'Escribe un precio vÃ¡lido.');
       return;
     }
 
     if (cantidadNum > producto.stock) {
       Alert.alert(
         'Aviso de stock',
-        `Estás vendiendo ${cantidadNum} ${producto.unidadDefault} y el stock registrado es ${producto.stock}. ¿Continuar?`,
+        `EstÃ¡s vendiendo ${cantidadNum} ${producto.unidadDefault} y el stock registrado es ${producto.stock}. Â¿Continuar?`,
         [
           { text: 'Cancelar', style: 'cancel' },
-          { text: 'Sí, continuar', onPress: () => agregarLinea(cantidadNum, precioNum) },
+          { text: 'SÃ­, continuar', onPress: () => agregarLinea(cantidadNum, precioNum) },
         ]
       );
       return;
@@ -243,11 +243,11 @@ export default function NuevaVenta() {
     const precioNum = parsearMonto(precioEdicion) ?? 0;
 
     if (cantidadNum <= 0) {
-      Alert.alert('Cantidad inválida', 'Escribe una cantidad mayor a 0.');
+      Alert.alert('Cantidad invÃ¡lida', 'Escribe una cantidad mayor a 0.');
       return;
     }
     if (precioNum <= 0) {
-      Alert.alert('Precio inválido', 'Escribe un precio mayor a 0.');
+      Alert.alert('Precio invÃ¡lido', 'Escribe un precio mayor a 0.');
       return;
     }
 
@@ -285,26 +285,26 @@ export default function NuevaVenta() {
     vencimientoIso: string | null;
   } | null => {
     if (!contexto?.tasa) {
-      Alert.alert('Falta la tasa', 'Registra la tasa del día antes de facturar.');
+      Alert.alert('Falta la tasa', 'Registra la tasa del dÃ­a antes de facturar.');
       return null;
     }
     if (!cliente) {
-      Alert.alert('Falta el cliente', 'Selecciona a quién le estás vendiendo.');
+      Alert.alert('Falta el cliente', 'Selecciona a quiÃ©n le estÃ¡s vendiendo.');
       return null;
     }
     if (items.length === 0) {
-      Alert.alert('Factura vacía', 'Agrega al menos un producto.');
+      Alert.alert('Factura vacÃ­a', 'Agrega al menos un producto.');
       return null;
     }
     if (!tasaAplicada || tasaAplicada <= 0) {
-      Alert.alert('Tasa inválida', 'Escribe una tasa Bs/USD mayor a 0 para esta venta.');
+      Alert.alert('Tasa invÃ¡lida', 'Escribe una tasa Bs/USD mayor a 0 para esta venta.');
       return null;
     }
 
     const fechaIso = parsearFechaInput(fecha);
     if (!fechaIso) {
-      setFechaError('Usa una fecha válida en formato AAAA-MM-DD.');
-      Alert.alert('Fecha inválida', 'Corrige la fecha antes de guardar la venta.');
+      setFechaError('Usa una fecha vÃ¡lida en formato AAAA-MM-DD.');
+      Alert.alert('Fecha invÃ¡lida', 'Corrige la fecha antes de guardar la venta.');
       return null;
     }
 
@@ -312,23 +312,23 @@ export default function NuevaVenta() {
     if (formaPago === 'credito' && fechaVencimiento.trim()) {
       vencimientoIso = parsearFechaInput(fechaVencimiento);
       if (!vencimientoIso) {
-        setVencimientoError('Usa una fecha válida en formato AAAA-MM-DD.');
-        Alert.alert('Vencimiento inválido', 'Corrige la fecha de vencimiento antes de guardar.');
+        setVencimientoError('Usa una fecha vÃ¡lida en formato AAAA-MM-DD.');
+        Alert.alert('Vencimiento invÃ¡lido', 'Corrige la fecha de vencimiento antes de guardar.');
         return null;
       }
       const errorVencimiento = validarVencimientoIso(vencimientoIso, fechaIso);
       if (errorVencimiento) {
         setVencimientoError(errorVencimiento);
-        Alert.alert('Vencimiento inválido', errorVencimiento);
+        Alert.alert('Vencimiento invÃ¡lido', errorVencimiento);
         return null;
       }
     }
 
     if (formaPago === 'transferencia' && !referenciaPago.trim()) {
-      setReferenciaError('Escribe el código o referencia de la operación.');
+      setReferenciaError('Escribe el cÃ³digo o referencia de la operaciÃ³n.');
       Alert.alert(
         'Falta la referencia',
-        'Para el pago por transferencia escribe el código de la operación.'
+        'Para el pago por transferencia escribe el cÃ³digo de la operaciÃ³n.'
       );
       return null;
     }
@@ -344,11 +344,11 @@ export default function NuevaVenta() {
   const cancelarOperacion = () => {
     Alert.alert(
       'Cancelar venta',
-      'Se descartarán los datos que llevas en este formulario.',
+      'Se descartarÃ¡n los datos que llevas en este formulario.',
       [
         { text: 'Seguir editando', style: 'cancel' },
         {
-          text: 'Sí, cancelar',
+          text: 'SÃ­, cancelar',
           style: 'destructive',
           onPress: () => {
             setModalConfirmacion(false);
@@ -421,7 +421,7 @@ export default function NuevaVenta() {
       setGuardando(false);
     }
 
-    // La factura ya está guardada. La limpieza y la navegación van fuera del
+    // La factura ya estÃ¡ guardada. La limpieza y la navegaciÃ³n van fuera del
     // try para no mostrar un error de guardado si falla la pantalla siguiente.
     setModalConfirmacion(false);
     limpiarFormulario();
@@ -475,7 +475,7 @@ export default function NuevaVenta() {
         />
         {clientes.length === 0 ? (
           <EmptyState
-            icon="👤"
+            icon="ðŸ‘¤"
             title="No hay clientes"
             message="Crea un cliente para poder emitir la factura."
             actionLabel="Crear cliente"
@@ -504,21 +504,21 @@ export default function NuevaVenta() {
         <SectionTitle title="2. Producto" />
         {productos.length === 0 ? (
           <EmptyState
-            icon="📦"
-            title="Catálogo vacío"
-            message="Registra los productos desde Configuración antes de vender."
+            icon="ðŸ“¦"
+            title="CatÃ¡logo vacÃ­o"
+            message="Registra los productos desde ConfiguraciÃ³n antes de vender."
           />
         ) : (
           <Card style={styles.formCard}>
             <Select
-              label="Categoría"
+              label="CategorÃ­a"
               value={categoriaFiltro}
               options={categorias.map((categoria) => ({
-                label: categoria === 'todas' ? 'Todas las categorías' : categoria,
+                label: categoria === 'todas' ? 'Todas las categorÃ­as' : categoria,
                 value: categoria,
               }))}
               onChange={cambiarCategoria}
-              hint="Filtra los productos para encontrar más rápido el que vas a vender."
+              hint="Filtra los productos para encontrar mÃ¡s rÃ¡pido el que vas a vender."
             />
 
             <Select
@@ -528,7 +528,7 @@ export default function NuevaVenta() {
                 label: `${item.nombre} (${item.stock} ${item.unidadDefault})`,
                 value: item.id,
                 disabled: item.stock <= 0,
-                icon: item.stock <= 0 ? '🚫' : undefined,
+                icon: item.stock <= 0 ? 'ðŸš«' : undefined,
               }))}
               onChange={(id) => setProducto(productos.find((item) => item.id === id) ?? null)}
               placeholder="Selecciona un producto"
@@ -545,7 +545,7 @@ export default function NuevaVenta() {
               searchable
               hint={
                 estados.length === 0
-                  ? 'No hay estados. Puedes continuar sin estado o crearlos en Configuración.'
+                  ? 'No hay estados. Puedes continuar sin estado o crearlos en ConfiguraciÃ³n.'
                   : undefined
               }
             />
@@ -577,8 +577,8 @@ export default function NuevaVenta() {
                 {producto.preciosCompraUsd.length > 0 ? (
                   <>
                     <Text style={styles.costHint}>
-                      Último precio de compra: ${formatearNumero(producto.preciosCompraUsd[0], 4)} /{' '}
-                      {producto.unidadDefault ?? 'kg'}
+                      Ãšltimo precio de compra: ${formatearNumero(producto.preciosCompraUsd[0], 4)}{' '}
+                      / {producto.unidadDefault ?? 'kg'}
                     </Text>
                     {producto.preciosCompraUsd.length > 1 ? (
                       <Text style={styles.costHintSecondary}>
@@ -586,7 +586,7 @@ export default function NuevaVenta() {
                         {producto.preciosCompraUsd
                           .slice(1)
                           .map((precio) => `$${formatearNumero(precio, 4)}`)
-                          .join(' · ')}
+                          .join(' Â· ')}
                       </Text>
                     ) : null}
                   </>
@@ -609,14 +609,14 @@ export default function NuevaVenta() {
 
         <SectionTitle title="3. Productos agregados" />
         {items.length === 0 ? (
-          <Text style={styles.emptyText}>Todavía no has agregado productos.</Text>
+          <Text style={styles.emptyText}>TodavÃ­a no has agregado productos.</Text>
         ) : (
           items.map((item, index) => (
             <Card key={`${item.productoBaseId}-${index}`} style={styles.lineCard}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.lineTitle}>{item.nombre}</Text>
                 <Text style={styles.lineSubtitle}>
-                  {item.cantidad} {item.unidad} ×{' '}
+                  {item.cantidad} {item.unidad} Ã—{' '}
                   <NumeroDecimal valor={item.precioUnitarioUsd} decimales={2} prefijo="$" />
                 </Text>
               </View>
@@ -642,19 +642,19 @@ export default function NuevaVenta() {
 
         {items.some((item) => item.precioUnitarioUsd <= 0) ? (
           <Text style={styles.priceWarning}>
-            Hay líneas con precio $0. Tocá “Editar” en la línea para completar el precio antes de
-            emitir.
+            Hay lÃ­neas con precio $0. TocÃ¡ â€œEditarâ€ en la lÃ­nea para completar el precio antes
+            de emitir.
           </Text>
         ) : null}
 
         <View style={styles.totalBox}>
           <Text style={styles.totalLabel}>TOTAL DE LA VENTA</Text>
           <View style={styles.totalRow}>
-            <Text style={styles.totalRowLabel}>Dólares</Text>
+            <Text style={styles.totalRowLabel}>DÃ³lares</Text>
             <NumeroDecimal valor={total} decimales={4} prefijo="$" style={styles.totalValue} />
           </View>
           <View style={styles.totalRow}>
-            <Text style={styles.totalRowLabel}>Bolívares</Text>
+            <Text style={styles.totalRowLabel}>BolÃ­vares</Text>
             <NumeroDecimal
               valor={total * tasaAplicada}
               decimales={4}
@@ -690,7 +690,7 @@ export default function NuevaVenta() {
             hint={
               formaPago === 'credito'
                 ? 'La factura queda pendiente y se cobra con abonos.'
-                : 'Se registrará el pago completo en la caja al emitir la factura.'
+                : 'Se registrarÃ¡ el pago completo en la caja al emitir la factura.'
             }
           />
           {formaPago === 'credito' ? (
@@ -702,7 +702,7 @@ export default function NuevaVenta() {
                 setVencimientoError(null);
               }}
               placeholder="AAAA-MM-DD"
-              hint="Si la indicas, el panel contará la factura como vencida al pasar esa fecha."
+              hint="Si la indicas, el panel contarÃ¡ la factura como vencida al pasar esa fecha."
               error={vencimientoError}
             />
           ) : null}
@@ -712,28 +712,28 @@ export default function NuevaVenta() {
         <Card style={styles.formCard}>
           {formaPago === 'credito' ? (
             <Text style={styles.paymentHint}>
-              Factura a crédito: no se registra un pago ahora. Se cobra con abonos.
+              Factura a crÃ©dito: no se registra un pago ahora. Se cobra con abonos.
             </Text>
           ) : (
             <>
               <Text style={styles.paymentHint}>
                 {formaPago === 'transferencia'
-                  ? 'Se registrará el pago completo al emitir la factura.'
-                  : `Se registrará el pago completo en ${
-                      formaPago === 'efectivo_usd' ? 'dólares' : 'bolívares'
+                  ? 'Se registrarÃ¡ el pago completo al emitir la factura.'
+                  : `Se registrarÃ¡ el pago completo en ${
+                      formaPago === 'efectivo_usd' ? 'dÃ³lares' : 'bolÃ­vares'
                     } al emitir la factura.`}
               </Text>
-              <Text style={styles.paymentPaid}>✓ Se marcará como pagada al emitir</Text>
+              <Text style={styles.paymentPaid}>âœ“ Se marcarÃ¡ como pagada al emitir</Text>
               {formaPago === 'transferencia' ? (
                 <Input
-                  label="Código de la operación *"
+                  label="CÃ³digo de la operaciÃ³n *"
                   value={referenciaPago}
                   onChangeText={(valor) => {
                     setReferenciaPago(valor);
                     setReferenciaError(null);
                   }}
                   placeholder="Ej: 482913"
-                  hint="Código o referencia de la transferencia bancaria."
+                  hint="CÃ³digo o referencia de la transferencia bancaria."
                   maxLength={40}
                   error={referenciaError}
                 />
@@ -743,11 +743,11 @@ export default function NuevaVenta() {
 
           <View style={styles.paymentTotals}>
             <KeyValueRow
-              label="Total en dólares"
+              label="Total en dÃ³lares"
               value={<NumeroDecimal valor={total} decimales={4} prefijo="$" />}
             />
             <KeyValueRow
-              label="Total en bolívares"
+              label="Total en bolÃ­vares"
               value={<NumeroDecimal valor={total * tasaAplicada} decimales={4} prefijo="Bs. " />}
             />
           </View>
@@ -765,7 +765,7 @@ export default function NuevaVenta() {
           onPress={cancelarOperacion}
           style={{ marginTop: 10 }}
         />
-        <View style={{ height: 30 }} />
+        <View style={{ height: 90 }} />
 
         <Modal
           visible={modalLinea}
@@ -778,7 +778,7 @@ export default function NuevaVenta() {
             style={styles.modalOverlay}
           >
             <View style={styles.modalContent}>
-              <Text style={styles.modalTitle}>Editar línea</Text>
+              <Text style={styles.modalTitle}>Editar lÃ­nea</Text>
               <Text style={styles.modalSubtitle}>
                 {lineaEditando !== null ? items[lineaEditando]?.nombre : ''}
               </Text>
@@ -814,21 +814,21 @@ export default function NuevaVenta() {
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Revisa la venta</Text>
               <Text style={styles.modalSubtitle}>
-                Confirma que todo está correcto antes de emitir la factura. Si algo no cuadra,
+                Confirma que todo estÃ¡ correcto antes de emitir la factura. Si algo no cuadra,
                 vuelve al formulario.
               </Text>
 
               <ScrollView style={styles.confirmScroll} showsVerticalScrollIndicator={false}>
-                <KeyValueRow label="Cliente" value={cliente?.nombre ?? '—'} />
+                <KeyValueRow label="Cliente" value={cliente?.nombre ?? 'â€”'} />
                 <KeyValueRow
-                  label="Cédula / Teléfono"
-                  value={cliente ? descripcionPersona(cliente) : '—'}
+                  label="CÃ©dula / TelÃ©fono"
+                  value={cliente ? descripcionPersona(cliente) : 'â€”'}
                 />
                 <KeyValueRow label="Productos" value={`${items.length}`} />
                 <View style={styles.confirmProducts}>
                   {items.map((item, index) => (
                     <Text key={`${item.productoBaseId}-${index}`} style={styles.confirmProductLine}>
-                      • {item.cantidad} {item.unidad} {item.nombre} — $
+                      â€¢ {item.cantidad} {item.unidad} {item.nombre} â€” $
                       {formatearMoneda(item.cantidad * item.precioUnitarioUsd)}
                     </Text>
                   ))}
@@ -891,7 +891,7 @@ export default function NuevaVenta() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 20, paddingBottom: 60 },
+  content: { padding: 20, paddingBottom: 100 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.bg },
   rateBox: {
     backgroundColor: COLORS.infoBg,

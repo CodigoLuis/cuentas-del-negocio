@@ -44,6 +44,12 @@ function tonoEstado(estado: EstadoPedido): 'success' | 'danger' | 'warning' {
   return 'warning';
 }
 
+function esParcial(pedido: PedidoListado): boolean {
+  return pedido.items.some(
+    (item) => item.cantidadEntregada !== null && item.cantidadEntregada < item.cantidad
+  );
+}
+
 export default function ListaPedidos() {
   const router = useRouter();
   const [pedidos, setPedidos] = useState<PedidoListado[]>([]);
@@ -120,7 +126,9 @@ export default function ListaPedidos() {
     );
   };
 
-  const facturarPedido = async (precios: { itemId: number; precioUsd: number }[]) => {
+  const facturarPedido = async (
+    precios: { itemId: number; precioUsd: number; cantidadEntregada: number }[]
+  ) => {
     if (!pedidoParaFacturar) return;
     const pedidoId = pedidoParaFacturar.id;
     await guardarPreciosPedido(pedidoId, precios);
@@ -207,7 +215,10 @@ export default function ListaPedidos() {
                   <Text style={styles.pedidoTelefono}>Tel: {pedido.telefono}</Text>
                 ) : null}
               </View>
-              <Badge label={etiquetaEstado(pedido.estado)} tone={tonoEstado(pedido.estado)} />
+              <View style={styles.badgesColumn}>
+                <Badge label={etiquetaEstado(pedido.estado)} tone={tonoEstado(pedido.estado)} />
+                {esParcial(pedido) ? <Badge label="Parcial" tone="warning" /> : null}
+              </View>
             </View>
 
             <View style={styles.itemsBox}>
@@ -215,6 +226,9 @@ export default function ListaPedidos() {
                 <Text key={item.id} style={styles.itemLine}>
                   • {item.cantidad} {item.unidad} {item.producto}
                   {item.estado ? ` (${item.estado})` : ''}
+                  {item.cantidadEntregada !== null && item.cantidadEntregada !== item.cantidad
+                    ? ` · entregado ${item.cantidadEntregada} ${item.unidad}`
+                    : ''}
                   {item.nota ? ` · ${item.nota}` : ''}
                 </Text>
               ))}
@@ -301,6 +315,7 @@ const styles = StyleSheet.create({
   error: { color: COLORS.danger, marginBottom: 10 },
   pedidoCard: { padding: 14, marginBottom: 12 },
   pedidoTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  badgesColumn: { alignItems: 'flex-end', gap: 4 },
   pedidoCliente: { fontSize: 16, fontWeight: '800', color: COLORS.text },
   pedidoFecha: { fontSize: 11, color: COLORS.textSecondary, marginTop: 3 },
   pedidoTelefono: { fontSize: 11, color: COLORS.textMuted, marginTop: 2 },

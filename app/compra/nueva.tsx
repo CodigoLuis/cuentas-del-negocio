@@ -67,9 +67,9 @@ interface LineaCompra {
 }
 
 const BOLSILLOS: { key: UbicacionCaja; label: string; icon: string }[] = [
-  { key: 'efectivo', label: 'Efectivo Bs', icon: '💵' },
-  { key: 'banco', label: 'Banco Bs', icon: '🏦' },
-  { key: 'divisas', label: 'Dólares', icon: '💵' },
+  { key: 'efectivo', label: 'Efectivo Bs', icon: 'ðŸ’µ' },
+  { key: 'banco', label: 'Banco Bs', icon: 'ðŸ¦' },
+  { key: 'divisas', label: 'DÃ³lares', icon: 'ðŸ’µ' },
 ];
 
 export default function NuevaCompra() {
@@ -163,7 +163,7 @@ export default function NuevaCompra() {
   const disponibleTexto = (ubicacion: UbicacionCaja) => {
     const disponible = disponibleEn(ubicacion);
     if (ubicacion === 'divisas') return `$${formatearNumero(disponible.usd, 2)}`;
-    return `Bs. ${formatearNumero(disponible.bs ?? 0, 2)} (≈ $${formatearNumero(
+    return `Bs. ${formatearNumero(disponible.bs ?? 0, 2)} (â‰ˆ $${formatearNumero(
       disponible.usd,
       2
     )})`;
@@ -241,12 +241,12 @@ export default function NuevaCompra() {
 
     if (!cantidadNum || cantidadNum <= 0) {
       setCantidadError('Escribe una cantidad mayor a 0.');
-      Alert.alert('Cantidad inválida', 'Escribe una cantidad mayor a 0.');
+      Alert.alert('Cantidad invÃ¡lida', 'Escribe una cantidad mayor a 0.');
       return;
     }
     if (costoNum === null || costoNum < 0) {
-      setCostoError('Escribe un costo válido.');
-      Alert.alert('Costo inválido', 'Escribe un costo válido.');
+      setCostoError('Escribe un costo vÃ¡lido.');
+      Alert.alert('Costo invÃ¡lido', 'Escribe un costo vÃ¡lido.');
       return;
     }
 
@@ -292,7 +292,7 @@ export default function NuevaCompra() {
     setPagoInicialError(null);
 
     if (!contexto?.tasa) {
-      Alert.alert('Falta la tasa', 'Registra la tasa del día antes de comprar.');
+      Alert.alert('Falta la tasa', 'Registra la tasa del dÃ­a antes de comprar.');
       return null;
     }
 
@@ -305,7 +305,7 @@ export default function NuevaCompra() {
     if (items.length === 0) {
       setItemsError('Agrega al menos un producto a la compra.');
       if (!producto) {
-        setProductoError('Selecciona un producto y agrégalo a la compra.');
+        setProductoError('Selecciona un producto y agrÃ©galo a la compra.');
       } else {
         const cantidadActual = parsearMonto(cantidad);
         const costoActual = parsearMonto(costo);
@@ -313,7 +313,7 @@ export default function NuevaCompra() {
           setCantidadError('Escribe una cantidad mayor a 0.');
         }
         if (costoActual === null || costoActual < 0) {
-          setCostoError('Escribe un costo válido.');
+          setCostoError('Escribe un costo vÃ¡lido.');
         }
       }
       valido = false;
@@ -325,7 +325,7 @@ export default function NuevaCompra() {
 
     const fechaIso = parsearFechaInput(fecha);
     if (!fechaIso) {
-      setFechaError('Usa una fecha válida en formato AAAA-MM-DD.');
+      setFechaError('Usa una fecha vÃ¡lida en formato AAAA-MM-DD.');
       valido = false;
     }
 
@@ -333,7 +333,7 @@ export default function NuevaCompra() {
     if (!contado && fechaVencimiento.trim()) {
       vencimientoIso = parsearFechaInput(fechaVencimiento);
       if (!vencimientoIso) {
-        setVencimientoError('Usa una fecha válida en formato AAAA-MM-DD.');
+        setVencimientoError('Usa una fecha vÃ¡lida en formato AAAA-MM-DD.');
         valido = false;
       } else {
         const errorVencimiento = validarVencimientoIso(vencimientoIso, fechaIso ?? fecha);
@@ -346,7 +346,7 @@ export default function NuevaCompra() {
 
     if (!contado && pagoInicial.trim()) {
       if (!Number.isFinite(pagoInicialNum) || pagoInicialNum <= 0) {
-        setPagoInicialError('Escribe un monto válido o deja el campo vacío.');
+        setPagoInicialError('Escribe un monto vÃ¡lido o deja el campo vacÃ­o.');
         valido = false;
       } else if (pagoInicialNum > total + 0.0001) {
         setPagoInicialError('El pago inicial no puede superar el total de la compra.');
@@ -370,11 +370,11 @@ export default function NuevaCompra() {
   const cancelarOperacion = () => {
     Alert.alert(
       'Cancelar compra',
-      'Se descartarán los datos que llevas en este formulario.',
+      'Se descartarÃ¡n los datos que llevas en este formulario.',
       [
         { text: 'Seguir editando', style: 'cancel' },
         {
-          text: 'Sí, cancelar',
+          text: 'SÃ­, cancelar',
           style: 'destructive',
           onPress: () => {
             setModalConfirmacion(false);
@@ -494,7 +494,7 @@ export default function NuevaCompra() {
         />
         {proveedores.length === 0 ? (
           <EmptyState
-            icon="🚚"
+            icon="ðŸšš"
             title="No hay proveedores"
             message="Crea un proveedor para registrar la compra."
             actionLabel="Crear proveedor"
@@ -524,11 +524,11 @@ export default function NuevaCompra() {
           />
         )}
 
-        <SectionTitle title="2. Mercancía" />
+        <SectionTitle title="2. MercancÃ­a" />
         {productos.length === 0 ? (
           <EmptyState
-            icon="📦"
-            title="Catálogo vacío"
+            icon="ðŸ“¦"
+            title="CatÃ¡logo vacÃ­o"
             message="Registra los productos que compras para poder llevar el inventario."
             actionLabel="Crear producto"
             onAction={() => setModalProducto(true)}
@@ -536,17 +536,17 @@ export default function NuevaCompra() {
         ) : (
           <Card style={styles.formCard}>
             <Select
-              label="Categoría"
+              label="CategorÃ­a"
               value={categoriaFiltro ?? ''}
               options={[
-                { label: 'Todas las categorías', value: '' },
+                { label: 'Todas las categorÃ­as', value: '' },
                 ...categorias.map((item) => ({ label: item, value: item })),
               ]}
               onChange={(valor) => {
                 setCategoriaFiltro(valor || null);
                 if (producto && valor && producto.categoria !== valor) setProducto(null);
               }}
-              actionLabel="+ Categoría"
+              actionLabel="+ CategorÃ­a"
               onAction={() => setModalCategoria(true)}
             />
 
@@ -563,7 +563,7 @@ export default function NuevaCompra() {
               }}
               placeholder={
                 categoriaFiltro
-                  ? 'Selecciona un producto de la categoría'
+                  ? 'Selecciona un producto de la categorÃ­a'
                   : 'Selecciona un producto'
               }
               searchable
@@ -572,7 +572,7 @@ export default function NuevaCompra() {
               error={productoError}
               hint={
                 categoriaFiltro && productosFiltrados.length === 0
-                  ? 'No hay productos en esta categoría. Puedes crear uno nuevo.'
+                  ? 'No hay productos en esta categorÃ­a. Puedes crear uno nuevo.'
                   : undefined
               }
             />
@@ -584,7 +584,7 @@ export default function NuevaCompra() {
               onChange={(id) => setEstado(estados.find((item) => item.id === id) ?? null)}
               placeholder="Selecciona un estado"
               searchable
-              actionLabel="＋ Nuevo estado"
+              actionLabel="ï¼‹ Nuevo estado"
               onAction={() => setModalEstado(true)}
               hint={
                 estados.length === 0
@@ -632,14 +632,14 @@ export default function NuevaCompra() {
 
         <SectionTitle title="3. Resumen" />
         {items.length === 0 ? (
-          <Text style={styles.emptyText}>Todavía no has agregado productos.</Text>
+          <Text style={styles.emptyText}>TodavÃ­a no has agregado productos.</Text>
         ) : (
           items.map((item, index) => (
             <Card key={`${item.productoBaseId}-${index}`} style={styles.lineCard}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.lineTitle}>{item.nombre}</Text>
                 <Text style={styles.lineSubtitle}>
-                  {item.cantidad} {item.unidad} ×{' '}
+                  {item.cantidad} {item.unidad} Ã—{' '}
                   <NumeroDecimal valor={item.costoUnitarioUsd} decimales={2} prefijo="$" />
                 </Text>
               </View>
@@ -677,8 +677,8 @@ export default function NuevaCompra() {
             label="Tipo de pago"
             value={contado ? 'contado' : 'fiado'}
             options={[
-              { label: 'Contado', value: 'contado', icon: '💵' },
-              { label: 'Fiado', value: 'fiado', icon: '📝' },
+              { label: 'Contado', value: 'contado', icon: 'ðŸ’µ' },
+              { label: 'Fiado', value: 'fiado', icon: 'ðŸ“' },
             ]}
             onChange={(valor) => {
               setContado(valor === 'contado');
@@ -690,7 +690,7 @@ export default function NuevaCompra() {
           {contado ? (
             <>
               <Select
-                label="¿De qué bolsillo sale el dinero?"
+                label="Â¿De quÃ© bolsillo sale el dinero?"
                 value={bolsillo}
                 options={BOLSILLOS.map((item) => ({
                   label: item.label,
@@ -710,7 +710,7 @@ export default function NuevaCompra() {
               </Text>
               {total > disponibleEn(bolsillo).usd + 0.01 ? (
                 <Text style={styles.pocketWarningText}>
-                  El total de la compra supera lo disponible en este bolsillo. Revisá el bolsillo o
+                  El total de la compra supera lo disponible en este bolsillo. RevisÃ¡ el bolsillo o
                   el monto antes de registrar.
                 </Text>
               ) : null}
@@ -718,7 +718,7 @@ export default function NuevaCompra() {
           ) : (
             <>
               <Text style={styles.creditHint}>
-                La compra quedará como cuenta por pagar al proveedor.
+                La compra quedarÃ¡ como cuenta por pagar al proveedor.
               </Text>
               <Input
                 label="Fecha de vencimiento (opcional)"
@@ -728,11 +728,11 @@ export default function NuevaCompra() {
                   setVencimientoError(null);
                 }}
                 placeholder="AAAA-MM-DD"
-                hint="Si la indicas, el panel contará la compra como vencida al pasar esa fecha."
+                hint="Si la indicas, el panel contarÃ¡ la compra como vencida al pasar esa fecha."
                 error={vencimientoError}
               />
               <Input
-                label="Pago inicial (opcional) en dólares"
+                label="Pago inicial (opcional) en dÃ³lares"
                 value={pagoInicial}
                 onChangeText={(valor) => {
                   setPagoInicial(valor);
@@ -746,7 +746,7 @@ export default function NuevaCompra() {
               {pagoInicialNum > 0 ? (
                 <>
                   <Select
-                    label="¿De qué bolsillo sale el pago inicial?"
+                    label="Â¿De quÃ© bolsillo sale el pago inicial?"
                     value={bolsilloInicial}
                     options={BOLSILLOS.map((item) => ({
                       label: item.label,
@@ -780,11 +780,11 @@ export default function NuevaCompra() {
         <View style={styles.totalBox}>
           <Text style={styles.totalLabel}>TOTAL DE LA COMPRA</Text>
           <View style={styles.totalRow}>
-            <Text style={styles.totalRowLabel}>Dólares</Text>
+            <Text style={styles.totalRowLabel}>DÃ³lares</Text>
             <NumeroDecimal valor={total} decimales={4} prefijo="$" style={styles.totalValue} />
           </View>
           <View style={styles.totalRow}>
-            <Text style={styles.totalRowLabel}>Bolívares</Text>
+            <Text style={styles.totalRowLabel}>BolÃ­vares</Text>
             <NumeroDecimal
               valor={total * tasaAplicada}
               decimales={4}
@@ -805,21 +805,21 @@ export default function NuevaCompra() {
           onPress={cancelarOperacion}
           style={{ marginTop: 10 }}
         />
-        <View style={{ height: 30 }} />
+        <View style={{ height: 90 }} />
 
         <Modal visible={modalConfirmacion} animationType="slide" transparent>
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
               <Text style={styles.modalTitle}>Revisa la compra</Text>
               <Text style={styles.modalSubtitle}>
-                Confirma que todo está correcto antes de guardar. Si algo no cuadra, vuelve al
+                Confirma que todo estÃ¡ correcto antes de guardar. Si algo no cuadra, vuelve al
                 formulario.
               </Text>
 
-              <KeyValueRow label="Proveedor" value={proveedor?.nombre ?? '—'} />
+              <KeyValueRow label="Proveedor" value={proveedor?.nombre ?? 'â€”'} />
               <KeyValueRow
-                label="Cédula / Teléfono"
-                value={proveedor ? descripcionPersona(proveedor) : '—'}
+                label="CÃ©dula / TelÃ©fono"
+                value={proveedor ? descripcionPersona(proveedor) : 'â€”'}
               />
               <KeyValueRow label="Productos" value={`${items.length}`} />
               <KeyValueRow
@@ -844,7 +844,7 @@ export default function NuevaCompra() {
                       pagoInicialNum > 0 ? (
                         <Text>
                           <NumeroDecimal valor={pagoInicialNum} decimales={4} prefijo="$" />
-                          {` · ${
+                          {` Â· ${
                             BOLSILLOS.find((item) => item.key === bolsilloInicial)?.label ??
                             bolsilloInicial
                           }`}
@@ -918,7 +918,7 @@ export default function NuevaCompra() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 20, paddingBottom: 60 },
+  content: { padding: 20, paddingBottom: 100 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: COLORS.bg },
   rateBox: {
     backgroundColor: COLORS.infoBg,

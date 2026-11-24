@@ -20,7 +20,13 @@ interface ModalPreciosPedidoProps {
   visible: boolean;
   pedido: PedidoListado | null;
   onClose: () => void;
-  onConfirm: (precios: { itemId: number; precioUsd: number }[]) => Promise<void>;
+  onConfirm: (
+    precios: {
+      itemId: number;
+      precioUsd: number;
+      cantidadEntregada: number;
+    }[]
+  ) => Promise<void>;
 }
 
 /**
@@ -36,17 +42,24 @@ export function ModalPreciosPedido({
 }: ModalPreciosPedidoProps) {
   const insets = useSafeAreaInsets();
   const [precios, setPrecios] = useState<Record<number, string>>({});
+  const [cantidades, setCantidades] = useState<Record<number, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
   const reiniciar = () => {
     if (!pedido) return;
-    const iniciales: Record<number, string> = {};
+    const preciosIniciales: Record<number, string> = {};
+    const cantidadesIniciales: Record<number, string> = {};
     for (const item of pedido.items) {
-      iniciales[item.id] =
+      preciosIniciales[item.id] =
         item.precioEstimadoUsd > 0 ? String(item.precioEstimadoUsd).replace('.', ',') : '';
+      cantidadesIniciales[item.id] = String(item.cantidadEntregada ?? item.cantidad).replace(
+        '.',
+        ','
+      );
     }
-    setPrecios(iniciales);
+    setPrecios(preciosIniciales);
+    setCantidades(cantidadesIniciales);
     setError(null);
   };
 
@@ -54,13 +67,15 @@ export function ModalPreciosPedido({
     if (!pedido) return [];
     return pedido.items.map((item) => {
       const precio = parsearMonto(precios[item.id] ?? '') ?? 0;
+      const cantidadEntregada = parsearMonto(cantidades[item.id] ?? '') ?? 0;
       return {
         item,
         precio,
-        subtotal: Math.round(item.cantidad * precio * 10000) / 10000,
+        cantidadEntregada,
+        subtotal: Math.round(cantidadEntregada * precio * 10000) / 10000,
       };
     });
-  }, [pedido, precios]);
+  }, [cantidades, pedido, precios]);
 
   const total = useMemo(() => filas.reduce((acc, fila) => acc + fila.subtotal, 0), [filas]);
 
@@ -69,19 +84,29 @@ export function ModalPreciosPedido({
   const continuar = async () => {
     setError(null);
 
-    const faltantes: string[] = [];
-    const datos: { itemId: number; precioUsd: number }[] = [];
+    const sinPrecio: string[] = [];
+    const sinCantidad: string[] = [];
+    const datos: { itemId: number; precioUsd: number; cantidadEntregada: number }[] = [];
 
     for (const fila of filas) {
-      if (fila.precio <= 0) {
-        faltantes.push(fila.item.producto);
-      } else {
-        datos.push({ itemId: fila.item.id, precioUsd: fila.precio });
+      if (fila.precio <= 0) sinPrecio.push(fila.item.producto);
+      if (fila.cantidadEntregada <= 0) sinCantidad.push(fila.item.producto);
+
+      if (fila.precio > 0 && fila.cantidadEntregada > 0) {
+        datos.push({
+          itemId: fila.item.id,
+          precioUsd: fila.precio,
+          cantidadEntregada: fila.cantidadEntregada,
+        });
       }
     }
 
-    if (faltantes.length > 0) {
-      setError(`Falta el precio de: ${faltantes.join(', ')}.`);
+    if (sinPrecio.length > 0) {
+      setError(`Falta el precio de: ${sinPrecio.join(', ')}.`);
+      return;
+    }
+    if (sinCantidad.length > 0) {
+      setError(`Falta la cantidad entregada de: ${sinCantidad.join(', ')}.`);
       return;
     }
 
@@ -150,13 +175,13 @@ export function ModalPreciosPedido({
               </Text>
             </View>
 
-            {filas.map(({ item, subtotal }, indice) => (
+            {filas.map(({ item, subtotal, cantidadEntregada }, indice) => (
               <View key={item.id} style={styles.itemCard}>
                 <View style={styles.itemHeader}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.itemName}>{item.producto}</Text>
                     <Text style={styles.itemMeta}>
-                      {item.cantidad} {item.unidad}
+                      Pedido: {item.cantidad} {item.unidad}
                       {item.estado ? ` · ${item.estado}` : ''}
                       {item.nota ? ` · ${item.nota}` : ''}
                     </Text>
@@ -166,6 +191,17 @@ export function ModalPreciosPedido({
 
                 <View style={styles.priceRow}>
                   <Input
+                    label={`Entregada (${item.unidad})`}
+                    value={cantidades[item.id] ?? ''}
+                    onChangeText={(valor) => {
+                      setCantidades((actuales) => ({ ...actuales, [item.id]: valor }));
+                      setError(null);
+                    }}
+                    placeholder="0,00"
+                    keyboardType="numeric"
+                    containerStyle={{ flex: 0.8, marginBottom: 0 }}
+                  />
+                  <Input
                     label={`Precio por ${item.unidad}`}
                     value={precios[item.id] ?? ''}
                     onChangeText={(valor) => {
@@ -174,17 +210,25 @@ export function ModalPreciosPedido({
                     }}
                     placeholder="0,00"
                     keyboardType="numeric"
-                    containerStyle={{ flex: 1, marginBottom: 0 }}
+                    containerStyle={{ flex: 1.2, marginBottom: 0 }}
                   />
-                  <View style={styles.subtotalBox}>
-                    <Text style={styles.subtotalLabel}>SUBTOTAL</Text>
-                    <NumeroDecimal
-                      valor={subtotal}
-                      decimales={2}
-                      prefijo="$"
-                      style={styles.subtotalValue}
-                    />
-                  </View>
+                </View>
+
+                {cantidadEntregada < item.cantidad ? (
+                  <Text style={styles.partialHint}>
+                    Faltan {item.cantidad - cantidadEntregada} {item.unidad}. La factura saldrá solo
+                    por lo entregado.
+                  </Text>
+                ) : null}
+
+                <View style={styles.subtotalLine}>
+                  <Text style={styles.subtotalLabel}>SUBTOTAL</Text>
+                  <NumeroDecimal
+                    valor={subtotal}
+                    decimales={2}
+                    prefijo="$"
+                    style={styles.subtotalValue}
+                  />
                 </View>
               </View>
             ))}
@@ -279,6 +323,21 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   priceRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  partialHint: {
+    fontSize: 10.5,
+    color: COLORS.accent,
+    marginTop: 6,
+    fontWeight: '600',
+  },
+  subtotalLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+    paddingTop: 6,
+  },
   subtotalBox: { minWidth: 82, alignItems: 'flex-end', paddingBottom: 8 },
   subtotalLabel: {
     fontSize: 8,
