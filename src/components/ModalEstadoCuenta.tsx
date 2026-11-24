@@ -3,7 +3,7 @@ import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, COLORS } from './ui';
 import { NumeroDecimal } from './NumeroDecimal';
-import { formatearFecha } from '../lib/format';
+import { formatearFecha, formatearNumero } from '../lib/format';
 import {
   compartirEstadoCuentaPdf,
   compartirEstadoCuentaTexto,
@@ -134,6 +134,7 @@ export function ModalEstadoCuenta({ visible, onClose, persona, facturas }: Modal
             ) : (
               facturas.map((factura) => {
                 const activa = seleccionadas.has(factura.id);
+                const saldo = Number(factura.saldoUsd) || 0;
                 return (
                   <Pressable
                     key={factura.id}
@@ -161,8 +162,15 @@ export function ModalEstadoCuenta({ visible, onClose, persona, facturas }: Modal
                         prefijo="$"
                         style={styles.facturaTotal}
                       />
-                      <Text style={styles.facturaSaldo}>
-                        Saldo ${(Number(factura.saldoUsd) || 0).toFixed(2)}
+                      <Text
+                        style={[
+                          styles.facturaSaldo,
+                          { color: saldo > 0.0001 ? COLORS.accent : COLORS.secondary },
+                        ]}
+                      >
+                        {saldo > 0.0001
+                          ? `Deuda $${formatearNumero(saldo, 2)}`
+                          : 'Pagada'}
                       </Text>
                     </View>
                   </Pressable>

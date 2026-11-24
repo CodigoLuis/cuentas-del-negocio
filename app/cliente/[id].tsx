@@ -42,6 +42,7 @@ interface FacturaPersona {
   estado: string;
   metodoPago: string | null;
   saldoUsd: number;
+  costoUsd: number;
 }
 
 type FiltroFacturas = 'todas' | 'ventas' | 'compras';
@@ -159,6 +160,7 @@ export default function DetallePersona() {
           ...fila,
           totalUsd: Number(fila.totalUsd) || 0,
           saldoUsd: Number(fila.saldoUsd) || 0,
+          costoUsd: Number(fila.costoUsd) || 0,
         }))
       );
     } catch (e: any) {
@@ -182,11 +184,19 @@ export default function DetallePersona() {
     let comprasPagadas = 0;
     let comprasPendientes = 0;
     let comprasVencidas = 0;
+    let gananciaVentas = 0;
+    let pagadoCompras = 0;
 
     for (const factura of facturas) {
       const pagada = factura.estado === 'pagada' || factura.saldoUsd <= 0.0001;
       const vencida = !pagada && esVencida(factura.fechaVencimiento);
       const esVenta = factura.tipo === 'venta';
+
+      if (esVenta) {
+        gananciaVentas += factura.totalUsd - factura.costoUsd;
+      } else {
+        pagadoCompras += Math.max(0, factura.totalUsd - factura.saldoUsd);
+      }
 
       if (pagada) {
         if (esVenta) ventasPagadas += 1;
@@ -213,6 +223,8 @@ export default function DetallePersona() {
       totalCompras: comprasPagadas + comprasPendientes,
       totalPendientes: ventasPendientes + comprasPendientes,
       totalVencidas: ventasVencidas + comprasVencidas,
+      gananciaVentas,
+      pagadoCompras,
     };
   }, [facturas]);
 
@@ -285,31 +297,62 @@ export default function DetallePersona() {
       ) : null}
 
       {!esDueno ? (
-        <View style={styles.saldosRow}>
-          <Card style={styles.saldoCard}>
-            <Text style={styles.saldoLabel}>POR COBRAR</Text>
-            <NumeroDecimal
-              valor={saldos.saldoPorCobrar}
-              decimales={2}
-              prefijo="$"
-              style={[
-                styles.saldoValue,
-                { color: saldos.saldoPorCobrar > 0 ? COLORS.secondary : COLORS.textMuted },
-              ]}
-            />
-          </Card>
-          <Card style={styles.saldoCard}>
-            <Text style={styles.saldoLabel}>POR PAGAR</Text>
-            <NumeroDecimal
-              valor={saldos.saldoPorPagar}
-              decimales={2}
-              prefijo="$"
-              style={[
-                styles.saldoValue,
-                { color: saldos.saldoPorPagar > 0 ? COLORS.danger : COLORS.textMuted },
-              ]}
-            />
-          </Card>
+        <View style={styles.saldosGrid}>
+          {persona.esCliente ? (
+            <>
+              <Card style={styles.saldoCard}>
+                <Text style={styles.saldoLabel}>POR COBRAR</Text>
+                <NumeroDecimal
+                  valor={saldos.saldoPorCobrar}
+                  decimales={2}
+                  prefijo="$"
+                  style={[
+                    styles.saldoValue,
+                    { color: saldos.saldoPorCobrar > 0 ? COLORS.secondary : COLORS.textMuted },
+                  ]}
+                />
+              </Card>
+              <Card style={styles.saldoCard}>
+                <Text style={styles.saldoLabel}>GANANCIA EN VENTAS</Text>
+                <NumeroDecimal
+                  valor={resumen.gananciaVentas}
+                  decimales={2}
+                  prefijo="$"
+                  style={[
+                    styles.saldoValue,
+                    {
+                      color: resumen.gananciaVentas >= 0 ? COLORS.secondary : COLORS.danger,
+                    },
+                  ]}
+                />
+              </Card>
+            </>
+          ) : null}
+          {persona.esProveedor ? (
+            <>
+              <Card style={styles.saldoCard}>
+                <Text style={styles.saldoLabel}>POR PAGAR</Text>
+                <NumeroDecimal
+                  valor={saldos.saldoPorPagar}
+                  decimales={2}
+                  prefijo="$"
+                  style={[
+                    styles.saldoValue,
+                    { color: saldos.saldoPorPagar > 0 ? COLORS.danger : COLORS.textMuted },
+                  ]}
+                />
+              </Card>
+              <Card style={styles.saldoCard}>
+                <Text style={styles.saldoLabel}>PAGADO A PROVEEDOR</Text>
+                <NumeroDecimal
+                  valor={resumen.pagadoCompras}
+                  decimales={2}
+                  prefijo="$"
+                  style={[styles.saldoValue, { color: COLORS.primary }]}
+                />
+              </Card>
+            </>
+          ) : null}
         </View>
       ) : null}
 
@@ -478,8 +521,8 @@ const styles = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '800', color: COLORS.primary },
   subtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 3 },
   badges: { alignItems: 'flex-end', gap: 4 },
-  saldosRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  saldoCard: { flex: 1, padding: 14 },
+  saldosGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
+  saldoCard: { flexBasis: '47%', flexGrow: 1, padding: 14 },
   saldoLabel: { fontSize: 10, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 0.6 },
   saldoValue: { fontSize: 18, fontWeight: '800', marginTop: 4 },
   actionsRow: { flexDirection: 'row', gap: 8, marginTop: 14 },

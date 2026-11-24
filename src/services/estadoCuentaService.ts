@@ -59,11 +59,14 @@ export function construirTextoEstadoCuenta(
   ].filter(Boolean) as string[];
 
   for (const factura of facturas) {
+    const total = Number(factura.totalUsd) || 0;
+    const saldo = Math.max(0, Number(factura.saldoUsd) || 0);
+    const estadoLinea = saldo > 0.0001 ? `Deuda $${formatearNumero(saldo, 2)}` : 'Pagada';
     lineas.push(
       `• ${nombreFactura(factura)} · ${formatearFecha(factura.fechaEmision)} · $${formatearNumero(
-        Number(factura.totalUsd) || 0,
+        total,
         2
-      )} · saldo $${formatearNumero(Math.max(0, Number(factura.saldoUsd) || 0), 2)}`
+      )} · ${estadoLinea}`
     );
   }
 
@@ -109,7 +112,11 @@ export function construirHtmlEstadoCuenta(
           <td>${escaparHtml(etiquetaFormaPago(factura.metodoPago, factura.estado))}</td>
           <td class="right">$${formatearNumeroHtml(total, 2)}</td>
           <td class="right">$${formatearNumeroHtml(Math.max(0, total - saldo), 2)}</td>
-          <td class="right">$${formatearNumeroHtml(saldo, 2)}</td>
+          <td class="right">${
+            saldo > 0.0001
+              ? `<span class="debt">Deuda $${formatearNumeroHtml(saldo, 2)}</span>`
+              : '<span class="ok">Pagada</span>'
+          }</td>
         </tr>
       `;
     })
@@ -138,6 +145,8 @@ export function construirHtmlEstadoCuenta(
     th { background: #1B4F72; color: #FFFFFF; text-align: left; padding: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
     td { border-bottom: 1px solid #E3E8EF; padding: 8px; vertical-align: top; }
     .right { text-align: right; white-space: nowrap; }
+    .ok { color: #1E8449; font-weight: 700; }
+    .debt { color: #B03A2E; font-weight: 700; }
     .totals { margin-top: 14px; margin-left: auto; width: 270px; }
     .totals div { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #E3E8EF; }
     .totals .grand { border-bottom: 0; color: #1B4F72; font-size: 16px; font-weight: 800; padding-top: 10px; }
@@ -176,7 +185,7 @@ export function construirHtmlEstadoCuenta(
         <th>Forma de pago</th>
         <th class="right">Total USD</th>
         <th class="right">Pagado</th>
-        <th class="right">Saldo</th>
+        <th class="right">Estado</th>
       </tr>
     </thead>
     <tbody>${filas}</tbody>

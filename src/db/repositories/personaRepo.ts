@@ -252,6 +252,11 @@ export async function obtenerFacturasPersona(personaId: number) {
       estado: factura.estado,
       metodoPago: factura.metodoPago,
       saldoUsd: expresionSaldoFactura(),
+      costoUsd: sql<number>`COALESCE((
+        SELECT SUM(fi.cantidad * fi.costo_unitario_usd)
+        FROM factura_item fi
+        WHERE fi.factura_id = factura.id
+      ), 0)`,
     })
     .from(factura)
     .where(and(eq(factura.personaId, personaId), sql`factura.estado <> 'anulada'`))
