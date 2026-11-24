@@ -17,6 +17,28 @@ export function formatearMoneda(monto: number): string {
   return formatearNumero(monto, 2);
 }
 
+/**
+ * Formato compacto para totales grandes: desde un millón usa `1,25 M`.
+ * Devuelve también si el valor fue contraído para poder ofrecer el detalle.
+ */
+export function formatearCompacto(
+  valor: number,
+  decimales = 2
+): { texto: string; compacto: boolean } {
+  if (!Number.isFinite(valor)) {
+    return { texto: formatearNumero(0, decimales), compacto: false };
+  }
+  if (Math.abs(valor) < 1_000_000) {
+    return { texto: formatearNumero(valor, decimales), compacto: false };
+  }
+
+  const millones = valor / 1_000_000;
+  const texto = formatearNumero(millones, 2)
+    .replace(/(,\d*?)0+$/, '$1')
+    .replace(/,$/, '');
+  return { texto: `${texto} M`, compacto: true };
+}
+
 /** Formatea una tasa de cambio con hasta cuatro decimales. */
 export function formatearTasa(tasa: number): string {
   return formatearNumero(tasa, 4);

@@ -6,6 +6,7 @@ import {
   etiquetaBolsillo,
   etiquetaMetodo,
   fechaInputAIso,
+  formatearCompacto,
   formatearMoneda,
   formatearTasaHtml,
   isoAFechaInput,
@@ -103,6 +104,25 @@ describe('formatos', () => {
   it('marca los decimales de la tasa para HTML sin perder el valor', () => {
     assert.equal(formatearTasaHtml(36.5), '36,<span class="decimal">5000</span>');
     assert.equal(formatearTasaHtml(1234.5), '1.234,<span class="decimal">5000</span>');
+  });
+});
+
+describe('formato compacto de millones', () => {
+  it('deja intactos los montos menores a un millón', () => {
+    assert.deepEqual(formatearCompacto(999999), {
+      texto: '999.999,00',
+      compacto: false,
+    });
+  });
+
+  it('contrae desde un millón sin ceros innecesarios', () => {
+    assert.deepEqual(formatearCompacto(1000000), { texto: '1 M', compacto: true });
+    assert.deepEqual(formatearCompacto(1250000), { texto: '1,25 M', compacto: true });
+    assert.deepEqual(formatearCompacto(1250000000), { texto: '1.250 M', compacto: true });
+  });
+
+  it('conserva el signo en montos negativos', () => {
+    assert.deepEqual(formatearCompacto(-1250000), { texto: '-1,25 M', compacto: true });
   });
 });
 

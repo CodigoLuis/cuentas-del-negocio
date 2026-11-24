@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { NumeroDecimal } from './NumeroDecimal';
+import { NumeroCompacto } from './NumeroCompacto';
 import { Card, COLORS, SectionTitle } from './ui';
 import type { OrigenDineroFila } from '../db/repositories/cajaRepo';
 
@@ -28,7 +29,7 @@ export function ResumenOrigenDinero({ filas }: ResumenOrigenDineroProps) {
       <Card style={styles.hero}>
         <Text style={styles.heroLabel}>BALANCE DEL PERÍODO</Text>
         <Text style={styles.heroSub}>Entradas menos salidas</Text>
-        <NumeroDecimal
+        <NumeroCompacto
           valor={balance}
           decimales={2}
           prefijo="$"

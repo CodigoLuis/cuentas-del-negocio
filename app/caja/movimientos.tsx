@@ -34,6 +34,7 @@ import {
 import { etiquetaBolsillo, formatearFechaHora, hoyFechaInput } from '../../src/lib/format';
 import { etiquetaMovimiento } from '../../src/lib/movimientosCaja';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
+import { NumeroCompacto } from '../../src/components/NumeroCompacto';
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { ResumenOrigenDinero } from '../../src/components/ResumenOrigenDinero';
 import {
@@ -251,7 +252,7 @@ export default function MovimientosCaja() {
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <Card style={styles.hero}>
           <Text style={styles.heroLabel}>PATRIMONIO EN CAJA</Text>
-          <NumeroDecimal
+          <NumeroCompacto
             valor={patrimonio}
             decimales={2}
             prefijo="$"

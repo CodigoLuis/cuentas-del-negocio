@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { useFocusEffect } from 'expo-router';
 import { calcularJornada, type JornadaResumen } from '../src/services/jornadaService';
 import { NumeroDecimal } from '../src/components/NumeroDecimal';
+import { NumeroCompacto } from '../src/components/NumeroCompacto';
 import { Button, Card, COLORS, Input, KeyValueRow, SectionTitle } from '../src/components/ui';
 import { formatearNumero, hoyFechaInput, parsearFechaInput } from '../src/lib/format';
 
@@ -89,7 +90,7 @@ export default function Jornada() {
         <>
           <Card style={styles.hero}>
             <Text style={styles.heroLabel}>GANANCIA NETA DE LA JORNADA</Text>
-            <NumeroDecimal
+            <NumeroCompacto
               valor={resumen.gananciaNetaUsd}
               decimales={2}
               prefijo="$"

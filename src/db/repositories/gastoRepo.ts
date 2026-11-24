@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, sql, type SQL } from 'drizzle-orm';
 import { db } from '../client';
 import { cajaMovimiento, gastoOperativo, gastoPersonal, tasaCambio } from '../schema';
 import { redondear } from '../../lib/numeros';
@@ -198,6 +198,71 @@ export async function listarGastos(
     ubicacionCaja: fila.ubicacionCaja,
     nota: fila.nota,
   }));
+}
+
+/** Gastos operativos y personales de un rango, sin límite de filas. */
+export async function listarGastosRango(
+  negocioId: number,
+  desde: string | null,
+  hasta: string | null
+): Promise<GastoListado[]> {
+  const condicionesOperativos: SQL[] = [
+    eq(gastoOperativo.negocioId, negocioId),
+    eq(gastoOperativo.anulado, false),
+  ];
+  const condicionesPersonales: SQL[] = [
+    eq(gastoPersonal.negocioId, negocioId),
+    eq(gastoPersonal.anulado, false),
+  ];
+
+  if (desde) {
+    condicionesOperativos.push(sql`date(${gastoOperativo.fecha}, 'localtime') >= ${desde}`);
+    condicionesPersonales.push(sql`date(${gastoPersonal.fecha}, 'localtime') >= ${desde}`);
+  }
+  if (hasta) {
+    condicionesOperativos.push(sql`date(${gastoOperativo.fecha}, 'localtime') <= ${hasta}`);
+    condicionesPersonales.push(sql`date(${gastoPersonal.fecha}, 'localtime') <= ${hasta}`);
+  }
+
+  const [operativos, personales] = await Promise.all([
+    db
+      .select()
+      .from(gastoOperativo)
+      .where(and(...condicionesOperativos))
+      .orderBy(desc(gastoOperativo.fecha), desc(gastoOperativo.id)),
+    db
+      .select()
+      .from(gastoPersonal)
+      .where(and(...condicionesPersonales))
+      .orderBy(desc(gastoPersonal.fecha), desc(gastoPersonal.id)),
+  ]);
+
+  const filas: GastoListado[] = [
+    ...operativos.map((fila) => ({
+      id: fila.id,
+      tipo: 'operativo' as const,
+      fecha: fila.fecha,
+      categoria: fila.categoria,
+      montoUsd: Number(fila.montoUsd) || 0,
+      montoBs: Number(fila.montoBs) || 0,
+      moneda: fila.moneda,
+      ubicacionCaja: fila.ubicacionCaja,
+      nota: fila.nota,
+    })),
+    ...personales.map((fila) => ({
+      id: fila.id,
+      tipo: 'personal' as const,
+      fecha: fila.fecha,
+      categoria: fila.categoria || 'Personal',
+      montoUsd: Number(fila.montoUsd) || 0,
+      montoBs: Number(fila.montoBs) || 0,
+      moneda: fila.moneda,
+      ubicacionCaja: fila.ubicacionCaja,
+      nota: fila.nota,
+    })),
+  ];
+
+  return filas.sort((a, b) => b.fecha.localeCompare(a.fecha));
 }
 
 /** Totales de gastos operativos y personales, opcionalmente desde una fecha. */

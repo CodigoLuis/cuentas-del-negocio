@@ -25,7 +25,7 @@ type OpcionRango = 'todo' | 'anio' | 'mes' | 'semana' | 'personalizado';
 
 interface ModalRangoExcelProps {
   visible: boolean;
-  tipo: 'facturas' | 'compras';
+  tipo: 'facturas' | 'compras' | 'reporte';
   onClose: () => void;
   onConfirm: (rango: RangoExportacion) => void;
 }
@@ -55,7 +55,7 @@ export function ModalRangoExcel({ visible, tipo, onClose, onConfirm }: ModalRang
   const [error, setError] = useState<string | null>(null);
 
   const reiniciar = () => {
-    setOpcion('todo');
+    setOpcion(tipo === 'reporte' ? 'mes' : 'todo');
     setDesde(inicioMesActual());
     setHasta(hoyFechaInput());
     setError(null);
@@ -65,7 +65,10 @@ export function ModalRangoExcel({ visible, tipo, onClose, onConfirm }: ModalRang
     {
       key: 'todo',
       label: 'Todo el historial',
-      detalle: `Todas las ${tipo} registradas`,
+      detalle:
+        tipo === 'reporte'
+          ? 'Todas las transacciones del negocio'
+          : `Todas las ${tipo} registradas`,
     },
     { key: 'anio', label: 'Este año', detalle: formatearRango(rangoAnioActual()) },
     { key: 'mes', label: 'Este mes', detalle: formatearRango(rangoMesActual()) },
@@ -141,7 +144,9 @@ export function ModalRangoExcel({ visible, tipo, onClose, onConfirm }: ModalRang
             <View style={{ flex: 1 }}>
               <Text style={styles.title}>Compartir Excel</Text>
               <Text style={styles.subtitle}>
-                Elige el rango de {tipo === 'facturas' ? 'facturas' : 'compras'} a incluir.
+                {tipo === 'reporte'
+                  ? 'Elige el rango de fechas del reporte completo.'
+                  : `Elige el rango de ${tipo === 'facturas' ? 'facturas' : 'compras'} a incluir.`}
               </Text>
             </View>
             <Pressable

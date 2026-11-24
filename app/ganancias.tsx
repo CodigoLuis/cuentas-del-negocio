@@ -22,6 +22,7 @@ import {
   SectionTitle,
 } from '../src/components/ui';
 import { NumeroDecimal } from '../src/components/NumeroDecimal';
+import { NumeroCompacto } from '../src/components/NumeroCompacto';
 import { TecladoSeguro } from '../src/components/TecladoSeguro';
 import { formatearFecha, hoyFechaInput } from '../src/lib/format';
 
@@ -165,7 +166,7 @@ export default function Ganancias() {
           <>
             <View style={styles.hero}>
               <Text style={styles.heroLabel}>GANANCIA NETA DEL PERÍODO</Text>
-              <NumeroDecimal
+              <NumeroCompacto
                 valor={reporte.gananciaNetaUsd}
                 decimales={2}
                 prefijo="$"

@@ -372,6 +372,70 @@ export async function obtenerFacturasVenta(
   });
 }
 
+/** Detalle de productos vendidos en un rango, para reportes internos. */
+export interface ItemVentaReporte {
+  facturaId: number;
+  numeroFactura: string | null;
+  cliente: string;
+  fecha: string;
+  producto: string;
+  estado: string | null;
+  cantidad: number;
+  unidad: string;
+  precioUnitarioUsd: number;
+  costoUnitarioUsd: number;
+  subtotalUsd: number;
+}
+
+/** Líneas de facturas de venta no anuladas, filtradas por fecha. */
+export async function obtenerItemsVentaReporte(
+  negocioId: number,
+  rango?: { desde: string | null; hasta: string | null }
+): Promise<ItemVentaReporte[]> {
+  const condiciones: SQL[] = [
+    eq(factura.negocioId, negocioId),
+    eq(factura.tipo, 'venta'),
+    sql`factura.estado <> 'anulada'`,
+  ];
+  if (rango?.desde) {
+    condiciones.push(sql`date(${factura.fechaEmision}, 'localtime') >= ${rango.desde}`);
+  }
+  if (rango?.hasta) {
+    condiciones.push(sql`date(${factura.fechaEmision}, 'localtime') <= ${rango.hasta}`);
+  }
+
+  const filas = await db
+    .select({
+      facturaId: factura.id,
+      numeroFactura: factura.numeroFactura,
+      cliente: persona.nombre,
+      fecha: factura.fechaEmision,
+      producto: productoBase.nombre,
+      estado: estadoProducto.nombre,
+      cantidad: facturaItem.cantidad,
+      unidad: productoBase.unidadDefault,
+      precioUnitarioUsd: facturaItem.precioUnitarioUsd,
+      costoUnitarioUsd: facturaItem.costoUnitarioUsd,
+      subtotalUsd: facturaItem.subtotalUsd,
+    })
+    .from(facturaItem)
+    .innerJoin(factura, eq(facturaItem.facturaId, factura.id))
+    .innerJoin(persona, eq(factura.personaId, persona.id))
+    .innerJoin(productoBase, eq(facturaItem.productoBaseId, productoBase.id))
+    .leftJoin(estadoProducto, eq(facturaItem.estadoId, estadoProducto.id))
+    .where(and(...condiciones))
+    .orderBy(asc(factura.fechaEmision), asc(facturaItem.id));
+
+  return filas.map((fila) => ({
+    ...fila,
+    cantidad: Number(fila.cantidad) || 0,
+    precioUnitarioUsd: Number(fila.precioUnitarioUsd) || 0,
+    costoUnitarioUsd: Number(fila.costoUnitarioUsd) || 0,
+    subtotalUsd: Number(fila.subtotalUsd) || 0,
+    unidad: fila.unidad ?? 'unidad',
+  }));
+}
+
 /** Detalle completo de una factura: cabecera, persona, líneas y abonos. */
 export async function obtenerDetalleFactura(facturaId: number) {
   const cabeceras = await db

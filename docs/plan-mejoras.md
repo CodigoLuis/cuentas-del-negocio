@@ -582,7 +582,14 @@ Actualizado el 24/11/2026.
 - Cartera, cierre por fechas, jornada y las listas de facturas/compras filtran por fecha en SQL
   en lugar de cargar todo el historial y filtrar en memoria. La exportación a Excel consulta el
   rango elegido directamente a la base.
-- Pruebas ampliadas a 52 casos (incluye navegación); lint y tipos sin errores.
+- Pruebas ampliadas a 55 casos (incluye navegación y formato compacto); lint y tipos sin errores.
+- La cuenta de la persona muestra solo lo que corresponde a su relación: cliente, proveedor o
+  ambos. La ganancia se reconoce sobre lo efectivamente cobrado.
+- El estado de cuenta muestra “Deuda $X” o “Pagada”, tanto en texto como en PDF.
+- El cierre por fechas permite abrir el detalle de cada día y entrar a sus facturas.
+- Los totales grandes se muestran como `1,25 M` y se pueden tocar para ver el valor completo.
+- Reporte completo en Excel por rango: resumen, ventas, detalle de ventas, compras, gastos, caja,
+  personas, productos, ganancias por mes y gastos por mes.
 
 **Consolidación de pantallas · opción A · 24/11/2026**
 - Se mantienen el resumen diario de Ventas y Cierre por fechas, con un enlace directo entre ambos.

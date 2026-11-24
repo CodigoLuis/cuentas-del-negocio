@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listarFacturasVenta } from '../src/services/ventaService';
 import { requerirContexto } from '../src/services/contextoService';
 import { NumeroDecimal } from '../src/components/NumeroDecimal';
+import { NumeroCompacto } from '../src/components/NumeroCompacto';
 import { Button, Card, COLORS, SectionTitle } from '../src/components/ui';
 import { SelectorPeriodo, useFiltroPeriodo } from '../src/components/FiltroPeriodo';
 import { formatearFecha, formatearNumero } from '../src/lib/format';
@@ -138,7 +139,7 @@ export default function Cierres() {
 
         <Card style={styles.hero}>
           <Text style={styles.heroLabel}>TOTAL DEL PERÍODO</Text>
-          <NumeroDecimal
+          <NumeroCompacto
             valor={totales.facturado}
             decimales={2}
             prefijo="$"

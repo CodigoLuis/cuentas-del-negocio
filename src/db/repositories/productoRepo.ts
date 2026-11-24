@@ -59,7 +59,8 @@ interface LoteCompraDisponible {
  * las ventas, para no mezclar precios de mercancía ya vendida.
  */
 async function obtenerLotesDisponiblesPorProducto(
-  productoIds?: number[]
+  productoIds?: number[],
+  incluirInactivos = false
 ): Promise<Map<number, LoteCompraDisponible[]>> {
   const filas = await db
     .select({
@@ -88,7 +89,7 @@ async function obtenerLotesDisponiblesPorProducto(
       and(
         eq(factura.tipo, 'compra'),
         ne(factura.estado, 'anulada'),
-        eq(productoBase.activo, true),
+        incluirInactivos ? undefined : eq(productoBase.activo, true),
         productoIds && productoIds.length > 0
           ? inArray(facturaItem.productoBaseId, productoIds)
           : undefined
@@ -114,7 +115,9 @@ async function obtenerLotesDisponiblesPorProducto(
 }
 
 /** Productos activos con su stock actual y los precios de compra en existencia. */
-export async function obtenerProductosConStock(): Promise<ProductoConStock[]> {
+export async function obtenerProductosConStock(
+  incluirInactivos = false
+): Promise<ProductoConStock[]> {
   const [filas, lotesPorProducto] = await Promise.all([
     db
       .select({
@@ -136,9 +139,9 @@ export async function obtenerProductosConStock(): Promise<ProductoConStock[]> {
         )`,
       })
       .from(productoBase)
-      .where(eq(productoBase.activo, true))
+      .where(incluirInactivos ? undefined : eq(productoBase.activo, true))
       .orderBy(productoBase.nombre),
-    obtenerLotesDisponiblesPorProducto(),
+    obtenerLotesDisponiblesPorProducto(undefined, incluirInactivos),
   ]);
 
   return filas.map((fila) => ({

@@ -31,7 +31,7 @@ function sufijoRango(rango?: RangoExportacion): string {
 /**
  * Escribe el libro en la caché y lo comparte con el diálogo del sistema.
  */
-async function compartirXlsx(
+export async function compartirXlsx(
   base64: string,
   nombre: string,
   tituloDialogo: string

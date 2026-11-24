@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql, type SQL } from 'drizzle-orm';
 import { db } from '../client';
 import { factura, persona } from '../schema';
 import { expresionSaldoFactura } from './facturaSql';
@@ -86,9 +86,11 @@ export async function obtenerDueno(): Promise<Persona | null> {
 
 /** Directorio de personas con sus saldos pendientes. */
 export async function listarPersonasConSaldo(
-  filtro: TipoPersonaFiltro = 'todos'
+  filtro: TipoPersonaFiltro = 'todos',
+  incluirInactivas = false
 ): Promise<PersonaConSaldo[]> {
-  const condiciones = [eq(persona.activo, true)];
+  const condiciones: SQL[] = [];
+  if (!incluirInactivas) condiciones.push(eq(persona.activo, true));
   if (filtro === 'clientes') condiciones.push(eq(persona.esCliente, true));
   if (filtro === 'proveedores') condiciones.push(eq(persona.esProveedor, true));
 

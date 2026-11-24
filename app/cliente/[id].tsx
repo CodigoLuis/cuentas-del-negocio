@@ -193,7 +193,10 @@ export default function DetallePersona() {
       const esVenta = factura.tipo === 'venta';
 
       if (esVenta) {
-        gananciaVentas += factura.totalUsd - factura.costoUsd;
+        const total = factura.totalUsd;
+        const pagado = Math.min(total, Math.max(0, total - factura.saldoUsd));
+        const gananciaFactura = total - factura.costoUsd;
+        gananciaVentas += total > 0.0001 ? gananciaFactura * (pagado / total) : 0;
       } else {
         pagadoCompras += Math.max(0, factura.totalUsd - factura.saldoUsd);
       }
@@ -313,7 +316,7 @@ export default function DetallePersona() {
                 />
               </Card>
               <Card style={styles.saldoCard}>
-                <Text style={styles.saldoLabel}>GANANCIA EN VENTAS</Text>
+                <Text style={styles.saldoLabel}>GANANCIA COBRADA</Text>
                 <NumeroDecimal
                   valor={resumen.gananciaVentas}
                   decimales={2}
@@ -354,6 +357,12 @@ export default function DetallePersona() {
             </>
           ) : null}
         </View>
+      ) : null}
+
+      {persona.esCliente && !esDueno ? (
+        <Text style={styles.saldosHint}>
+          La ganancia cobrada se reconoce sobre lo que ya pagó el cliente.
+        </Text>
       ) : null}
 
       <View style={styles.actionsRow}>
@@ -525,6 +534,7 @@ const styles = StyleSheet.create({
   saldoCard: { flexBasis: '47%', flexGrow: 1, padding: 14 },
   saldoLabel: { fontSize: 10, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 0.6 },
   saldoValue: { fontSize: 18, fontWeight: '800', marginTop: 4 },
+  saldosHint: { fontSize: 10.5, color: COLORS.textMuted, marginTop: 6, lineHeight: 15 },
   actionsRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
   resumenCard: { padding: 14 },
   resumenLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 4 },

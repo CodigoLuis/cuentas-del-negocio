@@ -7,6 +7,9 @@ import { guardarPin, verificarPin } from '../../src/services/pinService';
 import { useAppStore } from '../../src/store/useAppStore';
 import { Button, Card, COLORS, Input, SectionTitle } from '../../src/components/ui';
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
+import { ModalRangoExcel } from '../../src/components/ModalRangoExcel';
+import { exportarReporteCompletoExcel } from '../../src/services/reporteCompletoService';
+import type { RangoExportacion } from '../../src/lib/rangoFechas';
 
 export default function Configuracion() {
   const router = useRouter();
@@ -26,6 +29,8 @@ export default function Configuracion() {
   const [pinNuevo, setPinNuevo] = useState('');
   const [pinConfirmacion, setPinConfirmacion] = useState('');
   const [cambiandoPin, setCambiandoPin] = useState(false);
+  const [modalReporte, setModalReporte] = useState(false);
+  const [compartiendoReporte, setCompartiendoReporte] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -108,6 +113,17 @@ export default function Configuracion() {
     }
   };
 
+  const compartirReporteCompleto = async (rango: RangoExportacion) => {
+    try {
+      setCompartiendoReporte(true);
+      await exportarReporteCompletoExcel(rango);
+    } catch (e: any) {
+      Alert.alert('No se pudo generar el reporte', e?.message ?? 'Inténtalo de nuevo.');
+    } finally {
+      setCompartiendoReporte(false);
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -137,6 +153,20 @@ export default function Configuracion() {
             label={guardando ? 'Guardando...' : 'Guardar datos'}
             onPress={guardarDatos}
             loading={guardando}
+          />
+        </Card>
+
+        <SectionTitle title="Reportes" />
+        <Card style={styles.card}>
+          <Text style={styles.reportHint}>
+            Exporta un Excel interno con ventas, compras, gastos, ingresos, personas, productos y
+            resúmenes de ganancias y gastos por mes. Incluye costos de compra: no lo compartas con
+            clientes.
+          </Text>
+          <Button
+            label={compartiendoReporte ? 'Generando reporte...' : 'Exportar reporte completo'}
+            onPress={() => setModalReporte(true)}
+            loading={compartiendoReporte}
           />
         </Card>
 
@@ -188,6 +218,12 @@ export default function Configuracion() {
           Hecho para llevar las cuentas claras del negocio, incluso sin internet.
         </Text>
       </ScrollView>
+      <ModalRangoExcel
+        visible={modalReporte}
+        tipo="reporte"
+        onClose={() => setModalReporte(false)}
+        onConfirm={compartirReporteCompleto}
+      />
     </TecladoSeguro>
   );
 }
@@ -199,6 +235,12 @@ const styles = StyleSheet.create({
   title: { fontSize: 26, fontWeight: '800', color: COLORS.primary },
   subtitle: { fontSize: 13, color: COLORS.textSecondary, marginTop: 2 },
   card: { padding: 16 },
+  reportHint: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    lineHeight: 18,
+    marginBottom: 12,
+  },
   footer: {
     fontSize: 11,
     color: COLORS.textMuted,

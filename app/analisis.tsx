@@ -1,6 +1,7 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useDashboard } from '../src/hooks/useDashboard';
 import { NumeroDecimal } from '../src/components/NumeroDecimal';
+import { NumeroCompacto } from '../src/components/NumeroCompacto';
 import { Button, Card, COLORS, EmptyState, KeyValueRow, SectionTitle } from '../src/components/ui';
 import { formatearEntero } from '../src/lib/format';
 import { useRouter } from 'expo-router';
@@ -51,7 +52,7 @@ export default function Analisis() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.hero}>
         <Text style={styles.heroLabel}>ANÁLISIS DEL NEGOCIO</Text>
-        <NumeroDecimal
+        <NumeroCompacto
           valor={data.patrimonioUsd}
           decimales={2}
           prefijo="$"

@@ -35,6 +35,7 @@ Se completó el **núcleo operativo**:
 - Reporte de ganancias por semana, mes, año o rango personalizado: ventas, inversión (costo de lo vendido), ganancia bruta, mermas, gastos operativos y ganancia neta.
 - Recordatorios locales de vencimiento a las 9:00 para facturas a crédito y compras fiadas con fecha de vencimiento. En Expo Go se omiten sin romper la app; requieren development build o app instalada.
 - Exportación a Excel (`.xlsx`) de los listados de facturas y compras y del historial de mermas.
+- Reporte completo en Excel por rango de fechas: ventas, detalle de ventas, compras, gastos, caja, personas, productos, ganancias por mes y gastos por mes. Es un reporte interno con costos.
 - Exportación y restauración real de copias SQLite, con validación del archivo, copia previa de seguridad y doble confirmación.
 - Restauración directa desde la pantalla inicial para cambiar de teléfono, sin crear un negocio ficticio.
 - Anulación de ventas y compras con reversión de stock, FIFO, caja y abonos.
@@ -178,7 +179,7 @@ npx expo start --ios
 | `web`          | `expo start --web`     | Abrir en web (no es el objetivo principal)     |
 | `lint`         | `expo lint`            | ESLint con la configuración de Expo            |
 | `typecheck`    | `tsc --noEmit`         | Verificación de tipos                          |
-| `test`         | `node --test`          | 52 pruebas unitarias de utilidades             |
+| `test`         | `node --test`          | 55 pruebas unitarias de utilidades             |
 | `format`       | `prettier --write .`   | Formatear el proyecto                          |
 | `format:check` | `prettier --check .`   | Verificar formato                              |
 | `doctor`       | `expo-doctor`          | Diagnóstico (requiere instalar la herramienta) |
