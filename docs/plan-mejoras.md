@@ -579,8 +579,9 @@ Actualizado el 24/11/2026.
   costo FIFO por unidad.
 - Modal de precios del pedido: muestra hasta dos precios de compra con existencia.
 - Ganancia del panel ahora usa el total con descuentos aplicados, igual que el resto de reportes.
-- Cartera, cierre por fechas y jornada filtran por fecha en SQL en lugar de cargar todo el
-  historial y filtrar en memoria.
+- Cartera, cierre por fechas, jornada y las listas de facturas/compras filtran por fecha en SQL
+  en lugar de cargar todo el historial y filtrar en memoria. La exportación a Excel consulta el
+  rango elegido directamente a la base.
 - Pruebas ampliadas a 52 casos (incluye navegación); lint y tipos sin errores.
 
 **Pendiente para después del APK**

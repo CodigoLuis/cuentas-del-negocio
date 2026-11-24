@@ -94,14 +94,14 @@ export default function Facturas() {
     try {
       setError(null);
       const contexto = await requerirContexto();
-      const data = await listarFacturasVenta(contexto.negocio.id);
+      const data = await listarFacturasVenta(contexto.negocio.id, rango ?? undefined);
       setFacturas(data);
     } catch (e: any) {
       setError(e?.message ?? 'No se pudieron cargar las facturas.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [rango]);
 
   useFocusEffect(
     useCallback(() => {
@@ -236,15 +236,14 @@ export default function Facturas() {
   };
 
   const compartirExcel = async (rango: RangoExportacion) => {
-    const incluidas = facturas.filter((factura) => fechaEnRango(factura.fecha, rango));
-    if (incluidas.length === 0) {
-      Alert.alert('Sin datos', 'No hay facturas en el rango seleccionado.');
-      return;
-    }
-
     try {
       setCompartiendoExcel(true);
       const contexto = await requerirContexto();
+      const incluidas = await listarFacturasVenta(contexto.negocio.id, rango);
+      if (incluidas.length === 0) {
+        Alert.alert('Sin datos', 'No hay facturas en el rango seleccionado.');
+        return;
+      }
       await exportarFacturasExcel(incluidas, contexto, rango);
     } catch (e: any) {
       Alert.alert('No se pudo compartir el Excel', e?.message ?? 'Inténtalo de nuevo.');

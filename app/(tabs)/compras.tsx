@@ -94,14 +94,14 @@ export default function Compras() {
     try {
       setError(null);
       const contexto = await requerirContexto();
-      const data = await listarComprasNegocio(contexto.negocio.id);
+      const data = await listarComprasNegocio(contexto.negocio.id, rango ?? undefined);
       setCompras(data);
     } catch (e: any) {
       setError(e?.message ?? 'No se pudieron cargar las compras.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [rango]);
 
   useFocusEffect(
     useCallback(() => {
@@ -160,15 +160,14 @@ export default function Compras() {
   };
 
   const compartirExcel = async (rango: RangoExportacion) => {
-    const incluidas = compras.filter((compra) => fechaEnRango(compra.fecha, rango));
-    if (incluidas.length === 0) {
-      Alert.alert('Sin datos', 'No hay compras en el rango seleccionado.');
-      return;
-    }
-
     try {
       setCompartiendoExcel(true);
       const contexto = await requerirContexto();
+      const incluidas = await listarComprasNegocio(contexto.negocio.id, rango);
+      if (incluidas.length === 0) {
+        Alert.alert('Sin datos', 'No hay compras en el rango seleccionado.');
+        return;
+      }
       await exportarComprasExcel(incluidas, contexto, rango);
     } catch (e: any) {
       Alert.alert('No se pudo compartir el Excel', e?.message ?? 'Inténtalo de nuevo.');
