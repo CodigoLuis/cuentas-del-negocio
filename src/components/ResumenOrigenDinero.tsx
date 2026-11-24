@@ -1,51 +1,18 @@
-import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
-import { resumenOrigenDinero, type OrigenDineroFila } from '../src/db/repositories/cajaRepo';
-import { requerirContexto } from '../src/services/contextoService';
-import { NumeroDecimal } from '../src/components/NumeroDecimal';
-import { Card, COLORS, SectionTitle } from '../src/components/ui';
-import { SelectorPeriodo, useFiltroPeriodo } from '../src/components/FiltroPeriodo';
+import { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { NumeroDecimal } from './NumeroDecimal';
+import { Card, COLORS, SectionTitle } from './ui';
+import type { OrigenDineroFila } from '../db/repositories/cajaRepo';
 
-/** Resume de dónde entra y a dónde sale el dinero en un período. */
-export default function OrigenDinero() {
-  const [filas, setFilas] = useState<OrigenDineroFila[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface ResumenOrigenDineroProps {
+  filas: OrigenDineroFila[];
+}
 
-  const {
-    preset,
-    setPreset,
-    diaCustom,
-    setDiaCustom,
-    desdeCustom,
-    setDesdeCustom,
-    hastaCustom,
-    setHastaCustom,
-    rango,
-  } = useFiltroPeriodo('semana');
-
-  const cargar = useCallback(async () => {
-    setError(null);
-    try {
-      const contexto = await requerirContexto();
-      setFilas(
-        await resumenOrigenDinero(contexto.negocio.id, rango?.desde ?? null, rango?.hasta ?? null)
-      );
-    } catch (e: any) {
-      setError(e?.message ?? 'No se pudo cargar el origen del dinero.');
-    } finally {
-      setLoading(false);
-    }
-  }, [rango]);
-
-  useFocusEffect(
-    useCallback(() => {
-      setLoading(true);
-      void cargar();
-    }, [cargar])
-  );
-
+/**
+ * Resumen de entradas y salidas agrupadas por origen.
+ * Vive dentro de Caja y Bolsillos para no duplicar una pantalla completa.
+ */
+export function ResumenOrigenDinero({ filas }: ResumenOrigenDineroProps) {
   const totales = useMemo(
     () => ({
       entradas: filas.reduce((acc, fila) => acc + fila.entradasUsd, 0),
@@ -54,49 +21,18 @@ export default function OrigenDinero() {
     [filas]
   );
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-      </View>
-    );
-  }
+  const balance = totales.entradas - totales.salidas;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Card style={styles.filterCard}>
-        <Text style={styles.title}>Origen del dinero</Text>
-        <Text style={styles.subtitle}>
-          De dónde entra y a dónde sale el dinero en el período elegido.
-        </Text>
-        <SelectorPeriodo
-          preset={preset}
-          onPreset={setPreset}
-          dia={diaCustom}
-          onDia={setDiaCustom}
-          desde={desdeCustom}
-          onDesde={setDesdeCustom}
-          hasta={hastaCustom}
-          onHasta={setHastaCustom}
-          rango={rango}
-          resumen={`${filas.length} orígenes`}
-        />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-      </Card>
-
+    <>
       <Card style={styles.hero}>
         <Text style={styles.heroLabel}>BALANCE DEL PERÍODO</Text>
         <Text style={styles.heroSub}>Entradas menos salidas</Text>
         <NumeroDecimal
-          valor={totales.entradas - totales.salidas}
+          valor={balance}
           decimales={2}
           prefijo="$"
-          style={[
-            styles.heroValue,
-            {
-              color: totales.entradas - totales.salidas >= 0 ? '#FFFFFF' : '#FFD2CC',
-            },
-          ]}
+          style={[styles.heroValue, { color: balance >= 0 ? '#FFFFFF' : '#FFD2CC' }]}
           decimalStyle={{ color: 'rgba(255,255,255,0.55)' }}
         />
         <View style={styles.heroRow}>
@@ -143,29 +79,11 @@ export default function OrigenDinero() {
           de ventas incluyen ventas de contado y abonos de facturas fiadas.
         </Text>
       </View>
-    </ScrollView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.bg },
-  content: { padding: 16, paddingBottom: 100 },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: COLORS.bg,
-  },
-  filterCard: { padding: 16, marginBottom: 12 },
-  title: { fontSize: 24, fontWeight: '800', color: COLORS.primary },
-  subtitle: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    lineHeight: 18,
-    marginTop: 4,
-    marginBottom: 4,
-  },
-  error: { color: COLORS.danger, fontSize: 12, marginTop: 8 },
   hero: {
     backgroundColor: COLORS.primaryDark,
     padding: 18,

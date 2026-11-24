@@ -560,7 +560,8 @@ Actualizado el 24/11/2026.
 
 **Fase 4 · parcial**
 - Cartera por fecha con pagos en dólares y bolívares. **Completa.**
-- Origen del dinero por fuente y bolsillo. **Completa.**
+- Origen del dinero por fuente y bolsillo. **Completa e integrada** como pestaña “Resumen”
+  dentro de Caja y Bolsillos.
 - Cierre por fechas: total por día y suma del período. **Completa.**
 - Pantallas para facturas grandes. **Parcial:** se mejoraron áreas seguras y espacio inferior;
   falta virtualizar listas y fijar totales.
@@ -568,7 +569,6 @@ Actualizado el 24/11/2026.
 **Pantallas nuevas**
 - `app/jornada.tsx`
 - `app/cartera.tsx`
-- `app/origen-dinero.tsx`
 - `app/cierres.tsx`
 
 **Revisión final previa al APK · 24/11/2026**
@@ -583,6 +583,18 @@ Actualizado el 24/11/2026.
   en lugar de cargar todo el historial y filtrar en memoria. La exportación a Excel consulta el
   rango elegido directamente a la base.
 - Pruebas ampliadas a 52 casos (incluye navegación); lint y tipos sin errores.
+
+**Consolidación de pantallas · opción A · 24/11/2026**
+- Se mantienen el resumen diario de Ventas y Cierre por fechas, con un enlace directo entre ambos.
+- Se mantienen Análisis del negocio y Ganancias con roles separados; Análisis enlaza al reporte
+  por período.
+- Se mantienen Jornada, Cartera, la ficha del cliente y los tres accesos a bolsillos.
+- Origen del dinero se movió a Caja y Bolsillos como pestaña “Resumen”. Se eliminó la pantalla
+  independiente y su entrada del menú.
+- La creación de productos y estados se hace solo con los modales existentes. Se eliminaron las
+  pantallas `producto/nuevo` y `estado/nuevo`.
+- Se conectaron los PDF de cuentas por cobrar y por pagar a las listas de ventas y compras.
+- Se eliminaron los servicios sin uso: `pdfMermasService`, `csvService` y `clienteService`.
 
 **Pendiente para después del APK**
 - Corrección de factura dentro de 2 h (stock, FIFO y caja).

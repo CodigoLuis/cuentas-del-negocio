@@ -12,6 +12,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { listarFacturasVenta } from '../../src/services/ventaService';
 import { requerirContexto } from '../../src/services/contextoService';
 import { exportarFacturasExcel } from '../../src/services/excelService';
+import { compartirReporteCuentasPorCobrar } from '../../src/services/pdfReporteService';
 import { ModalRangoExcel } from '../../src/components/ModalRangoExcel';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { SelectorPeriodo, useFiltroPeriodo } from '../../src/components/FiltroPeriodo';
@@ -75,6 +76,7 @@ export default function Facturas() {
   const [busqueda, setBusqueda] = useState('');
   const [personaFiltro, setPersonaFiltro] = useState<number | null>(null);
   const [compartiendoExcel, setCompartiendoExcel] = useState(false);
+  const [compartiendoPdf, setCompartiendoPdf] = useState(false);
   const [modalRango, setModalRango] = useState(false);
   const [modalFiltros, setModalFiltros] = useState(false);
 
@@ -212,6 +214,13 @@ export default function Facturas() {
         Ganancia de las ventas de ese día. “Pagado” y “Por cobrar” corresponden a esas mismas
         facturas.
       </Text>
+      <Button
+        label="Ver cierre por fechas"
+        variant="outline"
+        compact
+        onPress={() => router.push('/cierres')}
+        style={{ marginTop: 10 }}
+      />
     </Card>
   ) : null;
 
@@ -249,6 +258,22 @@ export default function Facturas() {
       Alert.alert('No se pudo compartir el Excel', e?.message ?? 'Inténtalo de nuevo.');
     } finally {
       setCompartiendoExcel(false);
+    }
+  };
+
+  const compartirCuentasPorCobrar = async () => {
+    try {
+      setCompartiendoPdf(true);
+      const contexto = await requerirContexto();
+      const todas = await listarFacturasVenta(contexto.negocio.id);
+      await compartirReporteCuentasPorCobrar(todas, contexto);
+    } catch (e: any) {
+      Alert.alert(
+        'No se pudo compartir el reporte',
+        e?.message ?? 'No hay facturas pendientes por cobrar.'
+      );
+    } finally {
+      setCompartiendoPdf(false);
     }
   };
 
@@ -295,6 +320,15 @@ export default function Facturas() {
         <Text style={styles.filterSummary}>
           {resumenFiltros} · {filtradas.length} facturas
         </Text>
+        <Button
+          label="Compartir cuentas por cobrar (PDF)"
+          variant="outline"
+          compact
+          icon="📄"
+          onPress={compartirCuentasPorCobrar}
+          loading={compartiendoPdf}
+          style={{ marginTop: 10 }}
+        />
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}

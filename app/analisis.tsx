@@ -191,10 +191,15 @@ export default function Analisis() {
       ) : null}
 
       <Button
+        label="Ver ganancias por período"
+        onPress={() => router.push('/ganancias')}
+        style={{ marginTop: 16 }}
+      />
+      <Button
         label="Volver al inicio"
         variant="outline"
         onPress={() => router.push('/dashboard')}
-        style={{ marginTop: 16 }}
+        style={{ marginTop: 10 }}
       />
       <View style={{ height: 30 }} />
     </ScrollView>

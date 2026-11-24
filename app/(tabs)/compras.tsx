@@ -12,6 +12,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { listarComprasNegocio } from '../../src/services/compraService';
 import { requerirContexto } from '../../src/services/contextoService';
 import { exportarComprasExcel } from '../../src/services/excelService';
+import { compartirReporteCuentasPorPagar } from '../../src/services/pdfReporteService';
 import { ModalRangoExcel } from '../../src/components/ModalRangoExcel';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { SelectorPeriodo, useFiltroPeriodo } from '../../src/components/FiltroPeriodo';
@@ -75,6 +76,7 @@ export default function Compras() {
   const [busqueda, setBusqueda] = useState('');
   const [personaFiltro, setPersonaFiltro] = useState<number | null>(null);
   const [compartiendoExcel, setCompartiendoExcel] = useState(false);
+  const [compartiendoPdf, setCompartiendoPdf] = useState(false);
   const [modalRango, setModalRango] = useState(false);
   const [modalFiltros, setModalFiltros] = useState(false);
 
@@ -176,6 +178,22 @@ export default function Compras() {
     }
   };
 
+  const compartirCuentasPorPagar = async () => {
+    try {
+      setCompartiendoPdf(true);
+      const contexto = await requerirContexto();
+      const todas = await listarComprasNegocio(contexto.negocio.id);
+      await compartirReporteCuentasPorPagar(todas, contexto);
+    } catch (e: any) {
+      Alert.alert(
+        'No se pudo compartir el reporte',
+        e?.message ?? 'No hay compras pendientes por pagar.'
+      );
+    } finally {
+      setCompartiendoPdf(false);
+    }
+  };
+
   if (loading && compras.length === 0) {
     return (
       <View style={styles.center}>
@@ -219,6 +237,15 @@ export default function Compras() {
         <Text style={styles.filterSummary}>
           {resumenFiltros} · {filtradas.length} compras
         </Text>
+        <Button
+          label="Compartir cuentas por pagar (PDF)"
+          variant="outline"
+          compact
+          icon="📄"
+          onPress={compartirCuentasPorPagar}
+          loading={compartiendoPdf}
+          style={{ marginTop: 10 }}
+        />
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}

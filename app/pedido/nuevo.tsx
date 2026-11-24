@@ -23,11 +23,16 @@ import {
   Select,
 } from '../../src/components/ui';
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
+import { ModalProducto } from '../../src/components/ModalProducto';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearMonto } from '../../src/lib/numeros';
 import { descripcionPersona } from '../../src/lib/personas';
 import type { PersonaConSaldo } from '../../src/db/repositories/personaRepo';
-import type { EstadoProducto, ProductoConStock } from '../../src/db/repositories/productoRepo';
+import type {
+  EstadoProducto,
+  ProductoBase,
+  ProductoConStock,
+} from '../../src/db/repositories/productoRepo';
 
 interface ItemPedido {
   key: number;
@@ -61,6 +66,7 @@ export default function NuevoPedido() {
   const [cantidad, setCantidad] = useState('');
   const [notaLinea, setNotaLinea] = useState('');
   const [items, setItems] = useState<ItemPedido[]>([]);
+  const [modalProducto, setModalProducto] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -106,6 +112,18 @@ export default function NuevoPedido() {
 
   const productoSeleccionado = productos.find((item) => item.id === productoId);
   const unidadSeleccionada = productoSeleccionado?.unidadDefault?.trim() || 'kg';
+
+  const productoCreado = (creado: ProductoBase) => {
+    const nuevo: ProductoConStock = {
+      ...creado,
+      stock: 0,
+      preciosCompraUsd: [],
+      ultimoEstadoId: null,
+    };
+    setProductos((actuales) => [nuevo, ...actuales.filter((item) => item.id !== nuevo.id)]);
+    setProductoId(nuevo.id);
+    setModalProducto(false);
+  };
 
   const agregarProducto = () => {
     if (!productoId) {
@@ -292,7 +310,7 @@ export default function NuevoPedido() {
             title="Catálogo vacío"
             message="Registra productos en el catálogo para armar el pedido."
             actionLabel="Crear producto"
-            onAction={() => router.push('/producto/nuevo')}
+            onAction={() => setModalProducto(true)}
           />
         ) : (
           <Card style={styles.card}>
@@ -306,6 +324,8 @@ export default function NuevoPedido() {
               onChange={setProductoId}
               placeholder="Selecciona un producto"
               searchable
+              actionLabel="+ Producto"
+              onAction={() => setModalProducto(true)}
             />
 
             <Select
@@ -383,6 +403,11 @@ export default function NuevoPedido() {
         />
         <View style={{ height: 30 }} />
       </ScrollView>
+      <ModalProducto
+        visible={modalProducto}
+        onClose={() => setModalProducto(false)}
+        onCreated={productoCreado}
+      />
     </TecladoSeguro>
   );
 }

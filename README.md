@@ -31,10 +31,10 @@ Se completó el **núcleo operativo**:
 - Registro de los últimos 4 dígitos en pagos por transferencia o pago móvil.
 - Vista de caja con entradas y salidas separadas por tipo, con totales del filtro.
 - Ingreso manual de dinero a cualquier bolsillo, para registrar cobros o transferencias que no provienen de una factura.
-- Pedidos y encargos simples: se registran con cliente y productos, y solo se marcan como realizados o descartados. No afectan ventas, compras, stock ni caja.
+- Pedidos y encargos: se registran con cliente y productos y se pueden facturar total o parcialmente. Hasta que se facturan no mueven stock, ventas ni caja.
 - Reporte de ganancias por semana, mes, año o rango personalizado: ventas, inversión (costo de lo vendido), ganancia bruta, mermas, gastos operativos y ganancia neta.
 - Recordatorios locales de vencimiento a las 9:00 para facturas a crédito y compras fiadas con fecha de vencimiento. En Expo Go se omiten sin romper la app; requieren development build o app instalada.
-- Exportación Excel/CSV de los listados de facturas y compras y del historial de mermas.
+- Exportación a Excel (`.xlsx`) de los listados de facturas y compras y del historial de mermas.
 - Exportación y restauración real de copias SQLite, con validación del archivo, copia previa de seguridad y doble confirmación.
 - Restauración directa desde la pantalla inicial para cambiar de teléfono, sin crear un negocio ficticio.
 - Anulación de ventas y compras con reversión de stock, FIFO, caja y abonos.
@@ -108,10 +108,12 @@ cuentas-del-negocio/
 │   ├── caja/                    Movimientos y registro de ingresos
 │   ├── factura/[id].tsx
 │   ├── cliente/                 Alta/edición y detalle
-│   ├── producto/nuevo.tsx
-│   ├── estado/nuevo.tsx
+│   ├── producto/lista.tsx       Catálogo, estados y categorías
 │   ├── tasa/nueva.tsx
 │   ├── pedido/                  Registro y listado de pedidos
+│   ├── jornada.tsx              Inversión y ganancia de la jornada
+│   ├── cartera.tsx              Deudores por fecha de factura
+│   ├── cierres.tsx              Cierre de ventas por rango de fechas
 │   └── ganancias.tsx            Reporte de ganancias por período
 ├── src/
 │   ├── components/ui/
@@ -176,7 +178,7 @@ npx expo start --ios
 | `web`          | `expo start --web`     | Abrir en web (no es el objetivo principal)     |
 | `lint`         | `expo lint`            | ESLint con la configuración de Expo            |
 | `typecheck`    | `tsc --noEmit`         | Verificación de tipos                          |
-| `test`         | `node --test`          | 28 pruebas unitarias de utilidades             |
+| `test`         | `node --test`          | 52 pruebas unitarias de utilidades             |
 | `format`       | `prettier --write .`   | Formatear el proyecto                          |
 | `format:check` | `prettier --check .`   | Verificar formato                              |
 | `doctor`       | `expo-doctor`          | Diagnóstico (requiere instalar la herramienta) |
@@ -199,7 +201,7 @@ npx expo start --ios
 - **Guardado:** los formularios validan todos sus campos antes de llamar al servicio; los servicios vuelven a validar y los repositorios escriben dentro de transacciones. Los botones bloquean un segundo toque mientras la operación está en curso. Si una recarga posterior falla, se informa que el dato ya se guardó, sin invitar a repetir la operación.
 - **PDF:** el detalle de factura o compra genera un único recibo PDF con datos del dueño/negocio, cliente/proveedor, productos, precios, totales, abonos con tasa histórica y saldo. Se comparte con el diálogo del sistema y el archivo se nombra `factura (cliente) (fecha).pdf`.
 - **Navegación:** las pantallas del submenú usan el menú desplegable; el botón de volver se reserva para detalles y formularios que parten de otra pantalla.
-- **Excel/CSV:** los listados de facturas, compras y mermas se exportan como CSV compatible con Excel en español, con punto y coma y coma decimal.
+- **Excel:** los listados de facturas, compras y mermas se exportan como archivo `.xlsx` real, con formato de moneda y totales.
 - **Caja:** tres bolsillos: Dólares (`divisas`, USD), Banco Bs (`banco`, VES) y Efectivo Bs (`efectivo`, VES). Los saldos se calculan sumando ingresos y entradas por conversión, y restando egresos y salidas por conversión.
 - **Conversión:** mueve dinero entre bolsillos. La comisión se guarda como dato informativo; no se duplica como gasto.
 - **Gastos:** generan un registro de gasto y un `egreso` de caja en la misma transacción. Se valida que haya saldo suficiente.

@@ -14,9 +14,14 @@ import {
   Select,
 } from '../../src/components/ui';
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
+import { ModalProducto } from '../../src/components/ModalProducto';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
 import { parsearMonto } from '../../src/lib/numeros';
-import type { EstadoProducto, ProductoConStock } from '../../src/db/repositories/productoRepo';
+import type {
+  EstadoProducto,
+  ProductoBase,
+  ProductoConStock,
+} from '../../src/db/repositories/productoRepo';
 
 const MOTIVOS = [
   'Producto dañado',
@@ -41,6 +46,7 @@ export default function NuevaMerma() {
   const [detalle, setDetalle] = useState('');
   const [fecha, setFecha] = useState(hoyFechaInput());
   const [fechaError, setFechaError] = useState<string | null>(null);
+  const [modalProducto, setModalProducto] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -64,6 +70,18 @@ export default function NuevaMerma() {
       cargar();
     }, [cargar])
   );
+
+  const productoCreado = (creado: ProductoBase) => {
+    const nuevo: ProductoConStock = {
+      ...creado,
+      stock: 0,
+      preciosCompraUsd: [],
+      ultimoEstadoId: null,
+    };
+    setProductos((actuales) => [nuevo, ...actuales.filter((item) => item.id !== nuevo.id)]);
+    setProducto(nuevo);
+    setModalProducto(false);
+  };
 
   const cantidadNum = parsearMonto(cantidad) ?? 0;
   const stockSeleccionado = producto ? Number(producto.stock) || 0 : 0;
@@ -158,7 +176,7 @@ export default function NuevaMerma() {
         <SectionTitle
           title="Producto"
           actionLabel="+ Producto"
-          onAction={() => router.push('/producto/nuevo')}
+          onAction={() => setModalProducto(true)}
         />
         {productos.length === 0 ? (
           <EmptyState
@@ -166,7 +184,7 @@ export default function NuevaMerma() {
             title="Catálogo vacío"
             message="Primero registra los productos y sus compras para poder controlar el inventario."
             actionLabel="Crear producto"
-            onAction={() => router.push('/producto/nuevo')}
+            onAction={() => setModalProducto(true)}
           />
         ) : (
           <Card style={styles.card}>
@@ -246,6 +264,11 @@ export default function NuevaMerma() {
         )}
         <View style={{ height: 30 }} />
       </ScrollView>
+      <ModalProducto
+        visible={modalProducto}
+        onClose={() => setModalProducto(false)}
+        onCreated={productoCreado}
+      />
     </TecladoSeguro>
   );
 }

@@ -15,8 +15,10 @@ import {
   esEntrada,
   listarMovimientosFiltrados,
   obtenerBolsillos,
+  resumenOrigenDinero,
   type Bolsillos,
   type MovimientoCaja,
+  type OrigenDineroFila,
 } from '../../src/db/repositories/cajaRepo';
 import {
   Badge,
@@ -33,6 +35,7 @@ import { etiquetaBolsillo, formatearFechaHora, hoyFechaInput } from '../../src/l
 import { etiquetaMovimiento } from '../../src/lib/movimientosCaja';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
+import { ResumenOrigenDinero } from '../../src/components/ResumenOrigenDinero';
 import {
   rangoAnioActual,
   rangoMesActual,
@@ -74,6 +77,8 @@ export default function MovimientosCaja() {
     efectivoVes: 0,
   });
   const [movimientos, setMovimientos] = useState<MovimientoCaja[]>([]);
+  const [resumen, setResumen] = useState<OrigenDineroFila[]>([]);
+  const [vista, setVista] = useState<'resumen' | 'movimientos'>('movimientos');
   const [tasa, setTasa] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -105,23 +110,26 @@ export default function MovimientosCaja() {
 
     if (!rango) {
       setMovimientos([]);
+      setResumen([]);
       setLoading(false);
       return;
     }
 
     try {
       const contexto = await requerirContexto();
-      const [saldos, movs] = await Promise.all([
+      const [saldos, movs, origen] = await Promise.all([
         obtenerBolsillos(contexto.negocio.id),
         listarMovimientosFiltrados(contexto.negocio.id, {
           desde: rango.desde,
           hasta: rango.hasta,
           limite,
         }),
+        resumenOrigenDinero(contexto.negocio.id, rango.desde, rango.hasta),
       ]);
       if (solicitud !== solicitudRef.current) return;
       setBolsillos(saldos);
       setMovimientos(movs);
+      setResumen(origen);
       setTasa(Number(contexto.tasa?.tasaBsUsd) || 0);
     } catch (e: any) {
       if (solicitud !== solicitudRef.current) return;
@@ -325,7 +333,7 @@ export default function MovimientosCaja() {
           />
         </View>
 
-        <SectionTitle title="Período de movimientos" />
+        <SectionTitle title="Período" />
         <View style={styles.chipsRow}>
           {PRESETS.map((opcion) => (
             <Chip
@@ -366,121 +374,136 @@ export default function MovimientosCaja() {
           </Card>
         ) : null}
 
-        <Text style={styles.rangeLabel}>
-          {rango ? `${rango.etiqueta} · ${filtrados.length} movimientos` : 'Período inválido'}
-          {loading ? ' · Actualizando...' : ''}
-        </Text>
-
-        <SectionTitle title="Movimientos" />
-        <View style={styles.chipsRow}>
-          {(['todos', 'ingresos', 'egresos'] as Filtro[]).map((item) => (
-            <Chip
-              key={item}
-              label={item.charAt(0).toUpperCase() + item.slice(1)}
-              active={filtro === item}
-              onPress={() => setFiltro(item)}
-            />
-          ))}
+        <View style={styles.tabsRow}>
+          <Chip label="Resumen" active={vista === 'resumen'} onPress={() => setVista('resumen')} />
+          <Chip
+            label="Movimientos"
+            active={vista === 'movimientos'}
+            onPress={() => setVista('movimientos')}
+          />
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <View style={styles.totalsRow}>
-          <Card style={styles.totalCard}>
-            <Text style={styles.totalLabel}>ENTRADAS</Text>
-            <NumeroDecimal
-              valor={totalEntradas}
-              decimales={2}
-              prefijo="+$"
-              style={[styles.totalValue, { color: COLORS.secondary }]}
-            />
-          </Card>
-          <Card style={styles.totalCard}>
-            <Text style={styles.totalLabel}>SALIDAS</Text>
-            <NumeroDecimal
-              valor={totalSalidas}
-              decimales={2}
-              prefijo="-$"
-              style={[styles.totalValue, { color: COLORS.danger }]}
-            />
-          </Card>
-        </View>
-
-        {filtrados.length === 0 ? (
-          <EmptyState
-            icon="💰"
-            title="Sin movimientos"
-            message="No hay ingresos, gastos, compras o conversiones en este período."
-          />
+        {vista === 'resumen' ? (
+          <ResumenOrigenDinero filas={resumen} />
         ) : (
-          filtrados.map((movimiento) => {
-            const entrada = esEntrada(movimiento.tipo);
-            const moneda = movimiento.moneda === 'USD' ? '$' : 'Bs. ';
-            return (
-              <Card key={movimiento.id} style={styles.movementCard}>
-                <View style={styles.movementTop}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.movementTitle}>{etiquetaMovimiento(movimiento)}</Text>
-                    <Text style={styles.movementSubtitle}>
-                      {etiquetaBolsillo(movimiento.ubicacion)} ·{' '}
-                      {formatearFechaHora(movimiento.fecha)}
-                    </Text>
-                    {movimiento.nota ? (
-                      <Text style={styles.movementNote}>{movimiento.nota}</Text>
-                    ) : null}
-                  </View>
-                  <NumeroDecimal
-                    valor={movimiento.monto}
-                    decimales={2}
-                    prefijo={`${entrada ? '+' : '-'}${moneda}`}
-                    style={[
-                      styles.movementAmount,
-                      { color: entrada ? COLORS.secondary : COLORS.danger },
-                    ]}
-                  />
-                </View>
-                <View style={styles.movementBottom}>
-                  <Badge
-                    label={entrada ? 'Entrada' : 'Salida'}
-                    tone={entrada ? 'success' : 'danger'}
-                  />
-                  <View style={styles.movementBottomRight}>
-                    {movimiento.referenciaTipo === 'conversion' && movimiento.referenciaId ? (
-                      <Pressable
-                        onPress={() =>
-                          confirmarAnulacionConversion(movimiento.referenciaId as number)
-                        }
-                        disabled={anulandoConversion === movimiento.referenciaId}
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.anularConversionText}>
-                          {anulandoConversion === movimiento.referenciaId
-                            ? 'Anulando...'
-                            : 'Anular cambio'}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                    <NumeroDecimal
-                      valor={Number(movimiento.montoUsdEquivalente) || 0}
-                      decimales={2}
-                      prefijo="≈ $"
-                      style={styles.movementUsd}
-                    />
-                  </View>
-                </View>
+          <>
+            <Text style={styles.rangeLabel}>
+              {rango ? `${rango.etiqueta} · ${filtrados.length} movimientos` : 'Período inválido'}
+              {loading ? ' · Actualizando...' : ''}
+            </Text>
+
+            <SectionTitle title="Movimientos" />
+            <View style={styles.chipsRow}>
+              {(['todos', 'ingresos', 'egresos'] as Filtro[]).map((item) => (
+                <Chip
+                  key={item}
+                  label={item.charAt(0).toUpperCase() + item.slice(1)}
+                  active={filtro === item}
+                  onPress={() => setFiltro(item)}
+                />
+              ))}
+            </View>
+
+            <View style={styles.totalsRow}>
+              <Card style={styles.totalCard}>
+                <Text style={styles.totalLabel}>ENTRADAS</Text>
+                <NumeroDecimal
+                  valor={totalEntradas}
+                  decimales={2}
+                  prefijo="+$"
+                  style={[styles.totalValue, { color: COLORS.secondary }]}
+                />
               </Card>
-            );
-          })
+              <Card style={styles.totalCard}>
+                <Text style={styles.totalLabel}>SALIDAS</Text>
+                <NumeroDecimal
+                  valor={totalSalidas}
+                  decimales={2}
+                  prefijo="-$"
+                  style={[styles.totalValue, { color: COLORS.danger }]}
+                />
+              </Card>
+            </View>
+
+            {filtrados.length === 0 ? (
+              <EmptyState
+                icon="💰"
+                title="Sin movimientos"
+                message="No hay ingresos, gastos, compras o conversiones en este período."
+              />
+            ) : (
+              filtrados.map((movimiento) => {
+                const entrada = esEntrada(movimiento.tipo);
+                const moneda = movimiento.moneda === 'USD' ? '$' : 'Bs. ';
+                return (
+                  <Card key={movimiento.id} style={styles.movementCard}>
+                    <View style={styles.movementTop}>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.movementTitle}>{etiquetaMovimiento(movimiento)}</Text>
+                        <Text style={styles.movementSubtitle}>
+                          {etiquetaBolsillo(movimiento.ubicacion)} ·{' '}
+                          {formatearFechaHora(movimiento.fecha)}
+                        </Text>
+                        {movimiento.nota ? (
+                          <Text style={styles.movementNote}>{movimiento.nota}</Text>
+                        ) : null}
+                      </View>
+                      <NumeroDecimal
+                        valor={movimiento.monto}
+                        decimales={2}
+                        prefijo={`${entrada ? '+' : '-'}${moneda}`}
+                        style={[
+                          styles.movementAmount,
+                          { color: entrada ? COLORS.secondary : COLORS.danger },
+                        ]}
+                      />
+                    </View>
+                    <View style={styles.movementBottom}>
+                      <Badge
+                        label={entrada ? 'Entrada' : 'Salida'}
+                        tone={entrada ? 'success' : 'danger'}
+                      />
+                      <View style={styles.movementBottomRight}>
+                        {movimiento.referenciaTipo === 'conversion' && movimiento.referenciaId ? (
+                          <Pressable
+                            onPress={() =>
+                              confirmarAnulacionConversion(movimiento.referenciaId as number)
+                            }
+                            disabled={anulandoConversion === movimiento.referenciaId}
+                            accessibilityRole="button"
+                          >
+                            <Text style={styles.anularConversionText}>
+                              {anulandoConversion === movimiento.referenciaId
+                                ? 'Anulando...'
+                                : 'Anular cambio'}
+                            </Text>
+                          </Pressable>
+                        ) : null}
+                        <NumeroDecimal
+                          valor={Number(movimiento.montoUsdEquivalente) || 0}
+                          decimales={2}
+                          prefijo="≈ $"
+                          style={styles.movementUsd}
+                        />
+                      </View>
+                    </View>
+                  </Card>
+                );
+              })
+            )}
+            {movimientos.length >= limite ? (
+              <Button
+                label="Ver más movimientos"
+                variant="outline"
+                compact
+                onPress={() => setLimite((actual) => actual + LIMITE_INICIAL)}
+                style={{ marginTop: 8 }}
+              />
+            ) : null}
+          </>
         )}
-        {movimientos.length >= limite ? (
-          <Button
-            label="Ver más movimientos"
-            variant="outline"
-            compact
-            onPress={() => setLimite((actual) => actual + LIMITE_INICIAL)}
-            style={{ marginTop: 8 }}
-          />
-        ) : null}
         <View style={{ height: 40 }} />
       </ScrollView>
     </TecladoSeguro>
@@ -499,6 +522,7 @@ const styles = StyleSheet.create({
   pocketsRow: { flexDirection: 'row', gap: 8 },
   actionsRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
   chipsRow: { flexDirection: 'row', flexWrap: 'wrap' },
+  tabsRow: { flexDirection: 'row', gap: 8, marginTop: 12, marginBottom: 4 },
   rangeCard: { padding: 14, marginBottom: 8 },
   rangeRow: { flexDirection: 'row', gap: 10 },
   rangeLabel: {

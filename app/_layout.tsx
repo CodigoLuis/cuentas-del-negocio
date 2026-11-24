@@ -32,7 +32,6 @@ const MENUS_DINAMICOS: Record<string, MenuItem[]> = {
     { title: 'Resumen General', icon: '🏠', route: '/dashboard' },
     { title: 'Jornada', icon: '📅', route: '/jornada' },
     { title: 'Análisis del negocio', icon: '📊', route: '/analisis' },
-    { title: 'Origen del dinero', icon: '🔎', route: '/origen-dinero' },
     { title: 'Caja y Bolsillos', icon: '💰', route: '/caja/movimientos' },
     { title: 'Datos de cobro', icon: '💳', route: '/cobro/datos' },
   ],
@@ -271,7 +270,6 @@ export default function RootLayout() {
             <Drawer.Screen name="caja/ingreso" options={{ title: 'Registrar ingreso' }} />
             <Drawer.Screen name="jornada" options={{ title: 'Jornada' }} />
             <Drawer.Screen name="cartera" options={{ title: 'Cartera por fecha' }} />
-            <Drawer.Screen name="origen-dinero" options={{ title: 'Origen del dinero' }} />
             <Drawer.Screen name="cierres" options={{ title: 'Cierre por fechas' }} />
             <Drawer.Screen name="ganancias" options={{ title: 'Ganancias' }} />
             <Drawer.Screen name="analisis" options={{ title: 'Análisis del negocio' }} />
@@ -296,9 +294,7 @@ export default function RootLayout() {
               name="factura/[id]"
               options={{ title: 'Detalle de factura', headerLeft: renderHeaderLeft }}
             />
-            <Drawer.Screen name="producto/nuevo" options={{ title: 'Nuevo producto' }} />
             <Drawer.Screen name="producto/lista" options={{ title: 'Catálogo y estados' }} />
-            <Drawer.Screen name="estado/nuevo" options={{ title: 'Nuevo estado' }} />
           </Drawer>
           {mostrarBarraInferior ? <BottomNav /> : null}
         </View>
