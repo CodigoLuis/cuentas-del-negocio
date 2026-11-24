@@ -590,6 +590,8 @@ Actualizado el 24/11/2026.
 - Los totales grandes se muestran como `1,25 M` y se pueden tocar para ver el valor completo.
 - Reporte completo en Excel por rango: resumen, ventas, detalle de ventas, compras, gastos, caja,
   personas, productos, ganancias por mes y gastos por mes.
+- Listas grandes en bloques de 100 con “Ver más”, búsqueda en clientes/productos y reinicio al
+  cambiar filtros. No se elimina ningún dato.
 
 **Consolidación de pantallas · opción A · 24/11/2026**
 - Se mantienen el resumen diario de Ventas y Cierre por fechas, con un enlace directo entre ambos.

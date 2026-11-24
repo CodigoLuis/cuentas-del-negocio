@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,7 +20,17 @@ import {
 import { ModalProducto } from '../../src/components/ModalProducto';
 import { ModalEstado } from '../../src/components/ModalEstado';
 import { ModalCategoria } from '../../src/components/ModalCategoria';
-import { Card, COLORS, Divider, EmptyState, ListRow, SectionTitle } from '../../src/components/ui';
+import {
+  Card,
+  COLORS,
+  Divider,
+  EmptyState,
+  Input,
+  ListRow,
+  SectionTitle,
+} from '../../src/components/ui';
+import { ListaPaginadaFooter } from '../../src/components/ListaPaginadaFooter';
+import { useListaVisible } from '../../src/hooks/useListaVisible';
 import type {
   CategoriaProducto,
   EstadoProducto,
@@ -40,6 +50,7 @@ export default function CatalogoProductos() {
   const [estadoEditando, setEstadoEditando] = useState<EstadoProducto | null>(null);
   const [modalCategoria, setModalCategoria] = useState(false);
   const [categoriaEditando, setCategoriaEditando] = useState<CategoriaProducto | null>(null);
+  const [busqueda, setBusqueda] = useState('');
 
   const cargar = useCallback(async () => {
     try {
@@ -100,6 +111,20 @@ export default function CatalogoProductos() {
     ]);
   };
 
+  const productosFiltrados = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase();
+    if (!texto) return productos;
+    return productos.filter(
+      (producto) =>
+        producto.nombre.toLowerCase().includes(texto) ||
+        (producto.categoria ?? '').toLowerCase().includes(texto)
+    );
+  }, [busqueda, productos]);
+
+  const listaVisible = useListaVisible(productosFiltrados, {
+    resetKey: busqueda,
+  });
+
   if (loading) {
     return (
       <View style={styles.center}>
@@ -113,51 +138,70 @@ export default function CatalogoProductos() {
       <Text style={styles.title}>Catálogo y estados</Text>
       <Text style={styles.subtitle}>Productos, existencias, categorías y estados</Text>
 
+      <Input
+        placeholder="Buscar producto o categoría..."
+        value={busqueda}
+        onChangeText={setBusqueda}
+        containerStyle={{ marginBottom: 10 }}
+      />
+
       <SectionTitle
-        title={`Productos (${productos.length})`}
+        title={`Productos (${productosFiltrados.length})`}
         actionLabel="+ Producto"
         onAction={() => abrirProducto(null)}
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {productos.length === 0 ? (
+      {productosFiltrados.length === 0 ? (
         <EmptyState
           icon="📦"
-          title="Catálogo vacío"
-          message="Registra tu primer producto para empezar a controlar el inventario."
+          title={busqueda ? 'Sin resultados' : 'Catálogo vacío'}
+          message={
+            busqueda
+              ? 'No hay productos que coincidan con la búsqueda.'
+              : 'Registra tu primer producto para empezar a controlar el inventario.'
+          }
           actionLabel="Crear producto"
           onAction={() => abrirProducto(null)}
         />
       ) : (
-        <Card style={styles.card}>
-          {productos.map((producto, index) => (
-            <View key={producto.id}>
-              {index > 0 ? <Divider /> : null}
-              <ListRow
-                title={producto.nombre}
-                subtitle={`${producto.categoria || 'Sin categoría'} · ${producto.unidadDefault}`}
-                rightText={`${producto.stock} ${producto.unidadDefault}`}
-                rightTone={producto.stock <= 0 ? 'danger' : 'success'}
-              />
-              <View style={styles.itemActions}>
-                <Pressable onPress={() => abrirProducto(producto)} accessibilityRole="button">
-                  <Text style={styles.actionLink}>Editar</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    confirmarDesactivar(
-                      'Desactivar producto',
-                      `¿Desactivar "${producto.nombre}"? No se borrará su historial.`,
-                      () => desactivarProductoCatalogo(producto.id)
-                    )
-                  }
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.actionDanger}>Desactivar</Text>
-                </Pressable>
+        <>
+          <Card style={styles.card}>
+            {listaVisible.recortados.map((producto, index) => (
+              <View key={producto.id}>
+                {index > 0 ? <Divider /> : null}
+                <ListRow
+                  title={producto.nombre}
+                  subtitle={`${producto.categoria || 'Sin categoría'} · ${producto.unidadDefault}`}
+                  rightText={`${producto.stock} ${producto.unidadDefault}`}
+                  rightTone={producto.stock <= 0 ? 'danger' : 'success'}
+                />
+                <View style={styles.itemActions}>
+                  <Pressable onPress={() => abrirProducto(producto)} accessibilityRole="button">
+                    <Text style={styles.actionLink}>Editar</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() =>
+                      confirmarDesactivar(
+                        'Desactivar producto',
+                        `¿Desactivar "${producto.nombre}"? No se borrará su historial.`,
+                        () => desactivarProductoCatalogo(producto.id)
+                      )
+                    }
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.actionDanger}>Desactivar</Text>
+                  </Pressable>
+                </View>
               </View>
-            </View>
-          ))}
-        </Card>
+            ))}
+          </Card>
+          <ListaPaginadaFooter
+            mostrados={listaVisible.mostrados}
+            total={listaVisible.total}
+            onVerMas={listaVisible.mostrarMas}
+            etiqueta="productos"
+          />
+        </>
       )}
 
       <SectionTitle

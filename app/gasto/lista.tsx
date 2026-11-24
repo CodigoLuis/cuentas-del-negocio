@@ -10,11 +10,13 @@ import {
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { requerirContexto } from '../../src/services/contextoService';
-import { listarGastosNegocio } from '../../src/services/gastoService';
+import { listarGastosNegocioRango } from '../../src/services/gastoService';
 import { anularGastoNegocio } from '../../src/services/anulacionService';
 import { Badge, Button, Card, Chip, COLORS, EmptyState } from '../../src/components/ui';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { SelectorPeriodo, useFiltroPeriodo } from '../../src/components/FiltroPeriodo';
+import { ListaPaginadaFooter } from '../../src/components/ListaPaginadaFooter';
+import { useListaVisible } from '../../src/hooks/useListaVisible';
 import { etiquetaBolsillo, formatearFecha } from '../../src/lib/format';
 import { fechaEnRango } from '../../src/lib/rangoFechas';
 import type { GastoListado, TipoGasto } from '../../src/db/repositories/gastoRepo';
@@ -40,18 +42,26 @@ export default function ListaGastos() {
     rango,
   } = useFiltroPeriodo('mes');
 
-  const cargar = useCallback(async (tipoActual: TipoGasto) => {
-    try {
-      setError(null);
-      const contexto = await requerirContexto();
-      const data = await listarGastosNegocio(contexto.negocio.id, tipoActual);
-      setGastos(data);
-    } catch (e: any) {
-      setError(e?.message ?? 'No se pudieron cargar los gastos.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const cargar = useCallback(
+    async (tipoActual: TipoGasto) => {
+      try {
+        setError(null);
+        const contexto = await requerirContexto();
+        const data = await listarGastosNegocioRango(
+          contexto.negocio.id,
+          tipoActual,
+          rango?.desde ?? null,
+          rango?.hasta ?? null
+        );
+        setGastos(data);
+      } catch (e: any) {
+        setError(e?.message ?? 'No se pudieron cargar los gastos.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [rango]
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -117,6 +127,10 @@ export default function ListaGastos() {
     [gastos, rango]
   );
 
+  const listaVisible = useListaVisible(filtrados, {
+    resetKey: `${rango?.desde ?? ''}|${rango?.hasta ?? ''}|${tipo}`,
+  });
+
   const total = useMemo(
     () => filtrados.reduce((acc, gasto) => acc + gasto.montoUsd, 0),
     [filtrados]
@@ -178,9 +192,17 @@ export default function ListaGastos() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <FlatList
-        data={filtrados}
+        data={listaVisible.recortados}
         keyExtractor={(item) => `${item.tipo}-${item.id}`}
         contentContainerStyle={styles.listContent}
+        ListFooterComponent={
+          <ListaPaginadaFooter
+            mostrados={listaVisible.mostrados}
+            total={listaVisible.total}
+            onVerMas={listaVisible.mostrarMas}
+            etiqueta="gastos"
+          />
+        }
         renderItem={({ item }) => (
           <Card style={styles.card}>
             <View style={styles.cardTop}>

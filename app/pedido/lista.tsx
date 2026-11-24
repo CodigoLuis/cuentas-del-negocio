@@ -20,6 +20,8 @@ import {
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { ModalPreciosPedido } from '../../src/components/ModalPreciosPedido';
 import { SelectorPeriodo, useFiltroPeriodo } from '../../src/components/FiltroPeriodo';
+import { ListaPaginadaFooter } from '../../src/components/ListaPaginadaFooter';
+import { useListaVisible } from '../../src/hooks/useListaVisible';
 import { formatearFecha } from '../../src/lib/format';
 import { fechaEnRango } from '../../src/lib/rangoFechas';
 
@@ -96,6 +98,10 @@ export default function ListaPedidos() {
       filtro === 'todos' ? pedidos : pedidos.filter((pedido) => pedido.estado === filtro);
     return porEstado.filter((pedido) => (rango ? fechaEnRango(pedido.fechaPedido, rango) : false));
   }, [filtro, pedidos, rango]);
+
+  const listaVisible = useListaVisible(filtrados, {
+    resetKey: `${rango?.desde ?? ''}|${rango?.hasta ?? ''}|${filtro}`,
+  });
 
   const cambiarEstado = (pedido: PedidoListado, estado: EstadoPedido) => {
     const esRealizado = estado === 'entregado';
@@ -200,95 +206,103 @@ export default function ListaPedidos() {
           onAction={() => router.push('/pedido/nuevo')}
         />
       ) : (
-        filtrados.map((pedido) => (
-          <Card key={pedido.id} style={styles.pedidoCard}>
-            <View style={styles.pedidoTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.pedidoCliente}>{pedido.persona}</Text>
-                <Text style={styles.pedidoFecha}>
-                  Pedido: {formatearFecha(pedido.fechaPedido)}
-                  {pedido.fechaEntregaEstimada
-                    ? ` · Entrega: ${formatearFecha(pedido.fechaEntregaEstimada)}`
-                    : ''}
+        <>
+          {listaVisible.recortados.map((pedido) => (
+            <Card key={pedido.id} style={styles.pedidoCard}>
+              <View style={styles.pedidoTop}>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.pedidoCliente}>{pedido.persona}</Text>
+                  <Text style={styles.pedidoFecha}>
+                    Pedido: {formatearFecha(pedido.fechaPedido)}
+                    {pedido.fechaEntregaEstimada
+                      ? ` · Entrega: ${formatearFecha(pedido.fechaEntregaEstimada)}`
+                      : ''}
+                  </Text>
+                  {pedido.telefono ? (
+                    <Text style={styles.pedidoTelefono}>Tel: {pedido.telefono}</Text>
+                  ) : null}
+                </View>
+                <View style={styles.badgesColumn}>
+                  <Badge label={etiquetaEstado(pedido.estado)} tone={tonoEstado(pedido.estado)} />
+                  {esParcial(pedido) ? <Badge label="Parcial" tone="warning" /> : null}
+                </View>
+              </View>
+
+              <View style={styles.itemsBox}>
+                {pedido.items.map((item) => (
+                  <Text key={item.id} style={styles.itemLine}>
+                    • {item.cantidad} {item.unidad} {item.producto}
+                    {item.estado ? ` (${item.estado})` : ''}
+                    {item.cantidadEntregada !== null && item.cantidadEntregada !== item.cantidad
+                      ? ` · entregado ${item.cantidadEntregada} ${item.unidad}`
+                      : ''}
+                    {item.nota ? ` · ${item.nota}` : ''}
+                  </Text>
+                ))}
+              </View>
+
+              {pedido.nota ? <Text style={styles.nota}>Nota: {pedido.nota}</Text> : null}
+
+              <View style={styles.pedidoBottom}>
+                <Text style={styles.totalLabel}>PRODUCTOS DEL PEDIDO</Text>
+                <Text style={styles.cantidadText}>
+                  {pedido.cantidadItems} {pedido.cantidadItems === 1 ? 'producto' : 'productos'}
                 </Text>
-                {pedido.telefono ? (
-                  <Text style={styles.pedidoTelefono}>Tel: {pedido.telefono}</Text>
-                ) : null}
               </View>
-              <View style={styles.badgesColumn}>
-                <Badge label={etiquetaEstado(pedido.estado)} tone={tonoEstado(pedido.estado)} />
-                {esParcial(pedido) ? <Badge label="Parcial" tone="warning" /> : null}
-              </View>
-            </View>
 
-            <View style={styles.itemsBox}>
-              {pedido.items.map((item) => (
-                <Text key={item.id} style={styles.itemLine}>
-                  • {item.cantidad} {item.unidad} {item.producto}
-                  {item.estado ? ` (${item.estado})` : ''}
-                  {item.cantidadEntregada !== null && item.cantidadEntregada !== item.cantidad
-                    ? ` · entregado ${item.cantidadEntregada} ${item.unidad}`
-                    : ''}
-                  {item.nota ? ` · ${item.nota}` : ''}
-                </Text>
-              ))}
-            </View>
-
-            {pedido.nota ? <Text style={styles.nota}>Nota: {pedido.nota}</Text> : null}
-
-            <View style={styles.pedidoBottom}>
-              <Text style={styles.totalLabel}>PRODUCTOS DEL PEDIDO</Text>
-              <Text style={styles.cantidadText}>
-                {pedido.cantidadItems} {pedido.cantidadItems === 1 ? 'producto' : 'productos'}
-              </Text>
-            </View>
-
-            {pedido.estado === 'pendiente' ? (
-              <Button
-                label="Facturar pedido"
-                compact
-                onPress={() => setPedidoParaFacturar(pedido)}
-                style={{ marginBottom: 8 }}
-              />
-            ) : null}
-
-            {pedido.facturaId ? (
-              <Button
-                label="Ver factura"
-                variant="outline"
-                compact
-                onPress={() =>
-                  router.push({
-                    pathname: '/factura/[id]',
-                    params: { id: String(pedido.facturaId) },
-                  })
-                }
-                style={{ marginBottom: 8 }}
-              />
-            ) : null}
-
-            {pedido.estado === 'pendiente' ? (
-              <View style={styles.actions}>
+              {pedido.estado === 'pendiente' ? (
                 <Button
-                  label="Marcar realizado"
-                  variant="secondary"
+                  label="Facturar pedido"
                   compact
-                  onPress={() => cambiarEstado(pedido, 'entregado')}
-                  loading={procesando === pedido.id}
-                  style={{ flex: 1 }}
+                  onPress={() => setPedidoParaFacturar(pedido)}
+                  style={{ marginBottom: 8 }}
                 />
+              ) : null}
+
+              {pedido.facturaId ? (
                 <Button
-                  label="Descartar"
-                  variant="danger"
+                  label="Ver factura"
+                  variant="outline"
                   compact
-                  onPress={() => cambiarEstado(pedido, 'cancelado')}
-                  loading={procesando === pedido.id}
-                  style={{ flex: 1 }}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/factura/[id]',
+                      params: { id: String(pedido.facturaId) },
+                    })
+                  }
+                  style={{ marginBottom: 8 }}
                 />
-              </View>
-            ) : null}
-          </Card>
-        ))
+              ) : null}
+
+              {pedido.estado === 'pendiente' ? (
+                <View style={styles.actions}>
+                  <Button
+                    label="Marcar realizado"
+                    variant="secondary"
+                    compact
+                    onPress={() => cambiarEstado(pedido, 'entregado')}
+                    loading={procesando === pedido.id}
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    label="Descartar"
+                    variant="danger"
+                    compact
+                    onPress={() => cambiarEstado(pedido, 'cancelado')}
+                    loading={procesando === pedido.id}
+                    style={{ flex: 1 }}
+                  />
+                </View>
+              ) : null}
+            </Card>
+          ))}
+          <ListaPaginadaFooter
+            mostrados={listaVisible.mostrados}
+            total={listaVisible.total}
+            onVerMas={listaVisible.mostrarMas}
+            etiqueta="pedidos"
+          />
+        </>
       )}
       <View style={{ height: 40 }} />
 

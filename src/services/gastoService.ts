@@ -1,5 +1,6 @@
 import {
   listarGastos,
+  listarGastosRango,
   registrarGasto,
   totalesGastos,
   type RegistrarGastoData,
@@ -19,6 +20,17 @@ export async function crearGasto(data: RegistrarGastoData) {
 
 export async function listarGastosNegocio(negocioId: number, tipo: TipoGasto, limite?: number) {
   return listarGastos(negocioId, tipo, limite);
+}
+
+/** Gastos de un tipo dentro de un rango, sin límite de filas. */
+export async function listarGastosNegocioRango(
+  negocioId: number,
+  tipo: TipoGasto,
+  desde: string | null,
+  hasta: string | null
+) {
+  const todos = await listarGastosRango(negocioId, desde, hasta);
+  return todos.filter((gasto) => gasto.tipo === tipo);
 }
 
 export async function resumenGastos(negocioId: number) {

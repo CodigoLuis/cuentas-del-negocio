@@ -15,6 +15,8 @@ import { exportarMermasExcel } from '../../src/services/excelService';
 import { Badge, Button, Card, COLORS, EmptyState } from '../../src/components/ui';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { SelectorPeriodo, useFiltroPeriodo } from '../../src/components/FiltroPeriodo';
+import { ListaPaginadaFooter } from '../../src/components/ListaPaginadaFooter';
+import { useListaVisible } from '../../src/hooks/useListaVisible';
 import { formatearFecha } from '../../src/lib/format';
 import { fechaEnRango } from '../../src/lib/rangoFechas';
 import type { MermaListado } from '../../src/db/repositories/mermaRepo';
@@ -65,6 +67,10 @@ export default function ListaMermas() {
     () => mermas.filter((merma) => (rango ? fechaEnRango(merma.fecha, rango) : false)),
     [mermas, rango]
   );
+
+  const listaVisible = useListaVisible(filtradas, {
+    resetKey: `${rango?.desde ?? ''}|${rango?.hasta ?? ''}`,
+  });
 
   const total = useMemo(
     () => filtradas.reduce((acc, merma) => acc + merma.costoTotalUsd, 0),
@@ -185,11 +191,19 @@ export default function ListaMermas() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <FlatList
-        data={filtradas}
+        data={listaVisible.recortados}
         keyExtractor={(item) =>
           `${item.grupo}-${item.producto}-${item.estado ?? 'sin-estado'}-${item.motivo}`
         }
         contentContainerStyle={styles.listContent}
+        ListFooterComponent={
+          <ListaPaginadaFooter
+            mostrados={listaVisible.mostrados}
+            total={listaVisible.total}
+            onVerMas={listaVisible.mostrarMas}
+            etiqueta="mermas"
+          />
+        }
         renderItem={({ item }) => (
           <Card style={styles.card}>
             <View style={styles.cardTop}>

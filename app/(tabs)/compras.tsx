@@ -17,6 +17,8 @@ import { ModalRangoExcel } from '../../src/components/ModalRangoExcel';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { SelectorPeriodo, useFiltroPeriodo } from '../../src/components/FiltroPeriodo';
 import { ModalFiltrosLista } from '../../src/components/ModalFiltrosLista';
+import { ListaPaginadaFooter } from '../../src/components/ListaPaginadaFooter';
+import { useListaVisible } from '../../src/hooks/useListaVisible';
 import {
   Badge,
   Button,
@@ -133,6 +135,10 @@ export default function Compras() {
       return true;
     });
   }, [busqueda, compras, filtro, personaFiltro, rango]);
+
+  const listaVisible = useListaVisible(filtradas, {
+    resetKey: `${rango?.desde ?? ''}|${rango?.hasta ?? ''}|${busqueda}|${filtro}|${personaFiltro ?? ''}`,
+  });
 
   const totalPorPagar = useMemo(
     () =>
@@ -251,9 +257,17 @@ export default function Compras() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <FlatList
-        data={filtradas}
+        data={listaVisible.recortados}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
+        ListFooterComponent={
+          <ListaPaginadaFooter
+            mostrados={listaVisible.mostrados}
+            total={listaVisible.total}
+            onVerMas={listaVisible.mostrarMas}
+            etiqueta="compras"
+          />
+        }
         initialNumToRender={12}
         maxToRenderPerBatch={12}
         windowSize={7}

@@ -5,6 +5,8 @@ import { duenoDelNegocio, listarPersonas } from '../../src/services/personaServi
 import { Badge, Button, Card, Chip, COLORS, EmptyState, Input } from '../../src/components/ui';
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
+import { ListaPaginadaFooter } from '../../src/components/ListaPaginadaFooter';
+import { useListaVisible } from '../../src/hooks/useListaVisible';
 import type {
   Persona,
   PersonaConSaldo,
@@ -124,6 +126,10 @@ export default function Clientes() {
     );
   }, [busqueda, personas]);
 
+  const listaVisible = useListaVisible(filtradas, {
+    resetKey: `${busqueda}|${filtro}`,
+  });
+
   const mostrarDueno = useMemo(() => {
     if (!dueno) return false;
     const texto = busqueda.trim().toLowerCase();
@@ -209,9 +215,17 @@ export default function Clientes() {
           <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 50 }} />
         ) : (
           <FlatList
-            data={filtradas}
+            data={listaVisible.recortados}
             keyExtractor={(item) => item.id.toString()}
             contentContainerStyle={styles.listContent}
+            ListFooterComponent={
+              <ListaPaginadaFooter
+                mostrados={listaVisible.mostrados}
+                total={listaVisible.total}
+                onVerMas={listaVisible.mostrarMas}
+                etiqueta="personas"
+              />
+            }
             renderItem={({ item }) => {
               const tipo = tipoPersona(item);
               const estado = estadoPersona(item);
