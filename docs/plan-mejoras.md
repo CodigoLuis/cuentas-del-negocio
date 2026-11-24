@@ -538,7 +538,7 @@ Cada fase se entrega con pruebas, migración si aplica y un APK para probar en e
 
 ## 8. Estado de implementación
 
-Actualizado el 23/11/2026.
+Actualizado el 24/11/2026.
 
 **Fase 1 · completa**
 - PDF y recibo sin tasa, con dólares como base.
@@ -546,16 +546,27 @@ Actualizado el 23/11/2026.
 - Ganancia por factura.
 - Cierre del día con facturado, ganancia, pagado y por cobrar.
 
-**Fase 2 · en curso**
-- Varios pagos por factura, agrupados por día y tasa, con referencias.
+**Fase 2 · completa**
+- Varios pagos por factura, con un monto y varias referencias.
 - Ajuste por descuento, con reducción de deuda o devolución.
 - Estado de cuenta por persona, por texto o PDF.
-- Facturar un pedido desde la lista, con revisión de precios por producto antes de abrir la venta.
-- Pendiente: pedidos parciales con cantidad entregada y faltante.
+- Facturar un pedido con modal de precios y cantidades entregadas.
+- Pedidos parciales: se guarda la cantidad entregada y se muestra “Parcial” con el faltante.
 
-**Fase 3 · pendiente**
-- Jornada con inversión y ganancia.
-- Ajustes de peso/inventario.
+**Fase 3 · parcial**
+- Jornada con inversión, gastos operativos, ventas, cobros y ganancia. **Completa.**
+- Corrección de factura dentro de 2 h. **Pendiente:** toca stock, FIFO y caja.
+- Ajuste de peso/inventario. **Pendiente:** toca lotes FIFO y auditoría.
 
-**Fase 4 · pendiente**
-- Cartera por fecha, origen del dinero y pantallas para facturas grandes.
+**Fase 4 · parcial**
+- Cartera por fecha con pagos en dólares y bolívares. **Completa.**
+- Origen del dinero por fuente y bolsillo. **Completa.**
+- Cierre por fechas: total por día y suma del período. **Completa.**
+- Pantallas para facturas grandes. **Parcial:** se mejoraron áreas seguras y espacio inferior;
+  falta virtualizar listas y fijar totales.
+
+**Pantallas nuevas**
+- `app/jornada.tsx`
+- `app/cartera.tsx`
+- `app/origen-dinero.tsx`
+- `app/cierres.tsx`
