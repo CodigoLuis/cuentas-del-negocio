@@ -3,6 +3,7 @@ import {
   crearPedido,
   listarPedidos,
   marcarPedidoFacturado,
+  actualizarPreciosPedido,
   obtenerPedidoPorId,
   type CrearPedidoData,
   type EstadoPedido,
@@ -26,6 +27,14 @@ export async function pedidoPorId(pedidoId: number) {
 /** Enlaza el pedido con la factura y lo marca como entregado. */
 export async function marcarPedidoFactura(pedidoId: number, facturaId: number) {
   return marcarPedidoFacturado(pedidoId, facturaId);
+}
+
+/** Guarda los precios por producto antes de abrir la venta. */
+export async function guardarPreciosPedido(
+  pedidoId: number,
+  precios: { itemId: number; precioUsd: number }[]
+) {
+  return actualizarPreciosPedido(pedidoId, precios);
 }
 
 /** Marca un pedido como realizado (`entregado`) o descartado (`cancelado`). */

@@ -239,3 +239,31 @@ export async function marcarPedidoFacturado(pedidoId: number, facturaId: number)
     throw new Error('El pedido ya no existe.');
   }
 }
+
+/** Guarda los precios acordados de cada línea antes de facturar el pedido. */
+export async function actualizarPreciosPedido(
+  pedidoId: number,
+  precios: { itemId: number; precioUsd: number }[]
+): Promise<void> {
+  if (precios.length === 0) {
+    throw new Error('El pedido no tiene productos para facturar.');
+  }
+
+  await db.transaction(async (tx) => {
+    for (const precio of precios) {
+      if (!Number.isFinite(precio.precioUsd) || precio.precioUsd <= 0) {
+        throw new Error('Cada producto necesita un precio mayor a 0.');
+      }
+
+      const actualizados = await tx
+        .update(pedidoItem)
+        .set({ precioEstimadoUsd: redondear(precio.precioUsd, 4) })
+        .where(and(eq(pedidoItem.id, precio.itemId), eq(pedidoItem.pedidoId, pedidoId)))
+        .returning({ id: pedidoItem.id });
+
+      if (actualizados.length === 0) {
+        throw new Error('Uno de los productos del pedido ya no existe.');
+      }
+    }
+  });
+}

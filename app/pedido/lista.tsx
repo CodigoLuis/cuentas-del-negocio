@@ -2,7 +2,11 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { requerirContexto } from '../../src/services/contextoService';
-import { actualizarEstadoPedido, pedidosDelNegocio } from '../../src/services/pedidoService';
+import {
+  actualizarEstadoPedido,
+  guardarPreciosPedido,
+  pedidosDelNegocio,
+} from '../../src/services/pedidoService';
 import type { EstadoPedido, PedidoListado } from '../../src/db/repositories/pedidoRepo';
 import {
   Badge,
@@ -14,6 +18,7 @@ import {
   SectionTitle,
 } from '../../src/components/ui';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
+import { ModalPreciosPedido } from '../../src/components/ModalPreciosPedido';
 import { SelectorPeriodo, useFiltroPeriodo } from '../../src/components/FiltroPeriodo';
 import { formatearFecha } from '../../src/lib/format';
 import { fechaEnRango } from '../../src/lib/rangoFechas';
@@ -46,6 +51,7 @@ export default function ListaPedidos() {
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('pendiente');
   const [procesando, setProcesando] = useState<number | null>(null);
+  const [pedidoParaFacturar, setPedidoParaFacturar] = useState<PedidoListado | null>(null);
 
   const {
     preset,
@@ -112,6 +118,14 @@ export default function ListaPedidos() {
         },
       ]
     );
+  };
+
+  const facturarPedido = async (precios: { itemId: number; precioUsd: number }[]) => {
+    if (!pedidoParaFacturar) return;
+    const pedidoId = pedidoParaFacturar.id;
+    await guardarPreciosPedido(pedidoId, precios);
+    setPedidoParaFacturar(null);
+    router.push({ pathname: '/venta/nueva', params: { pedidoId: String(pedidoId) } });
   };
 
   if (loading) {
@@ -219,12 +233,7 @@ export default function ListaPedidos() {
               <Button
                 label="Facturar pedido"
                 compact
-                onPress={() =>
-                  router.push({
-                    pathname: '/venta/nueva',
-                    params: { pedidoId: String(pedido.id) },
-                  })
-                }
+                onPress={() => setPedidoParaFacturar(pedido)}
                 style={{ marginBottom: 8 }}
               />
             ) : null}
@@ -268,6 +277,13 @@ export default function ListaPedidos() {
         ))
       )}
       <View style={{ height: 40 }} />
+
+      <ModalPreciosPedido
+        visible={pedidoParaFacturar !== null}
+        pedido={pedidoParaFacturar}
+        onClose={() => setPedidoParaFacturar(null)}
+        onConfirm={facturarPedido}
+      />
     </ScrollView>
   );
 }

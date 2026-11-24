@@ -550,7 +550,7 @@ Actualizado el 23/11/2026.
 - Varios pagos por factura, agrupados por día y tasa, con referencias.
 - Ajuste por descuento, con reducción de deuda o devolución.
 - Estado de cuenta por persona, por texto o PDF.
-- Facturar un pedido desde la lista, con cliente y líneas precargadas.
+- Facturar un pedido desde la lista, con revisión de precios por producto antes de abrir la venta.
 - Pendiente: pedidos parciales con cantidad entregada y faltante.
 
 **Fase 3 · pendiente**
