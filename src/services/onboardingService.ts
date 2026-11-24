@@ -17,18 +17,7 @@ interface OnboardingData {
   capitalBanco: number;
 }
 
-const ESTADOS_INICIALES = [
-  'Limpio/a',
-  'Sucio/a',
-  'Seleccionado/a',
-  'Verde',
-  'Maduro/a',
-  'Fresco/a',
-  'Tierno/a',
-  'Pintón/a',
-  'Pasado/a',
-  'Dañado/a',
-];
+const ESTADOS_INICIALES = ['Fresco/a', 'Maduro/a', 'Verde', 'Sucio/a', 'Lavado/a'];
 const CATEGORIAS_INICIALES = [
   'Frutas',
   'Verduras',

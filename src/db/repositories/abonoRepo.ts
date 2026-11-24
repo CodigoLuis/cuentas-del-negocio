@@ -10,6 +10,8 @@ export interface RegistrarAbonoData {
   montoUsd: number;
   metodo: MetodoPago;
   referencia?: string | null;
+  /** Varias referencias asociadas a un mismo monto (pago móvil/transferencia). */
+  referencias?: string[];
   nota?: string | null;
   /** Fecha del abono en ISO 8601. Por defecto, ahora. */
   fecha?: string;
@@ -104,6 +106,41 @@ export async function registrarAbono(data: RegistrarAbonoData) {
       throw new Error(`El monto supera el saldo pendiente ($${saldo.toFixed(2)}).`);
     }
 
+    const referenciasNuevas = (data.referencias ?? []).map((ref) => ref.trim()).filter(Boolean);
+    if (referenciasNuevas.length > 0) {
+      const existentes = await tx
+        .select({ referencia: abono.referencia })
+        .from(abono)
+        .where(and(eq(abono.facturaId, data.facturaId), eq(abono.anulado, false)));
+
+      const usadas = new Set<string>();
+      for (const fila of existentes) {
+        for (const parte of (fila.referencia ?? '').split('·')) {
+          const ref = parte.trim();
+          if (ref) usadas.add(ref);
+        }
+      }
+
+      const vistas = new Set<string>();
+      for (const ref of referenciasNuevas) {
+        if (!/^(\d{4}|\d{6})$/.test(ref)) {
+          throw new Error('Cada referencia debe tener 4 o 6 dígitos.');
+        }
+        if (vistas.has(ref)) {
+          throw new Error(`La referencia ${ref} está repetida en el pago.`);
+        }
+        if (usadas.has(ref)) {
+          throw new Error(`La referencia ${ref} ya está registrada en esta factura.`);
+        }
+        vistas.add(ref);
+      }
+    }
+
+    const referenciaTexto =
+      referenciasNuevas.length > 0
+        ? referenciasNuevas.join(' · ')
+        : data.referencia?.trim() || null;
+
     const { moneda, ubicacion } = resolverBolsillo(data.metodo);
     const montoBs = moneda === 'VES' ? redondear(data.montoUsd * tasaAbono, 4) : null;
     const esCompra = facturaActual.tipo === 'compra';
@@ -143,7 +180,7 @@ export async function registrarAbono(data: RegistrarAbonoData) {
         montoUsd: redondear(data.montoUsd, 4),
         tasaId: tasaActual.id,
         tasaBsUsd: tasaAbono,
-        referencia: data.referencia?.trim() || null,
+        referencia: referenciaTexto,
         nota: data.nota?.trim() || null,
         anulado: false,
         creadoEn: fechaActual,

@@ -1,7 +1,7 @@
 import type { EstadoProducto } from '../db/repositories/productoRepo';
 
 /** Estados que se eligen por defecto al iniciar una venta o una compra. */
-const PREFERIDOS = ['Seleccionado/a', 'Seleccionada', 'Limpio/a', 'Limpia'];
+const PREFERIDOS = ['Fresco/a', 'Verde', 'Lavado/a', 'Maduro/a', 'Sucio/a'];
 
 /**
  * Devuelve el estado inicial más razonable del catálogo.

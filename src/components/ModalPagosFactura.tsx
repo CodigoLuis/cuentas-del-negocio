@@ -10,33 +10,11 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { crearPagosLote } from '../services/abonoService';
-import { Button, COLORS, Input, Select } from './ui';
+import { crearPagoConReferencias } from '../services/abonoService';
+import { Button, COLORS, Input } from './ui';
 import { NumeroDecimal } from './NumeroDecimal';
 import { hoyFechaInput, parsearFechaInput, tasaParaInput } from '../lib/format';
 import { parsearDecimal, parsearMonto } from '../lib/numeros';
-import type { MetodoPago } from '../db/repositories/abonoRepo';
-
-const METODOS: { label: string; value: MetodoPago }[] = [
-  { label: 'Pago móvil', value: 'pago_movil' },
-  { label: 'Transferencia', value: 'banco' },
-  { label: 'Efectivo Bs', value: 'efectivo' },
-  { label: 'Efectivo USD', value: 'divisas' },
-];
-
-interface PagoFila {
-  key: string;
-  metodo: MetodoPago;
-  monto: string;
-  referencia: string;
-}
-
-let contadorFilas = 0;
-
-function nuevaFila(metodo: MetodoPago = 'pago_movil'): PagoFila {
-  contadorFilas += 1;
-  return { key: `pago-${contadorFilas}`, metodo, monto: '', referencia: '' };
-}
 
 interface ModalPagosFacturaProps {
   visible: boolean;
@@ -49,8 +27,8 @@ interface ModalPagosFacturaProps {
 }
 
 /**
- * Carga varios pagos de una misma factura en una sola operación.
- * Todos los pagos del lote comparten la fecha y la tasa elegidas.
+ * Registra un solo monto pagado por transferencia o pago móvil, con una o
+ * varias referencias bancarias asociadas a ese monto.
  */
 export function ModalPagosFactura({
   visible,
@@ -64,44 +42,45 @@ export function ModalPagosFactura({
   const insets = useSafeAreaInsets();
   const [fecha, setFecha] = useState(hoyFechaInput());
   const [tasa, setTasa] = useState(tasaParaInput(tasaActual));
-  const [nota, setNota] = useState('');
-  const [filas, setFilas] = useState<PagoFila[]>([nuevaFila()]);
+  const [monto, setMonto] = useState('');
+  const [referencias, setReferencias] = useState<string[]>(['']);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
   const reiniciar = () => {
     setFecha(hoyFechaInput());
     setTasa(tasaParaInput(tasaActual));
-    setNota('');
-    setFilas([nuevaFila()]);
+    setMonto('');
+    setReferencias(['']);
     setError(null);
   };
 
   const tasaNum = parsearDecimal(tasa) ?? 0;
 
   const resumen = useMemo(() => {
-    let totalUsd = 0;
-    let totalBs = 0;
-    for (const fila of filas) {
-      const monto = parsearMonto(fila.monto) ?? 0;
-      if (fila.metodo === 'divisas') {
-        totalUsd += monto;
-      } else {
-        totalBs += monto;
-        if (tasaNum > 0) totalUsd += monto / tasaNum;
-      }
-    }
+    const montoNum = parsearMonto(monto) ?? 0;
+    const montoBs = tasaNum > 0 ? Math.round(montoNum * tasaNum * 10000) / 10000 : 0;
     return {
-      totalUsd: Math.round(totalUsd * 10000) / 10000,
-      totalBs: Math.round(totalBs * 10000) / 10000,
-      restante: Math.round((saldoUsd - totalUsd) * 10000) / 10000,
+      montoNum,
+      montoBs,
+      restante: Math.round((saldoUsd - montoNum) * 10000) / 10000,
     };
-  }, [filas, saldoUsd, tasaNum]);
+  }, [monto, saldoUsd, tasaNum]);
 
-  const actualizarFila = (key: string, cambios: Partial<PagoFila>) => {
-    setFilas((actuales) =>
-      actuales.map((fila) => (fila.key === key ? { ...fila, ...cambios } : fila))
+  const actualizarReferencia = (indice: number, valor: string) => {
+    setReferencias((actuales) =>
+      actuales.map((referencia, posicion) => (posicion === indice ? valor : referencia))
     );
+    setError(null);
+  };
+
+  const agregarReferencia = () => {
+    setReferencias((actuales) => [...actuales, '']);
+    setError(null);
+  };
+
+  const quitarReferencia = (indice: number) => {
+    setReferencias((actuales) => actuales.filter((_, posicion) => posicion !== indice));
     setError(null);
   };
 
@@ -113,55 +92,45 @@ export function ModalPagosFactura({
       setError('Usa una fecha válida en formato AAAA-MM-DD.');
       return;
     }
-
-    const pagos = [] as {
-      metodo: MetodoPago;
-      montoUsd: number;
-      referencia: string | null;
-    }[];
-
-    for (let indice = 0; indice < filas.length; indice += 1) {
-      const fila = filas[indice];
-      const monto = parsearMonto(fila.monto) ?? 0;
-      const esUsd = fila.metodo === 'divisas';
-
-      if (monto <= 0) {
-        setError(`El pago ${indice + 1} necesita un monto mayor a 0.`);
-        return;
-      }
-      if (!esUsd && tasaNum <= 0) {
-        setError('Escribe una tasa mayor a 0 para los pagos en bolívares.');
-        return;
-      }
-      if (
-        (fila.metodo === 'banco' || fila.metodo === 'pago_movil') &&
-        !/^(\d{4}|\d{6})$/.test(fila.referencia.trim())
-      ) {
-        setError(`El pago ${indice + 1} necesita los últimos 4 o 6 dígitos de la referencia.`);
-        return;
-      }
-
-      pagos.push({
-        metodo: fila.metodo,
-        montoUsd: esUsd ? monto : monto / tasaNum,
-        referencia: fila.referencia.trim() || null,
-      });
+    if (tasaNum <= 0) {
+      setError('Escribe una tasa mayor a 0 para convertir el monto a bolívares.');
+      return;
+    }
+    if (resumen.montoNum <= 0) {
+      setError('Escribe un monto mayor a 0.');
+      return;
+    }
+    if (resumen.montoNum > saldoUsd + 0.0001) {
+      setError(`El monto supera el saldo pendiente ($${saldoUsd.toFixed(2)}).`);
+      return;
     }
 
-    if (resumen.totalUsd > saldoUsd + 0.0001) {
-      setError(
-        `Los pagos suman $${resumen.totalUsd.toFixed(2)} y el saldo es $${saldoUsd.toFixed(2)}.`
-      );
+    const limpias = referencias.map((referencia) => referencia.trim()).filter(Boolean);
+    if (limpias.length === 0) {
+      setError('Agrega al menos una referencia.');
       return;
+    }
+
+    const vistas = new Set<string>();
+    for (const referencia of limpias) {
+      if (!/^(\d{4}|\d{6})$/.test(referencia)) {
+        setError('Cada referencia debe tener 4 o 6 dígitos.');
+        return;
+      }
+      if (vistas.has(referencia)) {
+        setError(`La referencia ${referencia} está repetida.`);
+        return;
+      }
+      vistas.add(referencia);
     }
 
     try {
       setGuardando(true);
-      await crearPagosLote(facturaId, pagos, fechaIso, tasaNum);
+      await crearPagoConReferencias(facturaId, resumen.montoNum, limpias, fechaIso, tasaNum);
       onSaved();
       onClose();
     } catch (e: any) {
-      setError(e?.message ?? 'No se pudieron registrar los pagos.');
+      setError(e?.message ?? 'No se pudo registrar el pago.');
     } finally {
       setGuardando(false);
     }
@@ -195,8 +164,8 @@ export function ModalPagosFactura({
               <Text style={styles.title}>Registrar varios pagos</Text>
               <Text style={styles.subtitle}>
                 {esCompra
-                  ? 'Pagos hechos al proveedor para esta compra.'
-                  : 'Pagos recibidos para esta factura.'}
+                  ? 'Transferencia o pago móvil al proveedor.'
+                  : 'Transferencia o pago móvil recibido.'}
               </Text>
             </View>
             <Pressable
@@ -217,15 +186,15 @@ export function ModalPagosFactura({
             showsVerticalScrollIndicator={false}
           >
             <View style={styles.notice}>
-              <Text style={styles.noticeTitle}>Tasa y fecha del lote</Text>
+              <Text style={styles.noticeTitle}>Un monto, varias referencias</Text>
               <Text style={styles.noticeText}>
-                Todos los pagos de este grupo se registrarán con la fecha y la tasa indicadas. Si
-                hay pagos de otro día, cárgalos en un lote aparte.
+                Escribe el monto completo una sola vez. Abajo agregá los códigos de las operaciones
+                asociadas a ese monto.
               </Text>
             </View>
 
             <Input
-              label="Fecha de los pagos"
+              label="Fecha del pago"
               value={fecha}
               onChangeText={(valor) => {
                 setFecha(valor);
@@ -243,93 +212,76 @@ export function ModalPagosFactura({
               }}
               placeholder="Ej: 36,50"
               keyboardType="numeric"
-              hint="Se usa para convertir los pagos hechos en bolívares."
+              hint="Se usa para mostrar el equivalente en bolívares."
+            />
+            <Input
+              label="Monto del pago en dólares *"
+              value={monto}
+              onChangeText={(valor) => {
+                setMonto(valor);
+                setError(null);
+              }}
+              placeholder="0,00"
+              keyboardType="numeric"
             />
 
-            {filas.map((fila, indice) => (
-              <View key={fila.key} style={styles.pagoCard}>
-                <View style={styles.pagoHeader}>
-                  <Text style={styles.pagoTitle}>Pago {indice + 1}</Text>
-                  {filas.length > 1 ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() =>
-                        setFilas((actuales) => actuales.filter((actual) => actual.key !== fila.key))
-                      }
-                    >
-                      <Text style={styles.removeText}>Quitar</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
+            <View style={styles.bsBox}>
+              <Text style={styles.bsLabel}>MONTO EN BOLÍVARES</Text>
+              <NumeroDecimal
+                valor={resumen.montoBs}
+                decimales={2}
+                prefijo="Bs. "
+                style={styles.bsValue}
+              />
+              <Text style={styles.bsHint}>Calculado con la tasa del día indicada.</Text>
+            </View>
 
-                <Select
-                  label="Método"
-                  value={fila.metodo}
-                  options={METODOS}
-                  onChange={(metodo) =>
-                    actualizarFila(fila.key, {
-                      metodo,
-                      referencia:
-                        metodo === 'divisas' || metodo === 'efectivo' ? '' : fila.referencia,
-                    })
-                  }
-                />
+            <Text style={styles.sectionLabel}>Referencias del pago</Text>
+            <Text style={styles.sectionHint}>
+              Códigos de transferencia o pago móvil. Podés agregar todas las que necesites.
+            </Text>
+
+            {referencias.map((referencia, indice) => (
+              <View key={`ref-${indice}`} style={styles.refRow}>
                 <Input
-                  label={fila.metodo === 'divisas' ? 'Monto en dólares' : 'Monto en bolívares'}
-                  value={fila.monto}
-                  onChangeText={(valor) => actualizarFila(fila.key, { monto: valor })}
-                  placeholder="0,00"
+                  label={`Referencia ${indice + 1}`}
+                  value={referencia}
+                  onChangeText={(valor) => actualizarReferencia(indice, valor)}
+                  placeholder="Últimos 4 o 6 dígitos"
                   keyboardType="numeric"
+                  maxLength={6}
+                  containerStyle={{ flex: 1, marginBottom: 0 }}
                 />
-                {fila.metodo === 'banco' || fila.metodo === 'pago_movil' ? (
-                  <Input
-                    label="Referencia"
-                    value={fila.referencia}
-                    onChangeText={(valor) => actualizarFila(fila.key, { referencia: valor })}
-                    placeholder="Últimos 4 o 6 dígitos"
-                    keyboardType="numeric"
-                    maxLength={6}
-                    hint="Código de la transferencia o pago móvil."
-                  />
+                {referencias.length > 1 ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Quitar referencia ${indice + 1}`}
+                    onPress={() => quitarReferencia(indice)}
+                    style={styles.removeRef}
+                  >
+                    <Text style={styles.removeRefText}>✕</Text>
+                  </Pressable>
                 ) : null}
               </View>
             ))}
 
             <Button
-              label="+ Agregar otro pago"
+              label="+ Agregar otra referencia"
               variant="outline"
-              onPress={() => setFilas((actuales) => [...actuales, nuevaFila()])}
+              onPress={agregarReferencia}
               style={{ marginTop: 4 }}
-            />
-
-            <Input
-              label="Nota del lote (opcional)"
-              value={nota}
-              onChangeText={setNota}
-              placeholder="Ej: pagos de la semana"
             />
 
             <View style={styles.summary}>
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Total en dólares</Text>
+                <Text style={styles.summaryLabel}>Saldo actual</Text>
                 <NumeroDecimal
-                  valor={resumen.totalUsd}
+                  valor={saldoUsd}
                   decimales={2}
                   prefijo="$"
                   style={styles.summaryValue}
                 />
               </View>
-              {resumen.totalBs > 0.0001 ? (
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Total en bolívares</Text>
-                  <NumeroDecimal
-                    valor={resumen.totalBs}
-                    decimales={2}
-                    prefijo="Bs. "
-                    style={styles.summaryValue}
-                  />
-                </View>
-              ) : null}
               <View style={[styles.summaryRow, styles.summaryGrand]}>
                 <Text style={styles.summaryLabel}>Quedaría pendiente</Text>
                 <NumeroDecimal
@@ -350,11 +302,7 @@ export function ModalPagosFactura({
           <View style={styles.actions}>
             <Button label="Cancelar" variant="outline" onPress={onClose} style={{ flex: 1 }} />
             <Button
-              label={
-                guardando
-                  ? 'Guardando...'
-                  : `Registrar ${filas.length} pago${filas.length === 1 ? '' : 's'}`
-              }
+              label={guardando ? 'Guardando...' : 'Registrar pago'}
               onPress={guardar}
               loading={guardando}
               style={{ flex: 1.4 }}
@@ -406,22 +354,43 @@ const styles = StyleSheet.create({
   },
   noticeTitle: { fontSize: 11, fontWeight: '800', color: COLORS.primary, marginBottom: 3 },
   noticeText: { fontSize: 11, color: COLORS.textSecondary, lineHeight: 16 },
-  pagoCard: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
+  bsBox: {
+    backgroundColor: COLORS.subtle,
+    borderRadius: 10,
     padding: 12,
-    marginBottom: 10,
-    backgroundColor: COLORS.bg,
+    marginBottom: 12,
   },
-  pagoHeader: {
+  bsLabel: {
+    fontSize: 9,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+    color: COLORS.textMuted,
+  },
+  bsValue: { fontSize: 20, fontWeight: '800', color: COLORS.primary, marginTop: 3 },
+  bsHint: { fontSize: 10.5, color: COLORS.textSecondary, marginTop: 3 },
+  sectionLabel: { fontSize: 13, fontWeight: '800', color: COLORS.text, marginTop: 4 },
+  sectionHint: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+    marginBottom: 8,
+    lineHeight: 16,
+  },
+  refRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-end',
+    gap: 8,
     marginBottom: 8,
   },
-  pagoTitle: { fontSize: 13, fontWeight: '800', color: COLORS.text },
-  removeText: { fontSize: 11, fontWeight: '700', color: COLORS.danger },
+  removeRef: {
+    width: 32,
+    height: 48,
+    borderRadius: 8,
+    backgroundColor: COLORS.dangerBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  removeRefText: { fontSize: 13, fontWeight: '800', color: COLORS.danger },
   summary: {
     backgroundColor: COLORS.subtle,
     borderRadius: 10,

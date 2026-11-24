@@ -2,7 +2,9 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -87,6 +89,10 @@ export default function NuevaVenta() {
   const tasaTocada = useRef(false);
   const [modalTasa, setModalTasa] = useState(false);
   const [modalConfirmacion, setModalConfirmacion] = useState(false);
+  const [modalLinea, setModalLinea] = useState(false);
+  const [lineaEditando, setLineaEditando] = useState<number | null>(null);
+  const [cantidadEdicion, setCantidadEdicion] = useState('');
+  const [precioEdicion, setPrecioEdicion] = useState('');
 
   const tasaAplicada = parsearDecimal(tasaVenta) ?? 0;
 
@@ -219,6 +225,41 @@ export default function NuevaVenta() {
 
   const eliminarLinea = (index: number) => {
     setItems((actuales) => actuales.filter((_, posicion) => posicion !== index));
+  };
+
+  const abrirEdicionLinea = (index: number) => {
+    const item = items[index];
+    if (!item) return;
+    setLineaEditando(index);
+    setCantidadEdicion(String(item.cantidad).replace('.', ','));
+    setPrecioEdicion(String(item.precioUnitarioUsd).replace('.', ','));
+    setModalLinea(true);
+  };
+
+  const guardarEdicionLinea = () => {
+    if (lineaEditando === null) return;
+
+    const cantidadNum = parsearMonto(cantidadEdicion) ?? 0;
+    const precioNum = parsearMonto(precioEdicion) ?? 0;
+
+    if (cantidadNum <= 0) {
+      Alert.alert('Cantidad inválida', 'Escribe una cantidad mayor a 0.');
+      return;
+    }
+    if (precioNum <= 0) {
+      Alert.alert('Precio inválido', 'Escribe un precio mayor a 0.');
+      return;
+    }
+
+    setItems((actuales) =>
+      actuales.map((item, posicion) =>
+        posicion === lineaEditando
+          ? { ...item, cantidad: cantidadNum, precioUnitarioUsd: precioNum }
+          : item
+      )
+    );
+    setModalLinea(false);
+    setLineaEditando(null);
   };
 
   const limpiarFormulario = () => {
@@ -586,13 +627,25 @@ export default function NuevaVenta() {
                   prefijo="$"
                   style={styles.lineTotal}
                 />
-                <Pressable onPress={() => eliminarLinea(index)}>
-                  <Text style={styles.removeText}>Quitar</Text>
-                </Pressable>
+                <View style={styles.lineActions}>
+                  <Pressable onPress={() => abrirEdicionLinea(index)}>
+                    <Text style={styles.editText}>Editar</Text>
+                  </Pressable>
+                  <Pressable onPress={() => eliminarLinea(index)}>
+                    <Text style={styles.removeText}>Quitar</Text>
+                  </Pressable>
+                </View>
               </View>
             </Card>
           ))
         )}
+
+        {items.some((item) => item.precioUnitarioUsd <= 0) ? (
+          <Text style={styles.priceWarning}>
+            Hay líneas con precio $0. Tocá “Editar” en la línea para completar el precio antes de
+            emitir.
+          </Text>
+        ) : null}
 
         <View style={styles.totalBox}>
           <Text style={styles.totalLabel}>TOTAL DE LA VENTA</Text>
@@ -713,6 +766,48 @@ export default function NuevaVenta() {
           style={{ marginTop: 10 }}
         />
         <View style={{ height: 30 }} />
+
+        <Modal
+          visible={modalLinea}
+          animationType="fade"
+          transparent
+          onRequestClose={() => setModalLinea(false)}
+        >
+          <KeyboardAvoidingView
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={styles.modalOverlay}
+          >
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>Editar línea</Text>
+              <Text style={styles.modalSubtitle}>
+                {lineaEditando !== null ? items[lineaEditando]?.nombre : ''}
+              </Text>
+              <Input
+                label="Cantidad"
+                value={cantidadEdicion}
+                onChangeText={setCantidadEdicion}
+                keyboardType="numeric"
+                placeholder="0"
+              />
+              <Input
+                label="Precio unitario ($)"
+                value={precioEdicion}
+                onChangeText={setPrecioEdicion}
+                keyboardType="numeric"
+                placeholder="0,00"
+              />
+              <View style={styles.modalActionsRow}>
+                <Button
+                  label="Cancelar"
+                  variant="outline"
+                  onPress={() => setModalLinea(false)}
+                  style={{ flex: 1 }}
+                />
+                <Button label="Guardar" onPress={guardarEdicionLinea} style={{ flex: 1 }} />
+              </View>
+            </View>
+          </KeyboardAvoidingView>
+        </Modal>
 
         <Modal visible={modalConfirmacion} animationType="slide" transparent>
           <View style={styles.modalOverlay}>
@@ -841,7 +936,17 @@ const styles = StyleSheet.create({
   lineTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text },
   lineSubtitle: { fontSize: 12, color: COLORS.textSecondary, marginTop: 3 },
   lineTotal: { fontSize: 15, fontWeight: '800', color: COLORS.primary },
+  lineActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  editText: { fontSize: 11, color: COLORS.primary, fontWeight: '700', marginTop: 4 },
   removeText: { fontSize: 11, color: COLORS.danger, fontWeight: '700', marginTop: 4 },
+  priceWarning: {
+    fontSize: 12,
+    color: COLORS.danger,
+    fontWeight: '700',
+    marginTop: 8,
+    lineHeight: 17,
+  },
+  modalActionsRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
   totalBox: {
     marginTop: 20,
     marginBottom: 16,

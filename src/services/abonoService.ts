@@ -42,6 +42,44 @@ export async function listarAbonosFactura(facturaId: number) {
 }
 
 /**
+ * Registra un pago móvil o transferencia con un solo monto y varias
+ * referencias asociadas. Es el flujo para cargar de una vez los códigos de
+ * una operación bancaria.
+ */
+export async function crearPagoConReferencias(
+  facturaId: number,
+  montoUsd: number,
+  referencias: string[],
+  fecha?: string,
+  tasaBsUsd?: number
+) {
+  const limpias = referencias.map((ref) => ref.trim()).filter(Boolean);
+
+  if (!Number.isFinite(montoUsd) || montoUsd <= 0) {
+    throw new Error('El monto debe ser mayor a 0.');
+  }
+  if (limpias.length === 0) {
+    throw new Error('Agrega al menos una referencia.');
+  }
+  if (fecha && Number.isNaN(new Date(fecha).getTime())) {
+    throw new Error('La fecha del pago no es válida.');
+  }
+  if (tasaBsUsd !== undefined && (!Number.isFinite(tasaBsUsd) || tasaBsUsd <= 0)) {
+    throw new Error('La tasa del pago debe ser mayor a 0.');
+  }
+
+  return registrarAbono({
+    facturaId,
+    montoUsd,
+    metodo: 'pago_movil',
+    referencias: limpias,
+    nota: 'Pago con varias referencias',
+    fecha,
+    tasaBsUsd,
+  });
+}
+
+/**
  * Registra varios pagos de una misma factura, todos con la fecha y la tasa del
  * día elegido. Cada pago conserva su referencia y queda agrupado en un lote.
  */

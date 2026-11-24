@@ -754,6 +754,8 @@ export default function DetalleFactura() {
                     ) : null}
                     {abono.grupoPago ? (
                       <Text style={styles.grupoPago}>Pago cargado en lote</Text>
+                    ) : abono.referencia?.includes('·') ? (
+                      <Text style={styles.grupoPago}>Pago con varias referencias</Text>
                     ) : null}
                     <Pressable
                       onPress={() => confirmarAnulacionAbono(abono.id)}
@@ -798,12 +800,12 @@ export default function DetalleFactura() {
         <Badge label="Documento anulado" tone="danger" />
       ) : detalle.saldoUsd > 0.0001 ? (
         <View style={{ gap: 8 }}>
-          <Button label="Registrar varios pagos" onPress={() => setModalPagos(true)} />
           <Button
             label={esCompra ? 'Registrar un pago' : 'Registrar un abono'}
             variant="outline"
             onPress={abrirModal}
           />
+          <Button label="Registrar varios pagos" onPress={() => setModalPagos(true)} />
         </View>
       ) : (
         <Badge label="Documento pagado" tone="success" />

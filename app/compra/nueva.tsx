@@ -36,6 +36,7 @@ import {
   Select,
 } from '../../src/components/ui';
 import {
+  formatearNumero,
   hoyFechaInput,
   parsearFechaInput,
   tasaParaInput,
@@ -50,7 +51,11 @@ import type {
   ProductoBase,
   ProductoConStock,
 } from '../../src/db/repositories/productoRepo';
-import type { UbicacionCaja } from '../../src/db/repositories/cajaRepo';
+import {
+  obtenerBolsillos,
+  type Bolsillos,
+  type UbicacionCaja,
+} from '../../src/db/repositories/cajaRepo';
 
 interface LineaCompra {
   productoBaseId: number;
@@ -86,6 +91,7 @@ export default function NuevaCompra() {
   const [items, setItems] = useState<LineaCompra[]>([]);
   const [contado, setContado] = useState(true);
   const [bolsillo, setBolsillo] = useState<UbicacionCaja>('efectivo');
+  const [bolsillos, setBolsillos] = useState<Bolsillos | null>(null);
   const [pagoInicial, setPagoInicial] = useState('');
   const [bolsilloInicial, setBolsilloInicial] = useState<UbicacionCaja>('efectivo');
   const [pagoInicialError, setPagoInicialError] = useState<string | null>(null);
@@ -120,6 +126,7 @@ export default function NuevaCompra() {
         listarCategorias(),
       ]);
       setContexto(ctx);
+      setBolsillos(await obtenerBolsillos(ctx.negocio.id));
       setProveedores(provs);
       setProductos(prods);
       setEstados(ests);
@@ -145,6 +152,22 @@ export default function NuevaCompra() {
     () => items.reduce((acc, item) => acc + item.cantidad * item.costoUnitarioUsd, 0),
     [items]
   );
+
+  const disponibleEn = (ubicacion: UbicacionCaja) => {
+    if (!bolsillos) return { usd: 0, bs: null as number | null };
+    if (ubicacion === 'divisas') return { usd: bolsillos.divisasUsd, bs: null };
+    const bs = ubicacion === 'banco' ? bolsillos.bancoVes : bolsillos.efectivoVes;
+    return { usd: tasaAplicada > 0 ? bs / tasaAplicada : 0, bs };
+  };
+
+  const disponibleTexto = (ubicacion: UbicacionCaja) => {
+    const disponible = disponibleEn(ubicacion);
+    if (ubicacion === 'divisas') return `$${formatearNumero(disponible.usd, 2)}`;
+    return `Bs. ${formatearNumero(disponible.bs ?? 0, 2)} (≈ $${formatearNumero(
+      disponible.usd,
+      2
+    )})`;
+  };
 
   const productosFiltrados = useMemo(
     () =>
@@ -665,16 +688,33 @@ export default function NuevaCompra() {
             }}
           />
           {contado ? (
-            <Select
-              label="¿De qué bolsillo sale el dinero?"
-              value={bolsillo}
-              options={BOLSILLOS.map((item) => ({
-                label: item.label,
-                value: item.key,
-                icon: item.icon,
-              }))}
-              onChange={setBolsillo}
-            />
+            <>
+              <Select
+                label="¿De qué bolsillo sale el dinero?"
+                value={bolsillo}
+                options={BOLSILLOS.map((item) => ({
+                  label: item.label,
+                  value: item.key,
+                  icon: item.icon,
+                }))}
+                onChange={setBolsillo}
+              />
+              <Text
+                style={[
+                  styles.pocketHint,
+                  total > disponibleEn(bolsillo).usd + 0.01 ? styles.pocketWarning : null,
+                ]}
+              >
+                Disponible en {BOLSILLOS.find((item) => item.key === bolsillo)?.label}:{' '}
+                {disponibleTexto(bolsillo)}
+              </Text>
+              {total > disponibleEn(bolsillo).usd + 0.01 ? (
+                <Text style={styles.pocketWarningText}>
+                  El total de la compra supera lo disponible en este bolsillo. Revisá el bolsillo o
+                  el monto antes de registrar.
+                </Text>
+              ) : null}
+            </>
           ) : (
             <>
               <Text style={styles.creditHint}>
@@ -704,16 +744,34 @@ export default function NuevaCompra() {
                 error={pagoInicialError}
               />
               {pagoInicialNum > 0 ? (
-                <Select
-                  label="¿De qué bolsillo sale el pago inicial?"
-                  value={bolsilloInicial}
-                  options={BOLSILLOS.map((item) => ({
-                    label: item.label,
-                    value: item.key,
-                    icon: item.icon,
-                  }))}
-                  onChange={setBolsilloInicial}
-                />
+                <>
+                  <Select
+                    label="¿De qué bolsillo sale el pago inicial?"
+                    value={bolsilloInicial}
+                    options={BOLSILLOS.map((item) => ({
+                      label: item.label,
+                      value: item.key,
+                      icon: item.icon,
+                    }))}
+                    onChange={setBolsilloInicial}
+                  />
+                  <Text
+                    style={[
+                      styles.pocketHint,
+                      pagoInicialNum > disponibleEn(bolsilloInicial).usd + 0.01
+                        ? styles.pocketWarning
+                        : null,
+                    ]}
+                  >
+                    Disponible en {BOLSILLOS.find((item) => item.key === bolsilloInicial)?.label}:{' '}
+                    {disponibleTexto(bolsilloInicial)}
+                  </Text>
+                  {pagoInicialNum > disponibleEn(bolsilloInicial).usd + 0.01 ? (
+                    <Text style={styles.pocketWarningText}>
+                      El pago inicial supera lo disponible en este bolsillo.
+                    </Text>
+                  ) : null}
+                </>
               ) : null}
             </>
           )}
@@ -885,6 +943,14 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 13, color: COLORS.textMuted, fontStyle: 'italic' },
   fieldError: { color: COLORS.danger, fontSize: 12, marginTop: 6 },
   creditHint: { fontSize: 12, color: COLORS.textSecondary, marginTop: 4, lineHeight: 18 },
+  pocketHint: { fontSize: 11.5, color: COLORS.textSecondary, marginTop: 6 },
+  pocketWarning: { color: COLORS.danger, fontWeight: '700' },
+  pocketWarningText: {
+    fontSize: 11,
+    color: COLORS.danger,
+    marginTop: 4,
+    lineHeight: 16,
+  },
   lineCard: {
     padding: 14,
     marginBottom: 8,
