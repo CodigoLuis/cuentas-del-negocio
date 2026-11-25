@@ -249,12 +249,24 @@ export async function crearCategoriaProducto(nombre: string): Promise<string> {
   if (!limpio) throw new Error('El nombre de la categoría es obligatorio.');
 
   const existentes = await db
-    .select({ nombre: categoriaProducto.nombre })
+    .select({
+      id: categoriaProducto.id,
+      nombre: categoriaProducto.nombre,
+      eliminado: categoriaProducto.eliminado,
+    })
     .from(categoriaProducto)
     .where(sql`lower(${categoriaProducto.nombre}) = lower(${limpio})`)
     .limit(1);
 
-  if (existentes.length > 0) return existentes[0].nombre;
+  if (existentes.length > 0) {
+    if (existentes[0].eliminado) {
+      await db
+        .update(categoriaProducto)
+        .set({ activo: true, eliminado: false })
+        .where(eq(categoriaProducto.id, existentes[0].id));
+    }
+    return existentes[0].eliminado ? limpio : existentes[0].nombre;
+  }
 
   const [creada] = await db
     .insert(categoriaProducto)
@@ -477,12 +489,25 @@ export async function crearProducto(datos: {
   if (!nombre) throw new Error('El nombre del producto es obligatorio.');
 
   const existentes = await db
-    .select({ id: productoBase.id })
+    .select({ id: productoBase.id, eliminado: productoBase.eliminado })
     .from(productoBase)
     .where(sql`lower(${productoBase.nombre}) = lower(${nombre})`)
     .limit(1);
 
   if (existentes.length > 0) {
+    if (existentes[0].eliminado) {
+      const [reactivado] = await db
+        .update(productoBase)
+        .set({
+          categoria: datos.categoria?.trim() || null,
+          unidadDefault: datos.unidadDefault?.trim() || 'kg',
+          activo: true,
+          eliminado: false,
+        })
+        .where(eq(productoBase.id, existentes[0].id))
+        .returning();
+      return reactivado;
+    }
     throw new Error('Ya existe un producto con ese nombre.');
   }
 
@@ -506,12 +531,20 @@ export async function crearEstado(nombre: string): Promise<EstadoProducto> {
   if (!limpio) throw new Error('El nombre del estado es obligatorio.');
 
   const existentes = await db
-    .select({ id: estadoProducto.id })
+    .select({ id: estadoProducto.id, eliminado: estadoProducto.eliminado })
     .from(estadoProducto)
     .where(sql`lower(${estadoProducto.nombre}) = lower(${limpio})`)
     .limit(1);
 
   if (existentes.length > 0) {
+    if (existentes[0].eliminado) {
+      const [reactivado] = await db
+        .update(estadoProducto)
+        .set({ activo: true, eliminado: false })
+        .where(eq(estadoProducto.id, existentes[0].id))
+        .returning();
+      return reactivado;
+    }
     throw new Error('Ya existe un estado con ese nombre.');
   }
 
