@@ -559,7 +559,7 @@ Actualizado el 24/11/2026.
 - Ajuste de peso/inventario. **Pendiente:** toca lotes FIFO y auditoría.
 
 **Fase 4 · parcial**
-- Cartera por fecha con pagos en dólares y bolívares. **Completa.**
+- Cartera por rango de fechas con pagos en dólares y bolívares, y selector de días con facturas. **Completa.**
 - Origen del dinero por fuente y bolsillo. **Completa e integrada** como pestaña “Resumen”
   dentro de Caja y Bolsillos.
 - Cierre por fechas: total por día y suma del período. **Completa.**
@@ -592,6 +592,18 @@ Actualizado el 24/11/2026.
   personas, productos, ganancias por mes y gastos por mes.
 - Listas grandes en bloques de 100 con “Ver más”, búsqueda en clientes/productos y reinicio al
   cambiar filtros. No se elimina ningún dato.
+
+**Ajustes de uso · 25/11/2026**
+- Los formularios se limpian al guardar. Ingresos, gastos y pedidos ofrecen “Registrar otro”
+  para quedarse en la pantalla sin arrastrar los datos anteriores.
+- Los archivos de ventas por cobrar y los Excel incluyen el nombre del reporte y la fecha de
+  generación.
+- Ganancias y Análisis explican qué es el ticket promedio y qué significa FIFO.
+- Jornada y Cartera trabajan por rango de fechas, con una modal para elegir entre los días que
+  tienen movimientos.
+- En Catálogo y estados, los elementos desactivados quedan al final de su lista y se pueden
+  activar de nuevo.
+- Los títulos de las pantallas tienen más separación del botón del menú.
 
 **Consolidación de pantallas · opción A · 24/11/2026**
 - Se mantienen el resumen diario de Ventas y Cierre por fechas, con un enlace directo entre ambos.

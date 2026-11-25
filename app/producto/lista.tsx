@@ -10,6 +10,9 @@ import {
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import {
+  activarCategoriaCatalogo,
+  activarEstadoCatalogo,
+  activarProductoCatalogo,
   desactivarCategoriaCatalogo,
   desactivarEstadoCatalogo,
   desactivarProductoCatalogo,
@@ -56,9 +59,9 @@ export default function CatalogoProductos() {
     try {
       setError(null);
       const [catalogo, listaEstados, listaCategorias] = await Promise.all([
-        listarCatalogo(),
-        listarEstados(),
-        listarCategoriasRegistradas(),
+        listarCatalogo(true),
+        listarEstados(true),
+        listarCategoriasRegistradas(true),
       ]);
       setProductos(catalogo);
       setEstados(listaEstados);
@@ -111,15 +114,48 @@ export default function CatalogoProductos() {
     ]);
   };
 
+  const activarRegistro = async (accion: () => Promise<void>) => {
+    try {
+      await accion();
+      await cargar();
+      Alert.alert('Activado', 'El registro volvió a estar disponible.');
+    } catch (e: any) {
+      Alert.alert('No se pudo activar', e?.message ?? 'Inténtalo de nuevo.');
+    }
+  };
+
   const productosFiltrados = useMemo(() => {
     const texto = busqueda.trim().toLowerCase();
-    if (!texto) return productos;
-    return productos.filter(
-      (producto) =>
-        producto.nombre.toLowerCase().includes(texto) ||
-        (producto.categoria ?? '').toLowerCase().includes(texto)
-    );
+    const filtrados = !texto
+      ? productos
+      : productos.filter(
+          (producto) =>
+            producto.nombre.toLowerCase().includes(texto) ||
+            (producto.categoria ?? '').toLowerCase().includes(texto)
+        );
+    return [...filtrados].sort((a, b) => {
+      if (a.activo !== b.activo) return a.activo ? -1 : 1;
+      return a.nombre.localeCompare(b.nombre, 'es');
+    });
   }, [busqueda, productos]);
+
+  const categoriasOrdenadas = useMemo(
+    () =>
+      [...categorias].sort((a, b) => {
+        if (a.activo !== b.activo) return a.activo ? -1 : 1;
+        return a.nombre.localeCompare(b.nombre, 'es');
+      }),
+    [categorias]
+  );
+
+  const estadosOrdenados = useMemo(
+    () =>
+      [...estados].sort((a, b) => {
+        if (a.activo !== b.activo) return a.activo ? -1 : 1;
+        return a.nombre.localeCompare(b.nombre, 'es');
+      }),
+    [estados]
+  );
 
   const listaVisible = useListaVisible(productosFiltrados, {
     resetKey: busqueda,
@@ -171,26 +207,39 @@ export default function CatalogoProductos() {
                 {index > 0 ? <Divider /> : null}
                 <ListRow
                   title={producto.nombre}
-                  subtitle={`${producto.categoria || 'Sin categoría'} · ${producto.unidadDefault}`}
+                  subtitle={`${producto.categoria || 'Sin categoría'} · ${producto.unidadDefault}${
+                    producto.activo ? '' : ' · Desactivado'
+                  }`}
                   rightText={`${producto.stock} ${producto.unidadDefault}`}
-                  rightTone={producto.stock <= 0 ? 'danger' : 'success'}
+                  rightTone={producto.activo && producto.stock > 0 ? 'success' : 'danger'}
                 />
                 <View style={styles.itemActions}>
-                  <Pressable onPress={() => abrirProducto(producto)} accessibilityRole="button">
-                    <Text style={styles.actionLink}>Editar</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() =>
-                      confirmarDesactivar(
-                        'Desactivar producto',
-                        `¿Desactivar "${producto.nombre}"? No se borrará su historial.`,
-                        () => desactivarProductoCatalogo(producto.id)
-                      )
-                    }
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.actionDanger}>Desactivar</Text>
-                  </Pressable>
+                  {producto.activo ? (
+                    <>
+                      <Pressable onPress={() => abrirProducto(producto)} accessibilityRole="button">
+                        <Text style={styles.actionLink}>Editar</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          confirmarDesactivar(
+                            'Desactivar producto',
+                            `¿Desactivar "${producto.nombre}"? No se borrará su historial.`,
+                            () => desactivarProductoCatalogo(producto.id)
+                          )
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionDanger}>Desactivar</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Pressable
+                      onPress={() => activarRegistro(() => activarProductoCatalogo(producto.id))}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.actionLink}>Activar</Text>
+                    </Pressable>
+                  )}
                 </View>
               </View>
             ))}
@@ -213,27 +262,44 @@ export default function CatalogoProductos() {
         {categorias.length === 0 ? (
           <Text style={styles.emptyText}>No hay categorías registradas.</Text>
         ) : (
-          categorias.map((categoria, index) => (
+          categoriasOrdenadas.map((categoria, index) => (
             <View key={categoria.id}>
               {index > 0 ? <Divider /> : null}
               <View style={styles.simpleRow}>
-                <Text style={styles.simpleTitle}>{categoria.nombre}</Text>
+                <Text style={styles.simpleTitle}>
+                  {categoria.nombre}
+                  {categoria.activo ? '' : ' · Desactivada'}
+                </Text>
                 <View style={styles.rowActions}>
-                  <Pressable onPress={() => abrirCategoria(categoria)} accessibilityRole="button">
-                    <Text style={styles.actionLink}>Editar</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() =>
-                      confirmarDesactivar(
-                        'Desactivar categoría',
-                        `¿Desactivar "${categoria.nombre}"? Los productos existentes conservarán la categoría.`,
-                        () => desactivarCategoriaCatalogo(categoria.id)
-                      )
-                    }
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.actionDanger}>Desactivar</Text>
-                  </Pressable>
+                  {categoria.activo ? (
+                    <>
+                      <Pressable
+                        onPress={() => abrirCategoria(categoria)}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionLink}>Editar</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          confirmarDesactivar(
+                            'Desactivar categoría',
+                            `¿Desactivar "${categoria.nombre}"? Los productos existentes conservarán la categoría.`,
+                            () => desactivarCategoriaCatalogo(categoria.id)
+                          )
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionDanger}>Desactivar</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Pressable
+                      onPress={() => activarRegistro(() => activarCategoriaCatalogo(categoria.id))}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.actionLink}>Activar</Text>
+                    </Pressable>
+                  )}
                 </View>
               </View>
             </View>
@@ -250,27 +316,41 @@ export default function CatalogoProductos() {
         {estados.length === 0 ? (
           <Text style={styles.emptyText}>No hay estados registrados.</Text>
         ) : (
-          estados.map((estado, index) => (
+          estadosOrdenados.map((estado, index) => (
             <View key={estado.id}>
               {index > 0 ? <Divider /> : null}
               <View style={styles.simpleRow}>
-                <Text style={styles.simpleTitle}>{estado.nombre}</Text>
+                <Text style={styles.simpleTitle}>
+                  {estado.nombre}
+                  {estado.activo ? '' : ' · Desactivado'}
+                </Text>
                 <View style={styles.rowActions}>
-                  <Pressable onPress={() => abrirEstado(estado)} accessibilityRole="button">
-                    <Text style={styles.actionLink}>Editar</Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() =>
-                      confirmarDesactivar(
-                        'Desactivar estado',
-                        `¿Desactivar "${estado.nombre}"? No se borrará el historial que lo usa.`,
-                        () => desactivarEstadoCatalogo(estado.id)
-                      )
-                    }
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.actionDanger}>Desactivar</Text>
-                  </Pressable>
+                  {estado.activo ? (
+                    <>
+                      <Pressable onPress={() => abrirEstado(estado)} accessibilityRole="button">
+                        <Text style={styles.actionLink}>Editar</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          confirmarDesactivar(
+                            'Desactivar estado',
+                            `¿Desactivar "${estado.nombre}"? No se borrará el historial que lo usa.`,
+                            () => desactivarEstadoCatalogo(estado.id)
+                          )
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionDanger}>Desactivar</Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Pressable
+                      onPress={() => activarRegistro(() => activarEstadoCatalogo(estado.id))}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.actionLink}>Activar</Text>
+                    </Pressable>
+                  )}
                 </View>
               </View>
             </View>

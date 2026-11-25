@@ -191,10 +191,14 @@ export default function Ganancias() {
                 valueTone="success"
               />
               <KeyValueRow
-                label="Inversión (costo de lo vendido)"
+                label="Inversión (costo FIFO de lo vendido)"
                 value={<NumeroDecimal valor={reporte.costoVendidoUsd} decimales={2} prefijo="$" />}
                 valueTone="danger"
               />
+              <Text style={styles.note}>
+                FIFO significa “primero en entrar, primero en salir”: el costo usa las compras más
+                antiguas que todavía tenían existencia.
+              </Text>
               <View style={styles.divider} />
               <KeyValueRow
                 label="Ganancia bruta"
@@ -248,11 +252,15 @@ export default function Ganancias() {
               />
               <KeyValueRow label="Cantidad de ventas" value={`${reporte.cantidadVentas}`} />
               <KeyValueRow
-                label="Ticket promedio"
+                label="Ticket promedio (venta promedio)"
                 value={
                   <NumeroDecimal valor={reporte.ticketPromedioUsd} decimales={2} prefijo="$" />
                 }
               />
+              <Text style={styles.note}>
+                Ticket promedio = total vendido ÷ cantidad de facturas. Sirve para saber cuánto
+                gasta en promedio cada cliente por venta.
+              </Text>
             </Card>
 
             <Text style={styles.footnote}>

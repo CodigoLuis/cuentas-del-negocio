@@ -89,7 +89,7 @@ async function obtenerLotesDisponiblesPorProducto(
       and(
         eq(factura.tipo, 'compra'),
         ne(factura.estado, 'anulada'),
-        incluirInactivos ? undefined : eq(productoBase.activo, true),
+        incluirInactivos ? sql`1 = 1` : eq(productoBase.activo, true),
         productoIds && productoIds.length > 0
           ? inArray(facturaItem.productoBaseId, productoIds)
           : undefined
@@ -139,7 +139,7 @@ export async function obtenerProductosConStock(
         )`,
       })
       .from(productoBase)
-      .where(incluirInactivos ? undefined : eq(productoBase.activo, true))
+      .where(incluirInactivos ? sql`1 = 1` : eq(productoBase.activo, true))
       .orderBy(productoBase.nombre),
     obtenerLotesDisponiblesPorProducto(undefined, incluirInactivos),
   ]);
@@ -196,12 +196,12 @@ export async function obtenerProductosBase(): Promise<ProductoBase[]> {
     .orderBy(productoBase.nombre);
 }
 
-/** Estados de producto activos (Limpia, Sucia, Seleccionada...). */
-export async function obtenerEstadosProducto(): Promise<EstadoProducto[]> {
+/** Estados de producto (activos o todos, para el catálogo). */
+export async function obtenerEstadosProducto(incluirInactivos = false): Promise<EstadoProducto[]> {
   return db
     .select()
     .from(estadoProducto)
-    .where(eq(estadoProducto.activo, true))
+    .where(incluirInactivos ? sql`1 = 1` : eq(estadoProducto.activo, true))
     .orderBy(estadoProducto.nombre);
 }
 
@@ -268,11 +268,13 @@ export async function obtenerStockProducto(productoId: number): Promise<number> 
 }
 
 /** Categorías registradas en la tabla, con su id para editar o desactivar. */
-export async function obtenerCategoriasRegistradas(): Promise<CategoriaProducto[]> {
+export async function obtenerCategoriasRegistradas(
+  incluirInactivas = false
+): Promise<CategoriaProducto[]> {
   return db
     .select()
     .from(categoriaProducto)
-    .where(eq(categoriaProducto.activo, true))
+    .where(incluirInactivas ? sql`1 = 1` : eq(categoriaProducto.activo, true))
     .orderBy(categoriaProducto.nombre);
 }
 
@@ -311,6 +313,11 @@ export async function desactivarProducto(productoId: number): Promise<void> {
   await db.update(productoBase).set({ activo: false }).where(eq(productoBase.id, productoId));
 }
 
+/** Reactiva un producto desactivado por error. */
+export async function activarProducto(productoId: number): Promise<void> {
+  await db.update(productoBase).set({ activo: true }).where(eq(productoBase.id, productoId));
+}
+
 /** Actualiza el nombre de un estado. */
 export async function actualizarEstado(estadoId: number, nombre: string): Promise<EstadoProducto> {
   const limpio = nombre.trim();
@@ -337,6 +344,11 @@ export async function actualizarEstado(estadoId: number, nombre: string): Promis
 /** Desactiva un estado sin borrar su historial. */
 export async function desactivarEstado(estadoId: number): Promise<void> {
   await db.update(estadoProducto).set({ activo: false }).where(eq(estadoProducto.id, estadoId));
+}
+
+/** Reactiva un estado desactivado por error. */
+export async function activarEstado(estadoId: number): Promise<void> {
+  await db.update(estadoProducto).set({ activo: true }).where(eq(estadoProducto.id, estadoId));
 }
 
 /** Actualiza el nombre de una categoría. */
@@ -370,6 +382,14 @@ export async function desactivarCategoria(categoriaId: number): Promise<void> {
   await db
     .update(categoriaProducto)
     .set({ activo: false })
+    .where(eq(categoriaProducto.id, categoriaId));
+}
+
+/** Reactiva una categoría desactivada por error. */
+export async function activarCategoria(categoriaId: number): Promise<void> {
+  await db
+    .update(categoriaProducto)
+    .set({ activo: true })
     .where(eq(categoriaProducto.id, categoriaId));
 }
 

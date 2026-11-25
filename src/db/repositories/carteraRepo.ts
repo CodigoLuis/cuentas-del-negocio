@@ -23,11 +23,15 @@ export interface CarteraPersona {
 }
 
 /**
- * Facturas de venta de una fecha agrupadas por persona, con lo pagado en
+ * Facturas de venta de un rango agrupadas por persona, con lo pagado en
  * dólares y bolívares y lo que sigue pendiente.
  */
-export async function carteraPorFecha(negocioId: number, fecha: string): Promise<CarteraPersona[]> {
-  const facturas = await obtenerFacturasVenta(negocioId, { desde: fecha, hasta: fecha });
+export async function carteraPorRango(
+  negocioId: number,
+  desde: string,
+  hasta: string
+): Promise<CarteraPersona[]> {
+  const facturas = await obtenerFacturasVenta(negocioId, { desde, hasta });
   const delDia = facturas;
 
   if (delDia.length === 0) return [];

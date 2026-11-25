@@ -94,10 +94,14 @@ export default function NuevoIngresoCaja() {
     setNota('');
     setMoneda('VES');
     setUbicacion('banco');
+    await cargar();
     Alert.alert(
       'Ingreso registrado',
       'El dinero ya está disponible en el bolsillo y quedó registrado en la caja.',
-      [{ text: 'Ver caja', onPress: () => router.replace('/caja/movimientos') }]
+      [
+        { text: 'Registrar otro', style: 'default' },
+        { text: 'Ver caja', onPress: () => router.replace('/caja/movimientos') },
+      ]
     );
   };
 

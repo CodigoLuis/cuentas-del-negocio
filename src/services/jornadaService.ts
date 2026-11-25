@@ -1,11 +1,11 @@
 import { listarCompras } from '../db/repositories/compraRepo';
-import { gastosDelDia } from '../db/repositories/gastoRepo';
+import { listarGastosRango } from '../db/repositories/gastoRepo';
 import { obtenerFacturasVenta } from '../db/repositories/ventaRepo';
 import { requerirContexto } from './contextoService';
 
 export interface JornadaResumen {
-  fechaCompra: string;
-  fechaVenta: string;
+  desde: string;
+  hasta: string;
   comprasCantidad: number;
   comprasTotalUsd: number;
   comprasPagadasUsd: number;
@@ -29,56 +29,52 @@ function redondear4(valor: number): number {
 }
 
 /**
- * Compara la inversión de la fecha de compra con las ventas de la fecha de
- * venta. La compra no se resta dos veces: para la ganancia se usa el costo
- * FIFO de lo vendido, no el total comprado.
+ * Resume compras, ventas y gastos de un rango de fechas.
+ * La compra no se resta dos veces: para la ganancia se usa el costo FIFO de
+ * lo vendido, no el total comprado.
  */
-export async function calcularJornada(
-  fechaCompra: string,
-  fechaVenta: string
-): Promise<JornadaResumen> {
+export async function calcularJornada(desde: string, hasta: string): Promise<JornadaResumen> {
   const contexto = await requerirContexto();
-  const [compras, ventas, gastosCompra, gastosVenta] = await Promise.all([
-    listarCompras(contexto.negocio.id, { desde: fechaCompra, hasta: fechaCompra }),
-    obtenerFacturasVenta(contexto.negocio.id, { desde: fechaVenta, hasta: fechaVenta }),
-    gastosDelDia(contexto.negocio.id, fechaCompra),
-    gastosDelDia(contexto.negocio.id, fechaVenta),
+  const [compras, ventas, gastos] = await Promise.all([
+    listarCompras(contexto.negocio.id, { desde, hasta }),
+    obtenerFacturasVenta(contexto.negocio.id, { desde, hasta }),
+    listarGastosRango(contexto.negocio.id, desde, hasta),
   ]);
 
-  const comprasDia = compras;
-  const ventasDia = ventas;
-
   const comprasTotalUsd = redondear4(
-    comprasDia.reduce((acc, compra) => acc + (Number(compra.total) || 0), 0)
+    compras.reduce((acc, compra) => acc + (Number(compra.total) || 0), 0)
   );
   const comprasPagadasUsd = redondear4(
-    comprasDia.reduce(
+    compras.reduce(
       (acc, compra) => acc + Math.max(0, (Number(compra.total) || 0) - (Number(compra.saldo) || 0)),
       0
     )
   );
   const comprasPorPagarUsd = redondear4(
-    comprasDia.reduce((acc, compra) => acc + Math.max(0, Number(compra.saldo) || 0), 0)
+    compras.reduce((acc, compra) => acc + Math.max(0, Number(compra.saldo) || 0), 0)
   );
 
   const ventasTotalUsd = redondear4(
-    ventasDia.reduce((acc, venta) => acc + (Number(venta.total) || 0), 0)
+    ventas.reduce((acc, venta) => acc + (Number(venta.total) || 0), 0)
   );
   const ventasPorCobrarUsd = redondear4(
-    ventasDia.reduce((acc, venta) => acc + Math.max(0, Number(venta.saldo) || 0), 0)
+    ventas.reduce((acc, venta) => acc + Math.max(0, Number(venta.saldo) || 0), 0)
   );
   const ventasCobradasUsd = redondear4(Math.max(0, ventasTotalUsd - ventasPorCobrarUsd));
   const costoVendidoUsd = redondear4(
-    ventasDia.reduce((acc, venta) => acc + (Number(venta.costo) || 0), 0)
+    ventas.reduce((acc, venta) => acc + (Number(venta.costo) || 0), 0)
   );
   const gananciaBrutaUsd = redondear4(ventasTotalUsd - costoVendidoUsd);
 
-  const mismoDia = fechaCompra === fechaVenta;
   const gastosOperativosUsd = redondear4(
-    mismoDia ? gastosCompra.operativosUsd : gastosCompra.operativosUsd + gastosVenta.operativosUsd
+    gastos
+      .filter((gasto) => gasto.tipo === 'operativo')
+      .reduce((acc, gasto) => acc + gasto.montoUsd, 0)
   );
   const gastosPersonalesUsd = redondear4(
-    mismoDia ? gastosCompra.personalesUsd : gastosCompra.personalesUsd + gastosVenta.personalesUsd
+    gastos
+      .filter((gasto) => gasto.tipo === 'personal')
+      .reduce((acc, gasto) => acc + gasto.montoUsd, 0)
   );
 
   const inversionUsd = redondear4(comprasTotalUsd + gastosOperativosUsd);
@@ -87,16 +83,16 @@ export async function calcularJornada(
     ventasTotalUsd > 0 ? Math.round((gananciaNetaUsd / ventasTotalUsd) * 10000) / 100 : 0;
 
   return {
-    fechaCompra,
-    fechaVenta,
-    comprasCantidad: comprasDia.length,
+    desde,
+    hasta,
+    comprasCantidad: compras.length,
     comprasTotalUsd,
     comprasPagadasUsd,
     comprasPorPagarUsd,
     gastosOperativosUsd,
     gastosPersonalesUsd,
     inversionUsd,
-    ventasCantidad: ventasDia.length,
+    ventasCantidad: ventas.length,
     ventasTotalUsd,
     ventasCobradasUsd,
     ventasPorCobrarUsd,

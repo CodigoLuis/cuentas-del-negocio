@@ -48,7 +48,7 @@ const MENUS_DINAMICOS: Record<string, MenuItem[]> = {
   ],
   clientes: [
     { title: 'Directorio', icon: '👥', route: '/clientes' },
-    { title: 'Cartera por fecha', icon: '💳', route: '/cartera' },
+    { title: 'Cartera por fechas', icon: '💳', route: '/cartera' },
     { title: 'Nuevo Cliente/Proveedor', icon: '➕', route: '/cliente/nuevo' },
     { title: 'Pedidos y Encargos', icon: '📝', route: '/pedido/lista' },
   ],
@@ -236,7 +236,9 @@ export default function RootLayout() {
             screenOptions={{
               headerStyle: { backgroundColor: COLORS.primary },
               headerTintColor: '#FFFFFF',
-              headerTitleStyle: { fontWeight: '700' },
+              headerTitleStyle: { fontWeight: '700', fontSize: 18, marginLeft: 10 },
+              headerTitleContainerStyle: { marginLeft: 12 },
+              headerLeftContainerStyle: { paddingRight: 8 },
               drawerStyle: { backgroundColor: COLORS.bg, width: 288 },
               swipeEdgeWidth: 60,
             }}
@@ -269,7 +271,7 @@ export default function RootLayout() {
             <Drawer.Screen name="caja/movimientos" options={{ title: 'Caja y Bolsillos' }} />
             <Drawer.Screen name="caja/ingreso" options={{ title: 'Registrar ingreso' }} />
             <Drawer.Screen name="jornada" options={{ title: 'Jornada' }} />
-            <Drawer.Screen name="cartera" options={{ title: 'Cartera por fecha' }} />
+            <Drawer.Screen name="cartera" options={{ title: 'Cartera por fechas' }} />
             <Drawer.Screen name="cierres" options={{ title: 'Cierre por fechas' }} />
             <Drawer.Screen name="ganancias" options={{ title: 'Ganancias' }} />
             <Drawer.Screen name="analisis" options={{ title: 'Análisis del negocio' }} />

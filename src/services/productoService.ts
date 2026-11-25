@@ -1,4 +1,7 @@
 import {
+  activarCategoria,
+  activarEstado,
+  activarProducto,
   actualizarCategoria,
   actualizarEstado,
   actualizarProducto,
@@ -16,20 +19,20 @@ import {
   obtenerStockProducto,
 } from '../db/repositories/productoRepo';
 
-export async function listarCatalogo() {
-  return obtenerProductosConStock();
+export async function listarCatalogo(incluirInactivos = false) {
+  return obtenerProductosConStock(incluirInactivos);
 }
 
-export async function listarEstados() {
-  return obtenerEstadosProducto();
+export async function listarEstados(incluirInactivos = false) {
+  return obtenerEstadosProducto(incluirInactivos);
 }
 
 export async function listarCategorias() {
   return obtenerCategoriasProducto();
 }
 
-export async function listarCategoriasRegistradas() {
-  return obtenerCategoriasRegistradas();
+export async function listarCategoriasRegistradas(incluirInactivas = false) {
+  return obtenerCategoriasRegistradas(incluirInactivas);
 }
 
 export async function editarProducto(
@@ -43,6 +46,10 @@ export async function desactivarProductoCatalogo(productoId: number) {
   return desactivarProducto(productoId);
 }
 
+export async function activarProductoCatalogo(productoId: number) {
+  return activarProducto(productoId);
+}
+
 export async function editarEstado(estadoId: number, nombre: string) {
   return actualizarEstado(estadoId, nombre);
 }
@@ -51,12 +58,20 @@ export async function desactivarEstadoCatalogo(estadoId: number) {
   return desactivarEstado(estadoId);
 }
 
+export async function activarEstadoCatalogo(estadoId: number) {
+  return activarEstado(estadoId);
+}
+
 export async function editarCategoria(categoriaId: number, nombre: string) {
   return actualizarCategoria(categoriaId, nombre);
 }
 
 export async function desactivarCategoriaCatalogo(categoriaId: number) {
   return desactivarCategoria(categoriaId);
+}
+
+export async function activarCategoriaCatalogo(categoriaId: number) {
+  return activarCategoria(categoriaId);
 }
 
 export async function registrarCategoria(nombre: string) {

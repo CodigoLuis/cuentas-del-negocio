@@ -98,7 +98,7 @@ export default function Analisis() {
       <SectionTitle title="Indicadores del mes" />
       <View style={styles.metricsRow}>
         <Card style={styles.metricCard}>
-          <Text style={styles.metricLabel}>TICKET PROMEDIO</Text>
+          <Text style={styles.metricLabel}>VENTA PROMEDIO (TICKET)</Text>
           <NumeroDecimal
             valor={data.ticketPromedioUsd}
             decimales={2}
@@ -116,6 +116,9 @@ export default function Analisis() {
           />
         </Card>
       </View>
+      <Text style={styles.metricHint}>
+        Venta promedio = total vendido en el mes ÷ cantidad de facturas.
+      </Text>
 
       <SectionTitle title="Ventas de los últimos 6 meses" />
       <Card style={styles.chartCard}>
@@ -233,6 +236,7 @@ const styles = StyleSheet.create({
   metricCard: { flex: 1, padding: 14 },
   metricLabel: { fontSize: 9, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 0.7 },
   metricValue: { fontSize: 19, fontWeight: '800', color: COLORS.primary, marginTop: 5 },
+  metricHint: { fontSize: 10, color: COLORS.textMuted, marginTop: 6, lineHeight: 15 },
   chartCard: { padding: 16 },
   chartBars: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   chartColumn: { flex: 1, alignItems: 'center' },

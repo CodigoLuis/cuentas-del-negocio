@@ -221,7 +221,10 @@ export default function NuevoPedido() {
     Alert.alert(
       'Pedido registrado',
       'El pedido quedó pendiente. Puedes marcarlo como realizado o descartarlo.',
-      [{ text: 'Ver pedidos', onPress: () => router.replace('/pedido/lista') }]
+      [
+        { text: 'Registrar otro', style: 'default' },
+        { text: 'Ver pedidos', onPress: () => router.replace('/pedido/lista') },
+      ]
     );
   };
 

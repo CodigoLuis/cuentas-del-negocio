@@ -123,7 +123,14 @@ export default function NuevoGasto() {
     setCategoria(tipo === 'operativo' ? CATEGORIAS_OPERATIVAS[0] : CATEGORIAS_PERSONALES[0]);
     setMoneda('VES');
     setUbicacion('efectivo');
-    router.replace({ pathname: '/gasto/lista', params: { tipo } });
+    await cargar();
+    Alert.alert('Gasto registrado', 'El gasto se descontó de la caja y quedó guardado.', [
+      { text: 'Registrar otro', style: 'default' },
+      {
+        text: 'Ver gastos',
+        onPress: () => router.replace({ pathname: '/gasto/lista', params: { tipo } }),
+      },
+    ]);
   };
 
   if (loading) {

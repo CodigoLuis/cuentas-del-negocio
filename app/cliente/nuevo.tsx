@@ -151,6 +151,13 @@ export default function ClienteForm() {
       setGuardando(false);
     }
 
+    setNombre('');
+    setDocumentoId('');
+    setTelefono('');
+    setEmail('');
+    setDireccion('');
+    setEsCliente(params.tipo !== 'proveedor');
+    setEsProveedor(params.tipo === 'proveedor');
     volverAlOrigen();
   };
 

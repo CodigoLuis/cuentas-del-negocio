@@ -89,7 +89,7 @@ export async function listarPersonasConSaldo(
   filtro: TipoPersonaFiltro = 'todos',
   incluirInactivas = false
 ): Promise<PersonaConSaldo[]> {
-  const condiciones: SQL[] = [];
+  const condiciones: SQL[] = [sql`1 = 1`];
   if (!incluirInactivas) condiciones.push(eq(persona.activo, true));
   if (filtro === 'clientes') condiciones.push(eq(persona.esCliente, true));
   if (filtro === 'proveedores') condiciones.push(eq(persona.esProveedor, true));

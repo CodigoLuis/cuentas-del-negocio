@@ -179,7 +179,9 @@ export async function exportarFacturasExcel(
   });
 
   const nombre = nombreArchivoVisible(
-    `facturas (${contexto.negocio.nombreComercial}) (${sufijoRango(rango)}).xlsx`
+    `facturas ventas (${contexto.negocio.nombreComercial}) (${sufijoRango(rango)}) (${formatearFecha(
+      new Date().toISOString()
+    ).replace(/\//g, '-')}).xlsx`
   );
 
   return compartirXlsx(base64, nombre, 'Compartir Excel');
@@ -312,7 +314,9 @@ export async function exportarComprasExcel(
   });
 
   const nombre = nombreArchivoVisible(
-    `compras (${contexto.negocio.nombreComercial}) (${sufijoRango(rango)}).xlsx`
+    `facturas compras (${contexto.negocio.nombreComercial}) (${sufijoRango(rango)}) (${formatearFecha(
+      new Date().toISOString()
+    ).replace(/\//g, '-')}).xlsx`
   );
 
   return compartirXlsx(base64, nombre, 'Compartir Excel');

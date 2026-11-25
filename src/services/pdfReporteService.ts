@@ -7,6 +7,12 @@ import {
 } from '../lib/reporteCuentas';
 import type { ContextoNegocio } from './contextoService';
 import { generarYCompartirPdf } from './compartirPdf';
+import { nombreArchivoVisible } from '../lib/archivos';
+import { formatearFecha } from '../lib/format';
+
+function fechaArchivo(): string {
+  return formatearFecha(new Date().toISOString()).replace(/\//g, '-');
+}
 
 function contactoNegocio(contexto: ContextoNegocio): string[] {
   return [
@@ -16,9 +22,13 @@ function contactoNegocio(contexto: ContextoNegocio): string[] {
   ].filter(Boolean);
 }
 
-async function compartirReporte(datos: DatosReporteCuentas): Promise<string> {
+async function compartirReporte(
+  datos: DatosReporteCuentas,
+  nombre: string,
+  tituloDialogo: string
+): Promise<string> {
   const html = construirHtmlReporteCuentas(datos);
-  return generarYCompartirPdf(html, `reporte-${Date.now()}.pdf`, 'Compartir reporte');
+  return generarYCompartirPdf(html, nombreArchivoVisible(nombre), tituloDialogo);
 }
 
 function filaVenta(factura: FacturaVentaListado): FilaReporteCuenta {
@@ -57,16 +67,20 @@ export async function compartirReporteCuentasPorCobrar(
     throw new Error('No hay facturas pendientes por cobrar.');
   }
 
-  return compartirReporte({
-    titulo: 'CUENTAS POR COBRAR',
-    subtitulo: 'Facturas de venta pendientes',
-    nombreNegocio: contexto.negocio.nombreComercial,
-    contactoNegocio: contactoNegocio(contexto),
-    filas: pendientes.map(filaVenta),
-    totalPendiente: pendientes.reduce((acc, factura) => acc + factura.saldo, 0),
-    tasa: Number(contexto.tasa?.tasaBsUsd) || 0,
-    fechaGeneracion: new Date().toISOString(),
-  });
+  return compartirReporte(
+    {
+      titulo: 'VENTAS POR COBRAR',
+      subtitulo: 'Facturas de venta pendientes',
+      nombreNegocio: contexto.negocio.nombreComercial,
+      contactoNegocio: contactoNegocio(contexto),
+      filas: pendientes.map(filaVenta),
+      totalPendiente: pendientes.reduce((acc, factura) => acc + factura.saldo, 0),
+      tasa: Number(contexto.tasa?.tasaBsUsd) || 0,
+      fechaGeneracion: new Date().toISOString(),
+    },
+    `ventas por cobrar (${contexto.negocio.nombreComercial}) (${fechaArchivo()}).pdf`,
+    'Compartir ventas por cobrar'
+  );
 }
 
 /** Genera el PDF de las compras con saldo pendiente. */
@@ -81,14 +95,18 @@ export async function compartirReporteCuentasPorPagar(
     throw new Error('No hay compras pendientes por pagar.');
   }
 
-  return compartirReporte({
-    titulo: 'CUENTAS POR PAGAR',
-    subtitulo: 'Compras pendientes con proveedores',
-    nombreNegocio: contexto.negocio.nombreComercial,
-    contactoNegocio: contactoNegocio(contexto),
-    filas: pendientes.map(filaCompra),
-    totalPendiente: pendientes.reduce((acc, compra) => acc + compra.saldo, 0),
-    tasa: Number(contexto.tasa?.tasaBsUsd) || 0,
-    fechaGeneracion: new Date().toISOString(),
-  });
+  return compartirReporte(
+    {
+      titulo: 'COMPRAS POR PAGAR',
+      subtitulo: 'Compras pendientes con proveedores',
+      nombreNegocio: contexto.negocio.nombreComercial,
+      contactoNegocio: contactoNegocio(contexto),
+      filas: pendientes.map(filaCompra),
+      totalPendiente: pendientes.reduce((acc, compra) => acc + compra.saldo, 0),
+      tasa: Number(contexto.tasa?.tasaBsUsd) || 0,
+      fechaGeneracion: new Date().toISOString(),
+    },
+    `compras por pagar (${contexto.negocio.nombreComercial}) (${fechaArchivo()}).pdf`,
+    'Compartir compras por pagar'
+  );
 }
