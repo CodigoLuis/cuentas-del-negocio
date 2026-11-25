@@ -16,6 +16,9 @@ import {
   desactivarCategoriaCatalogo,
   desactivarEstadoCatalogo,
   desactivarProductoCatalogo,
+  eliminarCategoriaCatalogo,
+  eliminarEstadoCatalogo,
+  eliminarProductoCatalogo,
   listarCatalogo,
   listarCategoriasRegistradas,
   listarEstados,
@@ -122,6 +125,39 @@ export default function CatalogoProductos() {
     } catch (e: any) {
       Alert.alert('No se pudo activar', e?.message ?? 'Inténtalo de nuevo.');
     }
+  };
+
+  const confirmarEliminar = (titulo: string, mensaje: string, accion: () => Promise<void>) => {
+    Alert.alert(titulo, `${mensaje} No se borrará el historial; solo dejará de aparecer.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () => {
+          Alert.alert(
+            'Confirmación final',
+            '¿Confirmas que deseas eliminarlo del catálogo?',
+            [
+              { text: 'No, volver', style: 'cancel' },
+              {
+                text: 'Sí, eliminar',
+                style: 'destructive',
+                onPress: async () => {
+                  try {
+                    await accion();
+                    await cargar();
+                    Alert.alert('Eliminado', 'El registro ya no aparecerá en el catálogo.');
+                  } catch (e: any) {
+                    Alert.alert('No se pudo eliminar', e?.message ?? 'Inténtalo de nuevo.');
+                  }
+                },
+              },
+            ],
+            { cancelable: true }
+          );
+        },
+      },
+    ]);
   };
 
   const productosFiltrados = useMemo(() => {
@@ -233,12 +269,26 @@ export default function CatalogoProductos() {
                       </Pressable>
                     </>
                   ) : (
-                    <Pressable
-                      onPress={() => activarRegistro(() => activarProductoCatalogo(producto.id))}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.actionLink}>Activar</Text>
-                    </Pressable>
+                    <>
+                      <Pressable
+                        onPress={() => activarRegistro(() => activarProductoCatalogo(producto.id))}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionLink}>Activar</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          confirmarEliminar(
+                            'Eliminar producto',
+                            `¿Eliminar "${producto.nombre}" del catálogo?`,
+                            () => eliminarProductoCatalogo(producto.id)
+                          )
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionDanger}>Eliminar</Text>
+                      </Pressable>
+                    </>
                   )}
                 </View>
               </View>
@@ -293,12 +343,28 @@ export default function CatalogoProductos() {
                       </Pressable>
                     </>
                   ) : (
-                    <Pressable
-                      onPress={() => activarRegistro(() => activarCategoriaCatalogo(categoria.id))}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.actionLink}>Activar</Text>
-                    </Pressable>
+                    <>
+                      <Pressable
+                        onPress={() =>
+                          activarRegistro(() => activarCategoriaCatalogo(categoria.id))
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionLink}>Activar</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          confirmarEliminar(
+                            'Eliminar categoría',
+                            `¿Eliminar "${categoria.nombre}" del catálogo?`,
+                            () => eliminarCategoriaCatalogo(categoria.id)
+                          )
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionDanger}>Eliminar</Text>
+                      </Pressable>
+                    </>
                   )}
                 </View>
               </View>
@@ -344,12 +410,26 @@ export default function CatalogoProductos() {
                       </Pressable>
                     </>
                   ) : (
-                    <Pressable
-                      onPress={() => activarRegistro(() => activarEstadoCatalogo(estado.id))}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.actionLink}>Activar</Text>
-                    </Pressable>
+                    <>
+                      <Pressable
+                        onPress={() => activarRegistro(() => activarEstadoCatalogo(estado.id))}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionLink}>Activar</Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() =>
+                          confirmarEliminar(
+                            'Eliminar estado',
+                            `¿Eliminar "${estado.nombre}" del catálogo?`,
+                            () => eliminarEstadoCatalogo(estado.id)
+                          )
+                        }
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.actionDanger}>Eliminar</Text>
+                      </Pressable>
+                    </>
                   )}
                 </View>
               </View>

@@ -602,7 +602,10 @@ Actualizado el 24/11/2026.
 - Jornada y Cartera trabajan por rango de fechas, con una modal para elegir entre los días que
   tienen movimientos.
 - En Catálogo y estados, los elementos desactivados quedan al final de su lista y se pueden
-  activar de nuevo.
+  activar de nuevo. También se pueden eliminar del catálogo con doble confirmación: dejan de
+  aparecer, pero su historial se conserva. No se puede eliminar una categoría que todavía usan
+  productos activos.
+- Migración `0012_catalogo_eliminado.sql`: agrega el estado de eliminado sin borrar datos.
 - Los títulos de las pantallas tienen más separación del botón del menú.
 
 **Consolidación de pantallas · opción A · 24/11/2026**

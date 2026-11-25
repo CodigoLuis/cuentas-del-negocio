@@ -89,6 +89,7 @@ async function obtenerLotesDisponiblesPorProducto(
       and(
         eq(factura.tipo, 'compra'),
         ne(factura.estado, 'anulada'),
+        eq(productoBase.eliminado, false),
         incluirInactivos ? sql`1 = 1` : eq(productoBase.activo, true),
         productoIds && productoIds.length > 0
           ? inArray(facturaItem.productoBaseId, productoIds)
@@ -126,6 +127,7 @@ export async function obtenerProductosConStock(
         categoria: productoBase.categoria,
         unidadDefault: productoBase.unidadDefault,
         activo: productoBase.activo,
+        eliminado: productoBase.eliminado,
         creadoEn: productoBase.creadoEn,
         stock: expresionStock(),
         ultimoEstadoId: sql<number | null>`(
@@ -139,7 +141,12 @@ export async function obtenerProductosConStock(
         )`,
       })
       .from(productoBase)
-      .where(incluirInactivos ? sql`1 = 1` : eq(productoBase.activo, true))
+      .where(
+        and(
+          eq(productoBase.eliminado, false),
+          incluirInactivos ? sql`1 = 1` : eq(productoBase.activo, true)
+        )
+      )
       .orderBy(productoBase.nombre),
     obtenerLotesDisponiblesPorProducto(undefined, incluirInactivos),
   ]);
@@ -179,7 +186,7 @@ export async function contarProductosStock(): Promise<{ total: number; sinStock:
       sinStock: sql<number>`COALESCE(SUM(CASE WHEN ${expresionStock()} <= 0 THEN 1 ELSE 0 END), 0)`,
     })
     .from(productoBase)
-    .where(eq(productoBase.activo, true));
+    .where(and(eq(productoBase.activo, true), eq(productoBase.eliminado, false)));
 
   return {
     total: Number(fila?.total) || 0,
@@ -192,7 +199,7 @@ export async function obtenerProductosBase(): Promise<ProductoBase[]> {
   return db
     .select()
     .from(productoBase)
-    .where(eq(productoBase.activo, true))
+    .where(and(eq(productoBase.activo, true), eq(productoBase.eliminado, false)))
     .orderBy(productoBase.nombre);
 }
 
@@ -201,7 +208,12 @@ export async function obtenerEstadosProducto(incluirInactivos = false): Promise<
   return db
     .select()
     .from(estadoProducto)
-    .where(incluirInactivos ? sql`1 = 1` : eq(estadoProducto.activo, true))
+    .where(
+      and(
+        eq(estadoProducto.eliminado, false),
+        incluirInactivos ? sql`1 = 1` : eq(estadoProducto.activo, true)
+      )
+    )
     .orderBy(estadoProducto.nombre);
 }
 
@@ -214,11 +226,11 @@ export async function obtenerCategoriasProducto(): Promise<string[]> {
     db
       .select({ nombre: categoriaProducto.nombre })
       .from(categoriaProducto)
-      .where(eq(categoriaProducto.activo, true)),
+      .where(and(eq(categoriaProducto.activo, true), eq(categoriaProducto.eliminado, false))),
     db
       .selectDistinct({ nombre: productoBase.categoria })
       .from(productoBase)
-      .where(sql`${productoBase.categoria} IS NOT NULL`),
+      .where(and(sql`${productoBase.categoria} IS NOT NULL`, eq(productoBase.eliminado, false))),
   ]);
 
   const nombres = new Set<string>();
@@ -274,7 +286,12 @@ export async function obtenerCategoriasRegistradas(
   return db
     .select()
     .from(categoriaProducto)
-    .where(incluirInactivas ? sql`1 = 1` : eq(categoriaProducto.activo, true))
+    .where(
+      and(
+        eq(categoriaProducto.eliminado, false),
+        incluirInactivas ? sql`1 = 1` : eq(categoriaProducto.activo, true)
+      )
+    )
     .orderBy(categoriaProducto.nombre);
 }
 
@@ -318,6 +335,19 @@ export async function activarProducto(productoId: number): Promise<void> {
   await db.update(productoBase).set({ activo: true }).where(eq(productoBase.id, productoId));
 }
 
+/** Oculta un producto del catálogo sin borrar su historial. */
+export async function eliminarProducto(productoId: number): Promise<void> {
+  const [producto] = await db
+    .select({ activo: productoBase.activo, eliminado: productoBase.eliminado })
+    .from(productoBase)
+    .where(eq(productoBase.id, productoId))
+    .limit(1);
+  if (!producto) throw new Error('El producto no existe.');
+  if (producto.eliminado) throw new Error('El producto ya está eliminado.');
+  if (producto.activo) throw new Error('Primero desactiva el producto para poder eliminarlo.');
+  await db.update(productoBase).set({ eliminado: true }).where(eq(productoBase.id, productoId));
+}
+
 /** Actualiza el nombre de un estado. */
 export async function actualizarEstado(estadoId: number, nombre: string): Promise<EstadoProducto> {
   const limpio = nombre.trim();
@@ -349,6 +379,19 @@ export async function desactivarEstado(estadoId: number): Promise<void> {
 /** Reactiva un estado desactivado por error. */
 export async function activarEstado(estadoId: number): Promise<void> {
   await db.update(estadoProducto).set({ activo: true }).where(eq(estadoProducto.id, estadoId));
+}
+
+/** Oculta un estado del catálogo sin borrar su historial. */
+export async function eliminarEstado(estadoId: number): Promise<void> {
+  const [estado] = await db
+    .select({ activo: estadoProducto.activo, eliminado: estadoProducto.eliminado })
+    .from(estadoProducto)
+    .where(eq(estadoProducto.id, estadoId))
+    .limit(1);
+  if (!estado) throw new Error('El estado no existe.');
+  if (estado.eliminado) throw new Error('El estado ya está eliminado.');
+  if (estado.activo) throw new Error('Primero desactiva el estado para poder eliminarlo.');
+  await db.update(estadoProducto).set({ eliminado: true }).where(eq(estadoProducto.id, estadoId));
 }
 
 /** Actualiza el nombre de una categoría. */
@@ -390,6 +433,37 @@ export async function activarCategoria(categoriaId: number): Promise<void> {
   await db
     .update(categoriaProducto)
     .set({ activo: true })
+    .where(eq(categoriaProducto.id, categoriaId));
+}
+
+/** Oculta una categoría del catálogo sin borrar su historial. */
+export async function eliminarCategoria(categoriaId: number): Promise<void> {
+  const [categoria] = await db
+    .select({
+      nombre: categoriaProducto.nombre,
+      activo: categoriaProducto.activo,
+      eliminado: categoriaProducto.eliminado,
+    })
+    .from(categoriaProducto)
+    .where(eq(categoriaProducto.id, categoriaId))
+    .limit(1);
+  if (!categoria) throw new Error('La categoría no existe.');
+  if (categoria.eliminado) throw new Error('La categoría ya está eliminada.');
+  if (categoria.activo) throw new Error('Primero desactiva la categoría para poder eliminarla.');
+
+  const [usos] = await db
+    .select({ total: sql<number>`COUNT(*)` })
+    .from(productoBase)
+    .where(and(eq(productoBase.categoria, categoria.nombre), eq(productoBase.eliminado, false)));
+  if ((Number(usos?.total) || 0) > 0) {
+    throw new Error(
+      'No se puede eliminar: hay productos que usan esta categoría. Cámbialos primero.'
+    );
+  }
+
+  await db
+    .update(categoriaProducto)
+    .set({ eliminado: true })
     .where(eq(categoriaProducto.id, categoriaId));
 }
 

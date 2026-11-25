@@ -67,6 +67,7 @@ export const productoBase = sqliteTable('producto_base', {
   categoria: text('categoria'),
   unidadDefault: text('unidad_default').default('kg'),
   activo: integer('activo', { mode: 'boolean' }).notNull().default(true),
+  eliminado: integer('eliminado', { mode: 'boolean' }).notNull().default(false),
   creadoEn: text('creado_en').notNull(),
 });
 
@@ -74,6 +75,7 @@ export const estadoProducto = sqliteTable('estado_producto', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   nombre: text('nombre').notNull().unique(),
   activo: integer('activo', { mode: 'boolean' }).notNull().default(true),
+  eliminado: integer('eliminado', { mode: 'boolean' }).notNull().default(false),
   creadoEn: text('creado_en').notNull(),
 });
 
@@ -81,6 +83,7 @@ export const categoriaProducto = sqliteTable('categoria_producto', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   nombre: text('nombre').notNull().unique(),
   activo: integer('activo', { mode: 'boolean' }).notNull().default(true),
+  eliminado: integer('eliminado', { mode: 'boolean' }).notNull().default(false),
   creadoEn: text('creado_en').notNull(),
 });
 

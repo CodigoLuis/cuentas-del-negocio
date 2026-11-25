@@ -38,7 +38,7 @@ Se completó el **núcleo operativo**:
 - Reporte completo en Excel por rango de fechas: ventas, detalle de ventas, compras, gastos, caja, personas, productos, ganancias por mes y gastos por mes. Es un reporte interno con costos.
 - Listas grandes con bloques de 100 registros y botón “Ver más”; los filtros reinician el bloque. No se borra información.
 - Jornada y Cartera por rango de fechas, con selector de días que tienen movimientos.
-- Catálogo y estados permiten reactivar elementos desactivados por error.
+- Catálogo y estados permiten reactivar elementos desactivados por error. Los elementos eliminados se ocultan del catálogo y conservan su historial.
 - Exportación y restauración real de copias SQLite, con validación del archivo, copia previa de seguridad y doble confirmación.
 - Restauración directa desde la pantalla inicial para cambiar de teléfono, sin crear un negocio ficticio.
 - Anulación de ventas y compras con reversión de stock, FIFO, caja y abonos.
