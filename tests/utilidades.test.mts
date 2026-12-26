@@ -15,9 +15,11 @@ import {
   validarVencimientoIso,
 } from '../src/lib/format.ts';
 import { etiquetaFormaPago, resolverFormaPago, documentoEnBolivares } from '../src/lib/pagos.ts';
-import { calcularRentabilidad } from '../src/lib/rentabilidad.ts';
+import { calcularGananciaNeta, calcularRentabilidad } from '../src/lib/rentabilidad.ts';
 import { totalesEstadoCuenta } from '../src/lib/estadoCuenta.ts';
 import { calcularAsignacionFifo, ultimosPreciosDeLotes } from '../src/lib/inventario.ts';
+import { categoriaOrigenDinero } from '../src/lib/origenDinero.ts';
+import { etiquetaMovimiento, facturaDeMovimiento } from '../src/lib/movimientosCaja.ts';
 import { escaparHtml, textoHtml } from '../src/lib/html.ts';
 import { generarCsv } from '../src/lib/csv.ts';
 import { nombreArchivoVisible } from '../src/lib/archivos.ts';
@@ -25,6 +27,7 @@ import { formatearDatosCobro } from '../src/lib/datosCobro.ts';
 import { descripcionPersona } from '../src/lib/personas.ts';
 import { crearXlsx } from '../src/lib/xlsx.ts';
 import {
+  diaLocal,
   fechaEnRango,
   rangoAnioActual,
   rangoDia,
@@ -60,6 +63,11 @@ describe('parsearMonto', () => {
 
   it('interpreta el punto de tres dígitos como miles', () => {
     assert.equal(parsearMonto('1.234'), 1234);
+  });
+
+  it('trata como decimales los valores que empiezan en cero', () => {
+    assert.equal(parsearMonto('0.125'), 0.125);
+    assert.equal(parsearMonto('0.500'), 0.5);
   });
 
   it('devuelve null para textos sin número', () => {
@@ -196,13 +204,16 @@ describe('escape de HTML para PDF', () => {
 describe('nombres de archivos para compartir', () => {
   it('conserva espacios y paréntesis en el nombre visible', () => {
     assert.equal(
-      nombreArchivoVisible('factura (Thomas) (02-11-2026).pdf'),
-      'factura (Thomas) (02-11-2026).pdf'
+      nombreArchivoVisible('factura (Cliente Ejemplo) (02-11-2026).pdf'),
+      'factura (Cliente Ejemplo) (02-11-2026).pdf'
     );
   });
 
   it('reemplaza caracteres inválidos sin perder legibilidad', () => {
-    assert.equal(nombreArchivoVisible('factura/Thomas.pdf'), 'factura Thomas.pdf');
+    assert.equal(
+      nombreArchivoVisible('factura/Cliente Ejemplo.pdf'),
+      'factura Cliente Ejemplo.pdf'
+    );
     assert.equal(nombreArchivoVisible('   '), 'archivo');
   });
 });
@@ -327,6 +338,67 @@ describe('rentabilidad de una venta', () => {
       gananciaUsd: 0,
       margenPct: 0,
     });
+  });
+
+  it('calcula la ganancia neta restando mermas y gastos operativos', () => {
+    assert.equal(calcularGananciaNeta(100, 10, 25), 65);
+    assert.equal(calcularGananciaNeta(20, 0, 0), 20);
+    assert.equal(calcularGananciaNeta(0, 0, 15), -15);
+  });
+});
+
+describe('origen del dinero en caja', () => {
+  it('agrupa gastos operativos y personales en Gastos', () => {
+    assert.equal(categoriaOrigenDinero('egreso', 'gasto_operativo', null), 'Gastos');
+    assert.equal(categoriaOrigenDinero('egreso', 'gasto_personal', null), 'Gastos');
+  });
+
+  it('separa cobros de ventas y pagos a proveedores según la factura', () => {
+    assert.equal(categoriaOrigenDinero('ingreso', 'abono', 'venta'), 'Cobros de ventas');
+    assert.equal(categoriaOrigenDinero('egreso', 'abono', 'compra'), 'Pagos a proveedores');
+  });
+
+  it('clasifica conversiones, compras, ajustes, anulaciones y otros', () => {
+    assert.equal(categoriaOrigenDinero('conversion_entrada', 'conversion', null), 'Conversiones');
+    assert.equal(categoriaOrigenDinero('conversion_salida', 'conversion', null), 'Conversiones');
+    assert.equal(categoriaOrigenDinero('egreso', 'compra', 'compra'), 'Compras de mercancía');
+    assert.equal(categoriaOrigenDinero('egreso', 'ajuste', 'venta'), 'Ajustes y devoluciones');
+    assert.equal(categoriaOrigenDinero('ingreso', 'anulacion', null), 'Anulaciones');
+    assert.equal(categoriaOrigenDinero('ingreso', 'ingreso_manual', null), 'Ingresos manuales');
+    assert.equal(categoriaOrigenDinero('ingreso', 'otro', null), 'Otros movimientos');
+  });
+
+  it('asocia los cobros y abonos a su factura', () => {
+    const base = {
+      id: 1,
+      negocioId: 1,
+      fecha: '2026-11-16T15:00:00.000Z',
+      moneda: 'VES',
+      ubicacion: 'efectivo',
+      tipo: 'ingreso',
+      monto: 365,
+      tasaId: 1,
+      montoUsdEquivalente: 10,
+      referenciaTipo: 'abono',
+      referenciaId: 2,
+      nota: null,
+      creadoEn: '2026-11-16T15:00:00.000Z',
+    };
+    const cobro = {
+      ...base,
+      facturaId: 12,
+      facturaNumero: 'F-00012',
+      facturaTipo: 'venta',
+      personaNombre: 'Cliente Ejemplo',
+    };
+    assert.equal(etiquetaMovimiento(cobro), 'Cobro de F-00012');
+    assert.deepEqual(facturaDeMovimiento(cobro), { id: 12, etiqueta: 'Factura F-00012' });
+    assert.equal(etiquetaMovimiento({ ...base, facturaId: null }), 'Cobro de factura');
+    assert.equal(
+      etiquetaMovimiento({ ...base, tipo: 'egreso', facturaId: null }),
+      'Pago de compra'
+    );
+    assert.equal(facturaDeMovimiento({ ...base, facturaId: null }), null);
   });
 });
 
@@ -519,6 +591,13 @@ describe('rangos de exportación', () => {
     });
   });
 
+  it('convierte un ISO al día local aunque en UTC ya sea el día siguiente', () => {
+    const instante = new Date(2026, 11, 25, 21, 30).toISOString();
+    assert.equal(diaLocal(instante), '2026-12-25');
+    assert.equal(diaLocal('2026-12-26'), '2026-12-26');
+    assert.equal(diaLocal('fecha-invalida'), '');
+  });
+
   it('filtra fechas dentro y fuera del rango', () => {
     const rango = rangoMesActual(hoy);
     assert.equal(fechaEnRango('2026-11-01', rango), true);
@@ -534,21 +613,21 @@ describe('datos de cobro', () => {
   it('incluye solo las secciones que tienen datos', () => {
     const mensaje = formatearDatosCobro(
       {
-        pagoMovilBanco: 'Banesco',
+        pagoMovilBanco: 'Banco Ejemplo',
         pagoMovilTelefono: '0414-1234567',
         pagoMovilCedula: 'V-12345678',
-        pagoMovilTitular: 'Luis Pérez',
+        pagoMovilTitular: 'Ana Ejemplo',
         transferenciaBanco: '',
         transferenciaCuenta: '',
         transferenciaTitular: '',
         transferenciaDocumento: '',
       },
-      'Distribuidora El Camino'
+      'Comercial Ejemplo'
     );
 
-    assert.match(mensaje, /Datos de pago — Distribuidora El Camino/);
+    assert.match(mensaje, /Datos de pago — Comercial Ejemplo/);
     assert.match(mensaje, /Pago móvil/);
-    assert.match(mensaje, /Banesco/);
+    assert.match(mensaje, /Banco Ejemplo/);
     assert.match(mensaje, /0414-1234567/);
     assert.doesNotMatch(mensaje, /Transferencia/);
     assert.match(mensaje, /Envía el comprobante/);

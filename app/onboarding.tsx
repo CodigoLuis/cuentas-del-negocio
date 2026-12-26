@@ -265,13 +265,13 @@ export default function Onboarding() {
             label="Nombre del dueño *"
             value={nombreDueno}
             onChangeText={setNombreDueno}
-            placeholder="Ej: Luis Pérez"
+            placeholder="Ej: Ana Ejemplo"
           />
           <Input
             label="Nombre comercial *"
             value={nombreNegocio}
             onChangeText={setNombreNegocio}
-            placeholder="Ej: Distribuidora El Camión"
+            placeholder="Ej: Comercial Ejemplo"
           />
         </Card>
 

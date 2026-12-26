@@ -16,9 +16,10 @@ import {
   listarMovimientosFiltrados,
   obtenerBolsillos,
   resumenOrigenDinero,
+  totalesMovimientosPeriodo,
   type Bolsillos,
-  type MovimientoCaja,
   type OrigenDineroFila,
+  type TotalesMovimientoCaja,
 } from '../../src/db/repositories/cajaRepo';
 import {
   Badge,
@@ -32,7 +33,7 @@ import {
   SectionTitle,
 } from '../../src/components/ui';
 import { etiquetaBolsillo, formatearFechaHora, hoyFechaInput } from '../../src/lib/format';
-import { etiquetaMovimiento } from '../../src/lib/movimientosCaja';
+import { etiquetaMovimiento, facturaDeMovimiento } from '../../src/lib/movimientosCaja';
 import { NumeroDecimal } from '../../src/components/NumeroDecimal';
 import { NumeroCompacto } from '../../src/components/NumeroCompacto';
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
@@ -77,7 +78,14 @@ export default function MovimientosCaja() {
     bancoVes: 0,
     efectivoVes: 0,
   });
-  const [movimientos, setMovimientos] = useState<MovimientoCaja[]>([]);
+  const [movimientos, setMovimientos] = useState<
+    Awaited<ReturnType<typeof listarMovimientosFiltrados>>
+  >([]);
+  const [totalesPeriodo, setTotalesPeriodo] = useState<TotalesMovimientoCaja>({
+    entradasUsd: 0,
+    salidasUsd: 0,
+    cantidad: 0,
+  });
   const [resumen, setResumen] = useState<OrigenDineroFila[]>([]);
   const [vista, setVista] = useState<'resumen' | 'movimientos'>('movimientos');
   const [tasa, setTasa] = useState(0);
@@ -112,13 +120,14 @@ export default function MovimientosCaja() {
     if (!rango) {
       setMovimientos([]);
       setResumen([]);
+      setTotalesPeriodo({ entradasUsd: 0, salidasUsd: 0, cantidad: 0 });
       setLoading(false);
       return;
     }
 
     try {
       const contexto = await requerirContexto();
-      const [saldos, movs, origen] = await Promise.all([
+      const [saldos, movs, origen, totales] = await Promise.all([
         obtenerBolsillos(contexto.negocio.id),
         listarMovimientosFiltrados(contexto.negocio.id, {
           desde: rango.desde,
@@ -126,11 +135,13 @@ export default function MovimientosCaja() {
           limite,
         }),
         resumenOrigenDinero(contexto.negocio.id, rango.desde, rango.hasta),
+        totalesMovimientosPeriodo(contexto.negocio.id, rango.desde, rango.hasta),
       ]);
       if (solicitud !== solicitudRef.current) return;
       setBolsillos(saldos);
       setMovimientos(movs);
       setResumen(origen);
+      setTotalesPeriodo(totales);
       setTasa(Number(contexto.tasa?.tasaBsUsd) || 0);
     } catch (e: any) {
       if (solicitud !== solicitudRef.current) return;
@@ -223,21 +234,10 @@ export default function MovimientosCaja() {
     [bolsillos, tasa]
   );
 
-  const totalEntradas = useMemo(
-    () =>
-      filtrados
-        .filter((movimiento) => esEntrada(movimiento.tipo))
-        .reduce((acc, movimiento) => acc + (Number(movimiento.montoUsdEquivalente) || 0), 0),
-    [filtrados]
-  );
-
-  const totalSalidas = useMemo(
-    () =>
-      filtrados
-        .filter((movimiento) => !esEntrada(movimiento.tipo))
-        .reduce((acc, movimiento) => acc + (Number(movimiento.montoUsdEquivalente) || 0), 0),
-    [filtrados]
-  );
+  // Los totales de entradas y salidas se calculan sobre todo el período,
+  // no solo sobre la página de movimientos cargada en pantalla.
+  const totalEntradas = totalesPeriodo.entradasUsd;
+  const totalSalidas = totalesPeriodo.salidasUsd;
 
   if (loading && movimientos.length === 0) {
     return (
@@ -427,6 +427,9 @@ export default function MovimientosCaja() {
                 />
               </Card>
             </View>
+            <Text style={styles.totalsHint}>
+              Totales de todo el período · {totalesPeriodo.cantidad} movimientos
+            </Text>
 
             {filtrados.length === 0 ? (
               <EmptyState
@@ -438,6 +441,7 @@ export default function MovimientosCaja() {
               filtrados.map((movimiento) => {
                 const entrada = esEntrada(movimiento.tipo);
                 const moneda = movimiento.moneda === 'USD' ? '$' : 'Bs. ';
+                const factura = facturaDeMovimiento(movimiento);
                 return (
                   <Card key={movimiento.id} style={styles.movementCard}>
                     <View style={styles.movementTop}>
@@ -447,6 +451,24 @@ export default function MovimientosCaja() {
                           {etiquetaBolsillo(movimiento.ubicacion)} ·{' '}
                           {formatearFechaHora(movimiento.fecha)}
                         </Text>
+                        {factura ? (
+                          <Pressable
+                            onPress={() =>
+                              router.push({
+                                pathname: '/factura/[id]',
+                                params: { id: String(factura.id) },
+                              })
+                            }
+                            accessibilityRole="button"
+                            accessibilityLabel={`Ver ${factura.etiqueta}`}
+                            style={styles.facturaLink}
+                          >
+                            <Text style={styles.facturaLinkText}>
+                              {factura.etiqueta}
+                              {movimiento.personaNombre ? ` · ${movimiento.personaNombre}` : ''} ›
+                            </Text>
+                          </Pressable>
+                        ) : null}
                         {movimiento.nota ? (
                           <Text style={styles.movementNote}>{movimiento.nota}</Text>
                         ) : null}
@@ -533,10 +555,25 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     fontWeight: '600',
   },
-  totalsRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
+  totalsRow: { flexDirection: 'row', gap: 10 },
   totalCard: { flex: 1, padding: 12 },
   totalLabel: { fontSize: 9, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 0.8 },
   totalValue: { fontSize: 18, fontWeight: '800', marginTop: 4 },
+  totalsHint: {
+    fontSize: 10.5,
+    color: COLORS.textMuted,
+    marginBottom: 12,
+    marginTop: -4,
+  },
+  facturaLink: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    backgroundColor: COLORS.infoBg,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  facturaLinkText: { fontSize: 10.5, fontWeight: '800', color: COLORS.primary },
   movementCard: { padding: 14, marginBottom: 10 },
   movementTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   movementTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text },

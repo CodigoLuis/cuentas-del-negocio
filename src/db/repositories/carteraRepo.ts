@@ -22,6 +22,12 @@ export interface CarteraPersona {
   saldoUsd: number;
 }
 
+/** Redondeo local a 4 decimales para los totales de cartera. */
+function redondear4(valor: number): number {
+  if (!Number.isFinite(valor)) return 0;
+  return Math.round((valor + Number.EPSILON) * 10000) / 10000;
+}
+
 /**
  * Facturas de venta de un rango agrupadas por persona, con lo pagado en
  * dólares y bolívares y lo que sigue pendiente.
@@ -55,13 +61,17 @@ export async function carteraPorRango(
 
   for (const factura of delDia) {
     const pago = pagosPorFactura.get(factura.id) ?? { usd: 0, bs: 0 };
+    const total = redondear4(factura.total);
+    const saldo = redondear4(Math.max(0, factura.saldo));
     const fila: CarteraFactura = {
       id: factura.id,
       numeroFactura: factura.numeroFactura,
-      totalUsd: factura.total,
-      pagadoUsd: pago.usd,
-      pagadoBs: pago.bs,
-      saldoUsd: Math.max(0, factura.saldo),
+      totalUsd: total,
+      // Se usa total − saldo (la misma regla que el resto de la app) para que las
+      // facturas de contado o con ajustes muestren lo pagado correctamente.
+      pagadoUsd: redondear4(Math.max(0, total - saldo)),
+      pagadoBs: redondear4(pago.bs),
+      saldoUsd: saldo,
     };
 
     const actual = porPersona.get(factura.personaId) ?? {

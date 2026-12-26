@@ -22,3 +22,17 @@ export function calcularRentabilidad(totalUsd: number, costoUsd: number): Rentab
 
   return { costoUsd: redondear4(costo), gananciaUsd: ganancia, margenPct: margen };
 }
+
+/**
+ * Ganancia neta del negocio: ganancia bruta menos mermas y gastos operativos.
+ * Los gastos personales son retiros del dueño y no se descuentan aquí.
+ */
+export function calcularGananciaNeta(
+  gananciaBrutaUsd: number,
+  mermasUsd: number,
+  gastosOperativosUsd: number
+): number {
+  return redondear4(
+    (Number(gananciaBrutaUsd) || 0) - (Number(mermasUsd) || 0) - (Number(gastosOperativosUsd) || 0)
+  );
+}

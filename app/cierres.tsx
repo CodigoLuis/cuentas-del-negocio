@@ -17,7 +17,7 @@ import { NumeroCompacto } from '../src/components/NumeroCompacto';
 import { Button, Card, COLORS, SectionTitle } from '../src/components/ui';
 import { SelectorPeriodo, useFiltroPeriodo } from '../src/components/FiltroPeriodo';
 import { formatearFecha, formatearNumero } from '../src/lib/format';
-import { fechaEnRango } from '../src/lib/rangoFechas';
+import { diaLocal, fechaEnRango } from '../src/lib/rangoFechas';
 import type { FacturaVentaListado } from '../src/db/repositories/ventaRepo';
 
 interface DiaResumen {
@@ -74,7 +74,9 @@ export default function Cierres() {
     const mapa = new Map<string, DiaResumen>();
     for (const factura of facturas) {
       if (!rango || !fechaEnRango(factura.fecha, rango)) continue;
-      const dia = factura.fecha.slice(0, 10);
+      // Día local del movimiento (no el día UTC del ISO), igual que el filtro del listado.
+      const dia = diaLocal(factura.fecha);
+      if (!dia) continue;
       const actual = mapa.get(dia) ?? {
         dia,
         facturas: 0,

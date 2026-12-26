@@ -16,7 +16,7 @@ type AliasFactura = 'factura' | 'f';
 export function expresionSaldoFactura(alias: AliasFactura = 'factura'): SQL<number> {
   const tabla = sql.raw(alias);
   return sql<number>`CASE
-    WHEN ${tabla}.estado = 'pagada' THEN 0
+    WHEN ${tabla}.estado IN ('pagada', 'anulada') THEN 0
     ELSE MAX(0, ${tabla}.total_usd - COALESCE((
       SELECT SUM(a.monto_usd)
       FROM abono a

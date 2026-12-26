@@ -7,7 +7,12 @@ import { obtenerDiasConMovimiento, type DiaMovimiento } from '../src/db/reposito
 import { NumeroDecimal } from '../src/components/NumeroDecimal';
 import { Badge, Button, Card, COLORS, EmptyState, Input, SectionTitle } from '../src/components/ui';
 import { ModalRangoConFechas } from '../src/components/ModalRangoConFechas';
-import { formatearFecha, hoyFechaInput, parsearFechaInput } from '../src/lib/format';
+import {
+  formatearFecha,
+  formatearNumero,
+  hoyFechaInput,
+  parsearFechaInput,
+} from '../src/lib/format';
 
 function primerDiaMes(): string {
   const hoy = new Date();
@@ -22,6 +27,7 @@ export default function Cartera() {
   const [personas, setPersonas] = useState<CarteraPersona[]>([]);
   const [fechas, setFechas] = useState<DiaMovimiento[]>([]);
   const [modalFechas, setModalFechas] = useState(false);
+  const [tasaActual, setTasaActual] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const inicializado = useRef(false);
@@ -42,6 +48,7 @@ export default function Cartera() {
 
       try {
         const contexto = await requerirContexto();
+        setTasaActual(Number(contexto.tasa?.tasaBsUsd) || 0);
         setPersonas(await carteraPorRango(contexto.negocio.id, inicio, fin));
       } catch (e: any) {
         setError(e?.message ?? 'No se pudo cargar la cartera.');
@@ -189,6 +196,12 @@ export default function Cartera() {
                     En bolívares: Bs. {totales.pagadoBs.toFixed(2)}
                   </Text>
                 ) : null}
+                {tasaActual > 0 ? (
+                  <Text style={styles.summaryPaidText}>
+                    Por cobrar ≈ Bs. {formatearNumero(totales.saldoUsd * tasaActual, 2)} a la tasa
+                    de hoy
+                  </Text>
+                ) : null}
               </View>
             </Card>
 
@@ -257,9 +270,15 @@ export default function Cartera() {
                   <View style={styles.invoiceList}>
                     {persona.facturas.map((factura) => (
                       <View key={factura.id} style={styles.invoiceRow}>
-                        <Text style={styles.invoiceName} numberOfLines={1}>
-                          {factura.numeroFactura || `Factura #${factura.id}`}
-                        </Text>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.invoiceName} numberOfLines={1}>
+                            {factura.numeroFactura || `Factura #${factura.id}`}
+                          </Text>
+                          <Text style={styles.invoiceMeta} numberOfLines={1}>
+                            Total ${formatearNumero(factura.totalUsd, 2)} · Pagado $
+                            {formatearNumero(factura.pagadoUsd, 2)}
+                          </Text>
+                        </View>
                         <NumeroDecimal
                           valor={factura.saldoUsd}
                           decimales={2}
@@ -354,5 +373,6 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   invoiceName: { flex: 1, fontSize: 11, color: COLORS.textSecondary },
+  invoiceMeta: { fontSize: 10, color: COLORS.textMuted, marginTop: 1 },
   invoiceSaldo: { fontSize: 12, fontWeight: '800' },
 });

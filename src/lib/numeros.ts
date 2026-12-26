@@ -53,11 +53,11 @@ export function parsearMonto(valor: string | number | null | undefined): number 
   } else if (tienePunto) {
     const partes = limpio.split('.');
     if (partes.length === 2) {
-      // "1.234" se interpreta como miles; "36.50" como decimal.
-      normalizado =
-        partes[1].length === 3 && partes[0].length <= 3
-          ? `${partes[0]}${partes[1]}`
-          : `${partes[0]}.${partes[1]}`;
+      // "1.234" se interpreta como miles; "36.50" o "0.125" como decimal.
+      // Un entero que empieza en 0 (0.xxx) siempre es decimal.
+      const enteroValido = partes[0].length >= 1 && partes[0].length <= 3;
+      const esMiles = partes[1].length === 3 && enteroValido && !partes[0].startsWith('0');
+      normalizado = esMiles ? `${partes[0]}${partes[1]}` : `${partes[0]}.${partes[1]}`;
     } else {
       normalizado = partes.join('');
     }

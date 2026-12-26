@@ -258,17 +258,19 @@ export async function registrarVenta(
         costoTotal += restante * ultimoCosto;
       }
 
+      // Se guarda con 8 decimales para que cantidad × costo unitario reconstruya
+      // el costo FIFO total sin deriva apreciable en cantidades grandes.
       const costoPromedio = item.cantidad > 0 ? costoTotal / item.cantidad : 0;
       await tx
         .update(facturaItem)
-        .set({ costoUnitarioUsd: redondear(costoPromedio, 4) })
+        .set({ costoUnitarioUsd: redondear(costoPromedio, 8) })
         .where(eq(facturaItem.id, nuevoItem.id));
     }
 
     // Cobro inmediato: se registra el abono y el ingreso en caja en la misma
     // transacción para que la factura pagada siempre tenga su movimiento.
     if (pago) {
-      const montoBs = pago.moneda === 'VES' ? redondear(totalUsd * tasaFactura, 2) : null;
+      const montoBs = pago.moneda === 'VES' ? redondear(totalUsd * tasaFactura, 4) : null;
       const [nuevoAbono] = await tx
         .insert(abono)
         .values({
@@ -515,7 +517,9 @@ export async function obtenerDetalleFactura(facturaId: number) {
   );
   const { gananciaUsd, margenPct } = calcularRentabilidad(totalFactura, costoVendidoUsd);
   const saldoUsd =
-    cabeceras[0].factura.estado === 'pagada' ? 0 : redondear(totalFactura - totalAbonado, 4);
+    cabeceras[0].factura.estado === 'pagada' || cabeceras[0].factura.estado === 'anulada'
+      ? 0
+      : redondear(totalFactura - totalAbonado, 4);
 
   let estadoVisual: 'pendiente' | 'pagada' | 'vencida' | 'anulada' = 'pendiente';
   if (cabeceras[0].factura.estado === 'anulada') estadoVisual = 'anulada';

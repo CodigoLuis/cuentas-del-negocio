@@ -16,7 +16,7 @@ function fechaLocal(fecha: Date): string {
 }
 
 /** Convierte ISO con hora o `aaaa-mm-dd` a la fecha local `aaaa-mm-dd`. */
-function diaLocal(fecha: string): string {
+export function diaLocal(fecha: string): string {
   if (fecha.length === 10) return fecha;
   const valor = new Date(fecha);
   if (Number.isNaN(valor.getTime())) return '';

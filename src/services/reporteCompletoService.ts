@@ -16,7 +16,8 @@ import { nombreArchivoVisible } from '../lib/archivos';
 import { etiquetaBolsillo, formatearFecha, formatearFechaHora } from '../lib/format';
 import { etiquetaFormaPago } from '../lib/pagos';
 import { etiquetaMovimiento } from '../lib/movimientosCaja';
-import { fechaEnRango, type RangoExportacion } from '../lib/rangoFechas';
+import { calcularGananciaNeta } from '../lib/rentabilidad';
+import { diaLocal, fechaEnRango, type RangoExportacion } from '../lib/rangoFechas';
 import { crearXlsx, type CeldaXlsx, type ColumnaXlsx, type HojaXlsx } from '../lib/xlsx';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -26,8 +27,9 @@ function etiquetaMes(clave: string): string {
   return `${MESES[mes] ?? clave} ${clave.slice(0, 4)}`;
 }
 
+/** Clave de mes (aaaa-mm) en fecha local, no en UTC. */
 function claveMes(fecha: string): string {
-  return fecha.slice(0, 7);
+  return diaLocal(fecha).slice(0, 7);
 }
 
 function redondear4(valor: number): number {
@@ -116,7 +118,7 @@ export async function exportarReporteCompletoExcel(rango: RangoExportacion): Pro
       .reduce((acc, gasto) => acc + gasto.montoUsd, 0)
   );
   const totalMermas = redondear4(mermas.reduce((acc, merma) => acc + merma.costoTotalUsd, 0));
-  const gananciaNeta = redondear4(gananciaBruta - totalMermas - gastosOperativos);
+  const gananciaNeta = calcularGananciaNeta(gananciaBruta, totalMermas, gastosOperativos);
 
   const entradasCaja = redondear4(
     movimientos
@@ -171,7 +173,7 @@ export async function exportarReporteCompletoExcel(rango: RangoExportacion): Pro
         mermas: redondear4(mes.mermas),
         gastosOperativos: redondear4(mes.gastosOperativos),
         gastosPersonales: redondear4(mes.gastosPersonales),
-        gananciaNeta: redondear4(gananciaBrutaMes - mes.mermas - mes.gastosOperativos),
+        gananciaNeta: calcularGananciaNeta(gananciaBrutaMes, mes.mermas, mes.gastosOperativos),
       };
     })
     .sort((a, b) => a.mes.localeCompare(b.mes));

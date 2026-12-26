@@ -1,6 +1,9 @@
 import { listarCompras } from '../db/repositories/compraRepo';
 import { listarGastosRango } from '../db/repositories/gastoRepo';
+import { listarMermas } from '../db/repositories/mermaRepo';
 import { obtenerFacturasVenta } from '../db/repositories/ventaRepo';
+import { calcularGananciaNeta } from '../lib/rentabilidad';
+import { diaLocal } from '../lib/rangoFechas';
 import { requerirContexto } from './contextoService';
 
 export interface JornadaResumen {
@@ -12,6 +15,7 @@ export interface JornadaResumen {
   comprasPorPagarUsd: number;
   gastosOperativosUsd: number;
   gastosPersonalesUsd: number;
+  mermasUsd: number;
   inversionUsd: number;
   ventasCantidad: number;
   ventasTotalUsd: number;
@@ -35,10 +39,11 @@ function redondear4(valor: number): number {
  */
 export async function calcularJornada(desde: string, hasta: string): Promise<JornadaResumen> {
   const contexto = await requerirContexto();
-  const [compras, ventas, gastos] = await Promise.all([
+  const [compras, ventas, gastos, mermas] = await Promise.all([
     listarCompras(contexto.negocio.id, { desde, hasta }),
     obtenerFacturasVenta(contexto.negocio.id, { desde, hasta }),
     listarGastosRango(contexto.negocio.id, desde, hasta),
+    listarMermas(contexto.negocio.id),
   ]);
 
   const comprasTotalUsd = redondear4(
@@ -77,8 +82,17 @@ export async function calcularJornada(desde: string, hasta: string): Promise<Jor
       .reduce((acc, gasto) => acc + gasto.montoUsd, 0)
   );
 
+  const mermasUsd = redondear4(
+    mermas
+      .filter((merma) => {
+        const dia = diaLocal(merma.fecha);
+        return dia >= desde && dia <= hasta;
+      })
+      .reduce((acc, merma) => acc + merma.costoTotalUsd, 0)
+  );
+
   const inversionUsd = redondear4(comprasTotalUsd + gastosOperativosUsd);
-  const gananciaNetaUsd = redondear4(gananciaBrutaUsd - gastosOperativosUsd);
+  const gananciaNetaUsd = calcularGananciaNeta(gananciaBrutaUsd, mermasUsd, gastosOperativosUsd);
   const margenPct =
     ventasTotalUsd > 0 ? Math.round((gananciaNetaUsd / ventasTotalUsd) * 10000) / 100 : 0;
 
@@ -91,6 +105,7 @@ export async function calcularJornada(desde: string, hasta: string): Promise<Jor
     comprasPorPagarUsd,
     gastosOperativosUsd,
     gastosPersonalesUsd,
+    mermasUsd,
     inversionUsd,
     ventasCantidad: ventas.length,
     ventasTotalUsd,

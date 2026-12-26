@@ -3,6 +3,7 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import { db } from '../client';
 import { factura, facturaItem, gastoOperativo, gastoPersonal, merma } from '../schema';
 import { redondear } from '../../lib/numeros';
+import { calcularGananciaNeta } from '../../lib/rentabilidad';
 
 export interface ReporteGanancias {
   ventasUsd: number;
@@ -114,7 +115,7 @@ export async function obtenerReporteGanancias(
   const mermasUsd = redondear(Number(mermas?.total) || 0, 4);
   const gastosOperativosUsd = redondear(Number(gastosOperativos?.total) || 0, 4);
   const gastosPersonalesUsd = redondear(Number(gastosPersonales?.total) || 0, 4);
-  const gananciaNetaUsd = redondear(gananciaBrutaUsd - mermasUsd - gastosOperativosUsd, 4);
+  const gananciaNetaUsd = calcularGananciaNeta(gananciaBrutaUsd, mermasUsd, gastosOperativosUsd);
 
   return {
     ventasUsd,

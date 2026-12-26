@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../client';
 import {
   abono,
+  ajusteFactura,
   cajaMovimiento,
   conversionMoneda,
   factura,
@@ -94,6 +95,22 @@ export async function anularVenta(negocioId: number, facturaId: number): Promise
           loteConsumo.facturaItemVentaId,
           items.map((item) => item.id)
         )
+      );
+    }
+
+    // Si hubo un descuento con devolución de dinero, esa salida también se revierte:
+    // al anular la venta completa la caja debe quedar como antes de la operación.
+    const ajustes = await tx
+      .select({ id: ajusteFactura.id })
+      .from(ajusteFactura)
+      .where(eq(ajusteFactura.facturaId, facturaId));
+    if (ajustes.length > 0) {
+      await revertirMovimientos(
+        tx,
+        negocioId,
+        'ajuste',
+        ajustes.map((ajuste) => ajuste.id),
+        'Anulación de devolución por ajuste'
       );
     }
 

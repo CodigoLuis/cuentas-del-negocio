@@ -29,7 +29,7 @@ import {
   Input,
   Select,
 } from '../../src/components/ui';
-import { formatearFecha } from '../../src/lib/format';
+import { formatearFecha, hoyFechaInput } from '../../src/lib/format';
 import { fechaEnRango, type RangoExportacion } from '../../src/lib/rangoFechas';
 import { etiquetaFormaPago } from '../../src/lib/pagos';
 import type { CompraListado } from '../../src/db/repositories/compraRepo';
@@ -81,6 +81,8 @@ export default function Compras() {
   const [compartiendoPdf, setCompartiendoPdf] = useState(false);
   const [modalRango, setModalRango] = useState(false);
   const [modalFiltros, setModalFiltros] = useState(false);
+  const [diaRapido, setDiaRapido] = useState('');
+  const [tasaActual, setTasaActual] = useState(0);
 
   const {
     preset,
@@ -98,6 +100,7 @@ export default function Compras() {
     try {
       setError(null);
       const contexto = await requerirContexto();
+      setTasaActual(Number(contexto.tasa?.tasaBsUsd) || 0);
       const data = await listarComprasNegocio(contexto.negocio.id, rango ?? undefined);
       setCompras(data);
     } catch (e: any) {
@@ -131,10 +134,40 @@ export default function Compras() {
       if (filtro === 'vencidas' && semaforo.tone !== 'danger') return false;
       if (filtro === 'pagadas' && semaforo.tone !== 'success') return false;
       if (personaFiltro && compra.personaId !== personaFiltro) return false;
-      if (texto && !compra.proveedor.toLowerCase().includes(texto)) return false;
+      if (texto) {
+        const textoCompra = `${compra.proveedor} ${
+          compra.numeroFactura ?? `compra #${compra.id}`
+        }`.toLowerCase();
+        if (!textoCompra.includes(texto)) return false;
+      }
       return true;
     });
   }, [busqueda, compras, filtro, personaFiltro, rango]);
+
+  const cambiarDia = (valor: string) => {
+    setDiaCustom(valor);
+    setDiaRapido(valor);
+    setPreset('dia');
+  };
+
+  const aplicarDiaRapido = (valor: string) => {
+    setDiaRapido(valor);
+    const limpio = valor.trim();
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(limpio) &&
+      !Number.isNaN(new Date(`${limpio}T12:00:00`).getTime())
+    ) {
+      setDiaCustom(limpio);
+      setPreset('dia');
+    }
+  };
+
+  const buscarHoy = () => {
+    const hoy = hoyFechaInput();
+    setDiaRapido(hoy);
+    setDiaCustom(hoy);
+    setPreset('dia');
+  };
 
   const listaVisible = useListaVisible(filtradas, {
     resetKey: `${rango?.desde ?? ''}|${rango?.hasta ?? ''}|${busqueda}|${filtro}|${personaFiltro ?? ''}`,
@@ -164,6 +197,7 @@ export default function Compras() {
     setFiltro('todas');
     setBusqueda('');
     setPersonaFiltro(null);
+    setDiaRapido('');
     setPreset('mes');
   };
 
@@ -218,6 +252,12 @@ export default function Compras() {
               Por pagar a proveedores:{' '}
               <NumeroDecimal valor={totalPorPagar} decimales={2} prefijo="$" />
             </Text>
+            {tasaActual > 0 ? (
+              <Text style={styles.subtitle}>
+                ≈ <NumeroDecimal valor={totalPorPagar * tasaActual} decimales={2} prefijo="Bs. " />{' '}
+                a la tasa de hoy
+              </Text>
+            ) : null}
           </View>
           <Button label="+ Compra" compact onPress={() => router.push('/compra/nueva')} />
         </View>
@@ -243,6 +283,32 @@ export default function Compras() {
         <Text style={styles.filterSummary}>
           {resumenFiltros} · {filtradas.length} compras
         </Text>
+        <View style={styles.quickRow}>
+          <Input
+            label="Buscar por N° de compra o proveedor"
+            placeholder="C-00001 o nombre del proveedor..."
+            value={busqueda}
+            onChangeText={setBusqueda}
+            containerStyle={styles.quickSearch}
+          />
+        </View>
+        <View style={styles.quickRow}>
+          <Input
+            label="Buscar compras por día"
+            placeholder="AAAA-MM-DD"
+            value={diaRapido}
+            onChangeText={aplicarDiaRapido}
+            keyboardType="numbers-and-punctuation"
+            containerStyle={styles.quickDay}
+          />
+          <Button
+            label="Hoy"
+            compact
+            variant="outline"
+            onPress={buscarHoy}
+            style={styles.quickToday}
+          />
+        </View>
         <Button
           label="Compartir cuentas por pagar (PDF)"
           variant="outline"
@@ -349,7 +415,7 @@ export default function Compras() {
           preset={preset}
           onPreset={setPreset}
           dia={diaCustom}
-          onDia={setDiaCustom}
+          onDia={cambiarDia}
           desde={desdeCustom}
           onDesde={setDesdeCustom}
           hasta={hastaCustom}
@@ -358,8 +424,8 @@ export default function Compras() {
           resumen={`${filtradas.length} compras`}
         />
         <Input
-          label="Buscar por proveedor"
-          placeholder="Nombre del proveedor..."
+          label="Buscar por compra o proveedor"
+          placeholder="N° de compra o nombre del proveedor..."
           value={busqueda}
           onChangeText={setBusqueda}
         />
@@ -414,6 +480,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontWeight: '600',
   },
+  quickRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
+  quickSearch: { flex: 1, marginBottom: 0 },
+  quickDay: { flex: 1, marginBottom: 0 },
+  quickToday: { marginBottom: 0 },
   modalSection: {
     fontSize: 13,
     fontWeight: '700',

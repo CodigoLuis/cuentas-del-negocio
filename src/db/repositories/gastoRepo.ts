@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, sql, type SQL } from 'drizzle-orm';
 import { db } from '../client';
 import { cajaMovimiento, gastoOperativo, gastoPersonal, tasaCambio } from '../schema';
 import { redondear } from '../../lib/numeros';
@@ -294,21 +294,8 @@ export async function totalesGastos(negocioId: number, desde?: string) {
   };
 }
 
-function diaSiguiente(dia: string): string {
-  const fecha = new Date(`${dia}T12:00:00`);
-  if (Number.isNaN(fecha.getTime())) return dia;
-  fecha.setDate(fecha.getDate() + 1);
-  const anio = fecha.getFullYear();
-  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
-  const numero = String(fecha.getDate()).padStart(2, '0');
-  return `${anio}-${mes}-${numero}`;
-}
-
-/** Gastos operativos y personales de un día exacto. */
+/** Gastos operativos y personales de un día exacto (fecha local del movimiento). */
 export async function gastosDelDia(negocioId: number, dia: string) {
-  const hasta = diaSiguiente(dia);
-  const rango = (columna: typeof gastoOperativo.fecha) => [gte(columna, dia), lt(columna, hasta)];
-
   const [operativos] = await db
     .select({ total: sql<number>`COALESCE(SUM(monto_usd), 0)` })
     .from(gastoOperativo)
@@ -316,7 +303,7 @@ export async function gastosDelDia(negocioId: number, dia: string) {
       and(
         eq(gastoOperativo.negocioId, negocioId),
         eq(gastoOperativo.anulado, false),
-        ...rango(gastoOperativo.fecha)
+        sql`date(${gastoOperativo.fecha}, 'localtime') = ${dia}`
       )
     );
 
@@ -327,8 +314,7 @@ export async function gastosDelDia(negocioId: number, dia: string) {
       and(
         eq(gastoPersonal.negocioId, negocioId),
         eq(gastoPersonal.anulado, false),
-        gte(gastoPersonal.fecha, dia),
-        lt(gastoPersonal.fecha, hasta)
+        sql`date(${gastoPersonal.fecha}, 'localtime') = ${dia}`
       )
     );
 

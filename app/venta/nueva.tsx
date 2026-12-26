@@ -205,7 +205,7 @@ export default function NuevaVenta() {
       Alert.alert('Falta el producto', 'Selecciona un producto de la lista.');
       return;
     }
-    const cantidadNum = parsearMonto(cantidad);
+    const cantidadNum = parsearDecimal(cantidad);
     const precioNum = parsearMonto(precio);
 
     if (!cantidadNum || cantidadNum <= 0) {
@@ -248,7 +248,7 @@ export default function NuevaVenta() {
   const guardarEdicionLinea = () => {
     if (lineaEditando === null) return;
 
-    const cantidadNum = parsearMonto(cantidadEdicion) ?? 0;
+    const cantidadNum = parsearDecimal(cantidadEdicion) ?? 0;
     const precioNum = parsearMonto(precioEdicion) ?? 0;
 
     if (cantidadNum <= 0) {
@@ -586,8 +586,8 @@ export default function NuevaVenta() {
                 {producto.preciosCompraUsd.length > 0 ? (
                   <>
                     <Text style={styles.costHint}>
-                      Último precio de compra: ${formatearNumero(producto.preciosCompraUsd[0], 4)}{' '}
-                      / {producto.unidadDefault ?? 'kg'}
+                      Último precio de compra: ${formatearNumero(producto.preciosCompraUsd[0], 4)} /{' '}
+                      {producto.unidadDefault ?? 'kg'}
                     </Text>
                     {producto.preciosCompraUsd.length > 1 ? (
                       <Text style={styles.costHintSecondary}>
@@ -651,8 +651,8 @@ export default function NuevaVenta() {
 
         {items.some((item) => item.precioUnitarioUsd <= 0) ? (
           <Text style={styles.priceWarning}>
-            Hay líneas con precio $0. Tocá “Editar” en la línea para completar el precio antes
-            de emitir.
+            Hay líneas con precio $0. Tocá “Editar” en la línea para completar el precio antes de
+            emitir.
           </Text>
         ) : null}
 

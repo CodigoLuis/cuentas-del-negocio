@@ -1,6 +1,8 @@
-import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 import { db } from '../client';
-import { abono, cajaMovimiento, factura, tasaCambio } from '../schema';
+import { abono, cajaMovimiento, factura, persona, tasaCambio } from '../schema';
+import { categoriaOrigenDinero } from '../../lib/origenDinero';
 import { redondear } from '../../lib/numeros';
 
 export type Moneda = 'USD' | 'VES';
@@ -13,6 +15,64 @@ export interface Bolsillos {
 }
 
 export type MovimientoCaja = typeof cajaMovimiento.$inferSelect;
+
+/** Movimiento de caja con la factura y la persona asociadas (si el movimiento las tiene). */
+export interface MovimientoCajaDetallado extends MovimientoCaja {
+  facturaId: number | null;
+  facturaNumero: string | null;
+  facturaTipo: string | null;
+  personaNombre: string | null;
+}
+
+const facturaAbono = alias(factura, 'factura_abono');
+const facturaDirecta = alias(factura, 'factura_directa');
+const personaAbono = alias(persona, 'persona_abono');
+const personaDirecta = alias(persona, 'persona_directa');
+
+/**
+ * Consulta base de movimientos de caja con su factura asociada:
+ * - `abono`: el movimiento apunta al abono y el abono a su factura (venta o compra).
+ * - `compra`: el movimiento apunta directamente a la factura de compra.
+ */
+function consultaMovimientos() {
+  return db
+    .select({
+      id: cajaMovimiento.id,
+      negocioId: cajaMovimiento.negocioId,
+      fecha: cajaMovimiento.fecha,
+      moneda: cajaMovimiento.moneda,
+      ubicacion: cajaMovimiento.ubicacion,
+      tipo: cajaMovimiento.tipo,
+      monto: cajaMovimiento.monto,
+      tasaId: cajaMovimiento.tasaId,
+      montoUsdEquivalente: cajaMovimiento.montoUsdEquivalente,
+      referenciaTipo: cajaMovimiento.referenciaTipo,
+      referenciaId: cajaMovimiento.referenciaId,
+      nota: cajaMovimiento.nota,
+      creadoEn: cajaMovimiento.creadoEn,
+      facturaId: sql<number | null>`COALESCE(${facturaAbono.id}, ${facturaDirecta.id})`,
+      facturaNumero: sql<
+        string | null
+      >`COALESCE(${facturaAbono.numeroFactura}, ${facturaDirecta.numeroFactura})`,
+      facturaTipo: sql<string | null>`COALESCE(${facturaAbono.tipo}, ${facturaDirecta.tipo})`,
+      personaNombre: sql<string | null>`COALESCE(${personaAbono.nombre}, ${personaDirecta.nombre})`,
+    })
+    .from(cajaMovimiento)
+    .leftJoin(
+      abono,
+      and(eq(cajaMovimiento.referenciaTipo, 'abono'), eq(cajaMovimiento.referenciaId, abono.id))
+    )
+    .leftJoin(facturaAbono, eq(abono.facturaId, facturaAbono.id))
+    .leftJoin(
+      facturaDirecta,
+      and(
+        eq(cajaMovimiento.referenciaTipo, 'compra'),
+        eq(cajaMovimiento.referenciaId, facturaDirecta.id)
+      )
+    )
+    .leftJoin(personaAbono, eq(personaAbono.id, facturaAbono.personaId))
+    .leftJoin(personaDirecta, eq(personaDirecta.id, facturaDirecta.personaId));
+}
 
 const TIPOS_ENTRADA = ['ingreso', 'conversion_entrada'];
 
@@ -81,14 +141,12 @@ export async function obtenerSaldoBolsillo(
   return Number(filas[0]?.total) || 0;
 }
 
-/** Últimos movimientos de caja del negocio. */
+/** Últimos movimientos de caja del negocio con su factura asociada. */
 export async function listarMovimientos(
   negocioId: number,
   limite = 100
-): Promise<MovimientoCaja[]> {
-  return db
-    .select()
-    .from(cajaMovimiento)
+): Promise<MovimientoCajaDetallado[]> {
+  return consultaMovimientos()
     .where(eq(cajaMovimiento.negocioId, negocioId))
     .orderBy(desc(cajaMovimiento.fecha), desc(cajaMovimiento.id))
     .limit(limite);
@@ -102,11 +160,11 @@ export interface FiltroMovimientosCaja {
   limite?: number;
 }
 
-/** Movimientos de caja filtrados por fecha, del más reciente al más antiguo. */
+/** Movimientos de caja filtrados por fecha local, del más reciente al más antiguo. */
 export async function listarMovimientosFiltrados(
   negocioId: number,
   filtro: FiltroMovimientosCaja
-): Promise<MovimientoCaja[]> {
+): Promise<MovimientoCajaDetallado[]> {
   const condiciones = [eq(cajaMovimiento.negocioId, negocioId)];
 
   if (filtro.desde) {
@@ -116,12 +174,45 @@ export async function listarMovimientosFiltrados(
     condiciones.push(sql`date(${cajaMovimiento.fecha}, 'localtime') <= ${filtro.hasta}`);
   }
 
-  return db
-    .select()
-    .from(cajaMovimiento)
+  return consultaMovimientos()
     .where(and(...condiciones))
     .orderBy(desc(cajaMovimiento.fecha), desc(cajaMovimiento.id))
     .limit(filtro.limite ?? 100);
+}
+
+export interface TotalesMovimientoCaja {
+  entradasUsd: number;
+  salidasUsd: number;
+  cantidad: number;
+}
+
+/**
+ * Totales de entradas y salidas (equivalente en USD) de todo el período,
+ * sin el límite de filas de la lista. Usa la fecha local del movimiento.
+ */
+export async function totalesMovimientosPeriodo(
+  negocioId: number,
+  desde: string | null,
+  hasta: string | null
+): Promise<TotalesMovimientoCaja> {
+  const filtros = [eq(cajaMovimiento.negocioId, negocioId)];
+  if (desde) filtros.push(sql`date(${cajaMovimiento.fecha}, 'localtime') >= ${desde}`);
+  if (hasta) filtros.push(sql`date(${cajaMovimiento.fecha}, 'localtime') <= ${hasta}`);
+
+  const [fila] = await db
+    .select({
+      entradas: sql<number>`COALESCE(SUM(CASE WHEN tipo IN ('ingreso', 'conversion_entrada') THEN COALESCE(monto_usd_equivalente, 0) ELSE 0 END), 0)`,
+      salidas: sql<number>`COALESCE(SUM(CASE WHEN tipo NOT IN ('ingreso', 'conversion_entrada') THEN COALESCE(monto_usd_equivalente, 0) ELSE 0 END), 0)`,
+      cantidad: sql<number>`COUNT(*)`,
+    })
+    .from(cajaMovimiento)
+    .where(and(...filtros));
+
+  return {
+    entradasUsd: redondear(Number(fila?.entradas) || 0, 4),
+    salidasUsd: redondear(Number(fila?.salidas) || 0, 4),
+    cantidad: Number(fila?.cantidad) || 0,
+  };
 }
 
 export interface IngresoManualData {
@@ -188,16 +279,6 @@ export async function registrarIngresoManual(data: IngresoManualData): Promise<n
   return movimiento.id;
 }
 
-function diaSiguiente(dia: string): string {
-  const fecha = new Date(`${dia}T12:00:00`);
-  if (Number.isNaN(fecha.getTime())) return dia;
-  fecha.setDate(fecha.getDate() + 1);
-  const anio = fecha.getFullYear();
-  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
-  const numero = String(fecha.getDate()).padStart(2, '0');
-  return `${anio}-${mes}-${numero}`;
-}
-
 export interface OrigenDineroFila {
   origen: string;
   entradasUsd: number;
@@ -217,8 +298,9 @@ export async function resumenOrigenDinero(
   hasta: string | null
 ): Promise<OrigenDineroFila[]> {
   const filtros = [eq(cajaMovimiento.negocioId, negocioId)];
-  if (desde) filtros.push(gte(cajaMovimiento.fecha, desde));
-  if (hasta) filtros.push(lt(cajaMovimiento.fecha, diaSiguiente(hasta)));
+  // Fecha local, igual que el listado de movimientos, para que ambos coincidan.
+  if (desde) filtros.push(sql`date(${cajaMovimiento.fecha}, 'localtime') >= ${desde}`);
+  if (hasta) filtros.push(sql`date(${cajaMovimiento.fecha}, 'localtime') <= ${hasta}`);
 
   const movimientos = await db
     .select({
@@ -241,17 +323,11 @@ export async function resumenOrigenDinero(
 
   for (const movimiento of movimientos) {
     const entrada = esEntrada(movimiento.tipo);
-    const origen = (() => {
-      if (movimiento.tipo.startsWith('conversion')) return 'Conversiones';
-      if (movimiento.referenciaTipo === 'compra') return 'Compras de mercancía';
-      if (movimiento.referenciaTipo === 'gasto') return 'Gastos';
-      if (movimiento.referenciaTipo === 'ajuste') return 'Ajustes y devoluciones';
-      if (movimiento.referenciaTipo === 'abono') {
-        return movimiento.facturaTipo === 'compra' ? 'Pagos a proveedores' : 'Cobros de ventas';
-      }
-      if (movimiento.referenciaTipo === 'ingreso_manual') return 'Ingresos manuales';
-      return 'Otros movimientos';
-    })();
+    const origen = categoriaOrigenDinero(
+      movimiento.tipo,
+      movimiento.referenciaTipo,
+      movimiento.facturaTipo
+    );
 
     const fila = mapa.get(origen) ?? {
       origen,

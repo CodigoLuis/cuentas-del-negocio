@@ -258,6 +258,49 @@ Transitivas relevantes: `@expo/cli` (alta), `decode-uri-component` / `query-stri
 
 ---
 
+## Revisión de cálculos, enfoque por facturas y publicación (diciembre 2026)
+
+### Correcciones de cálculo
+
+| Área | Hallazgo | Corrección |
+|---|---|---|
+| Caja · resumen por origen | Los gastos (`gasto_operativo`, `gasto_personal`) no coincidían con `'gasto'` y caían en “Otros movimientos” | Clasificación extraída a `src/lib/origenDinero.ts`; gastos, anulaciones y el resto de orígenes quedan bien agrupados |
+| Caja · filtro del resumen | Mezclaba fechas UTC con locales; movimientos de 20:00 a 23:59 no coincidían con la lista | El resumen usa `date(fecha, 'localtime')`, igual que el listado |
+| Caja · totales de entradas/salidas | Se sumaban solo los movimientos cargados (máx. 100 por página) | Nuevo `totalesMovimientosPeriodo` en SQL sobre todo el período; la tarjeta muestra la cantidad total de movimientos |
+| Cierres por día | Agrupaba con `fecha.slice(0, 10)` (día UTC) | Usa `diaLocal` (día local); una venta de las 21:30 queda en su día real |
+| Excel completo | Las hojas mensuales agrupaban por mes UTC | `claveMes` usa `diaLocal`; coherente con el filtro por fecha local |
+| Anulación de venta con ajuste | Si hubo descuento con devolución, la salida de caja no se revertía al anular | `anularVenta` revierte también los movimientos `ajuste` de la factura |
+| Ganancia neta | Análisis y Jornada restaban solo gastos operativos; Ganancias y Excel restaban también mermas | `calcularGananciaNeta` compartida: ganancia bruta − mermas − gastos operativos. Se muestra “Mermas” en Análisis y Jornada |
+| Facturas anuladas | El saldo podía quedar igual al total | `expresionSaldoFactura` y el detalle devuelven 0 para facturas anuladas |
+| Costo FIFO | El costo unitario promedio se redondeaba a 4 decimales y derivaba centavos en cantidades grandes | Se guarda con 8 decimales; cantidad × costo unitario reconstruye el costo total |
+| Venta de contado en Bs | Redondeaba a 2 decimales mientras el resto usa 4 | Unificado a 4 decimales internos |
+| Cartera | “Pagado” salía de los abonos y no cuadraba con Total − Saldo en facturas de contado o con ajuste | Pagado = Total − Saldo por factura; la pantalla muestra Total, Pagado y Saldo por factura |
+| Referencias duplicadas en lote | No detectaba una referencia ya guardada dentro de un pago con varias referencias | Se comparan referencias separadas por `·` |
+| Entradas numéricas | `0.125` con punto se interpretaba como 125 | `parsearMonto` trata `0.xxx` como decimal; las cantidades usan `parsearDecimal` |
+| `gastosDelDia` | Filtro UTC sin uso | Corregido a fecha local |
+
+### Moneda y enfoque por facturas
+
+- El saldo pendiente en bolívares se muestra con la **tasa vigente** (precio del dólar de hoy); el total histórico conserva la tasa de su factura y cada abono la suya. Las listas de facturas, compras y cartera muestran el equivalente en Bs a la tasa vigente cuando corresponde.
+- Los movimientos de caja de tipo `abono` y `compra` se consultan con su **factura y persona asociadas** (`MovimientoCajaDetallado`). En Caja y en el panel se muestra “Cobro de F-00012 · Cliente” y se puede abrir la factura; en el detalle de la factura siguen apareciendo sus abonos y pagos.
+- Facturas y compras tienen búsqueda visible por **número de documento**, cliente/proveedor y **por día** (campo de fecha y botón “Hoy”), además del selector de período.
+
+### Publicación y datos ficticios
+
+- `app.json` sin `projectId` de EAS; `.gitignore` excluye bases SQLite, respaldos, `.env`, `.claude/` y `.vscode/`.
+- `LICENSE` propio (uso de portafolio, sin licencia comercial) en lugar de la licencia de Expo.
+- Nombres y bancos de ejemplo reemplazados por genéricos (“Cliente Ejemplo”, “Ana Ejemplo”, “Comercial Ejemplo”, “Banco Ejemplo”) en app, pruebas y `docs/vistas.html`.
+- `README.md` actualizado con moneda, ganancia neta, caja asociada a facturas y búsquedas.
+
+### Verificación
+
+- `npm test`: **62/62** pruebas en verde (nuevas pruebas de ganancia neta, origen del dinero, asociación movimiento-factura, día local y parseo de decimales).
+- `npm run typecheck`: sin errores.
+- `npm run lint`: sin errores ni advertencias.
+- `git status` limpio tras el commit local.
+
+---
+
 ## Pendientes conocidos
 
 1. Ampliar la suite unitaria a reglas de negocio, agregar pruebas de integración/E2E y medir cobertura.

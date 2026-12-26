@@ -121,7 +121,7 @@ export default function DatosCobroScreen() {
             label="Banco"
             value={datos.pagoMovilBanco}
             onChangeText={(valor) => actualizar('pagoMovilBanco', valor)}
-            placeholder="Ej: Banesco"
+            placeholder="Ej: Banco Ejemplo"
           />
           <Input
             label="Teléfono"
@@ -140,7 +140,7 @@ export default function DatosCobroScreen() {
             label="Titular"
             value={datos.pagoMovilTitular}
             onChangeText={(valor) => actualizar('pagoMovilTitular', valor)}
-            placeholder="Ej: Luis Pérez"
+            placeholder="Ej: Ana Ejemplo"
           />
         </Card>
 
@@ -150,7 +150,7 @@ export default function DatosCobroScreen() {
             label="Banco"
             value={datos.transferenciaBanco}
             onChangeText={(valor) => actualizar('transferenciaBanco', valor)}
-            placeholder="Ej: Banesco"
+            placeholder="Ej: Banco Ejemplo"
           />
           <Input
             label="Número de cuenta"
@@ -162,7 +162,7 @@ export default function DatosCobroScreen() {
             label="Titular"
             value={datos.transferenciaTitular}
             onChangeText={(valor) => actualizar('transferenciaTitular', valor)}
-            placeholder="Ej: Luis Pérez"
+            placeholder="Ej: Ana Ejemplo"
           />
           <Input
             label="Cédula o RIF"

@@ -16,7 +16,7 @@ import {
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { ModalProducto } from '../../src/components/ModalProducto';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
-import { parsearMonto } from '../../src/lib/numeros';
+import { parsearDecimal } from '../../src/lib/numeros';
 import type {
   EstadoProducto,
   ProductoBase,
@@ -83,7 +83,7 @@ export default function NuevaMerma() {
     setModalProducto(false);
   };
 
-  const cantidadNum = parsearMonto(cantidad) ?? 0;
+  const cantidadNum = parsearDecimal(cantidad) ?? 0;
   const stockSeleccionado = producto ? Number(producto.stock) || 0 : 0;
   const motivoFinal = useMemo(() => {
     const limpio = detalle.trim();

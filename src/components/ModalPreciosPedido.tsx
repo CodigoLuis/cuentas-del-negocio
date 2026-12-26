@@ -12,7 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, COLORS, Input } from './ui';
 import { NumeroDecimal } from './NumeroDecimal';
-import { parsearMonto } from '../lib/numeros';
+import { parsearDecimal, parsearMonto } from '../lib/numeros';
 import { formatearFecha, formatearNumero } from '../lib/format';
 import type { PedidoListado } from '../db/repositories/pedidoRepo';
 
@@ -67,7 +67,7 @@ export function ModalPreciosPedido({
     if (!pedido) return [];
     return pedido.items.map((item) => {
       const precio = parsearMonto(precios[item.id] ?? '') ?? 0;
-      const cantidadEntregada = parsearMonto(cantidades[item.id] ?? '') ?? 0;
+      const cantidadEntregada = parsearDecimal(cantidades[item.id] ?? '') ?? 0;
       return {
         item,
         precio,

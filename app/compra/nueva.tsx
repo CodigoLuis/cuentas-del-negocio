@@ -236,7 +236,7 @@ export default function NuevaCompra() {
       Alert.alert('Falta el producto', 'Selecciona un producto de la lista.');
       return;
     }
-    const cantidadNum = parsearMonto(cantidad);
+    const cantidadNum = parsearDecimal(cantidad);
     const costoNum = parsearMonto(costo);
 
     if (!cantidadNum || cantidadNum <= 0) {
@@ -307,7 +307,7 @@ export default function NuevaCompra() {
       if (!producto) {
         setProductoError('Selecciona un producto y agrégalo a la compra.');
       } else {
-        const cantidadActual = parsearMonto(cantidad);
+        const cantidadActual = parsearDecimal(cantidad);
         const costoActual = parsearMonto(costo);
         if (!cantidadActual || cantidadActual <= 0) {
           setCantidadError('Escribe una cantidad mayor a 0.');

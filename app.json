@@ -53,9 +53,6 @@
       "expo-status-bar": {
         "style": "light",
         "hidden": false
-      },
-      "eas": {
-        "projectId": "fc940329-9cd7-4ec6-ab37-54e1c3f2f14a"
       }
     }
   }

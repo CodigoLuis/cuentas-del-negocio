@@ -83,6 +83,11 @@ export default function Analisis() {
           value={<NumeroDecimal valor={data.gananciaBrutaUsd} decimales={2} prefijo="$" />}
         />
         <KeyValueRow
+          label="Mermas de inventario"
+          value={<NumeroDecimal valor={data.mermasUsd} decimales={2} prefijo="-$" />}
+          valueTone="danger"
+        />
+        <KeyValueRow
           label="Gastos operativos"
           value={<NumeroDecimal valor={data.gastosOperativosUsd} decimales={2} prefijo="-$" />}
           valueTone="danger"

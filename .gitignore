@@ -32,6 +32,21 @@ yarn-error.*
 
 # local env files
 .env*.local
+.env
+.env.*
+!.env.example
+
+# bases de datos y respaldos locales (pueden contener datos reales)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# configuración local de herramientas y editores
+.claude/
+.vscode/
 
 # typescript
 *.tsbuildinfo

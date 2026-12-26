@@ -157,7 +157,9 @@ export default function Jornada() {
               <Text style={styles.heroSub}>
                 Margen {formatearNumero(resumen.margenPct, 1)} % sobre las ventas
               </Text>
-              <Text style={styles.heroFormula}>Ganancia bruta − gastos operativos del rango</Text>
+              <Text style={styles.heroFormula}>
+                Ganancia bruta − mermas − gastos operativos del rango
+              </Text>
             </Card>
 
             <SectionTitle title="Inversión" />
@@ -216,6 +218,11 @@ export default function Jornada() {
                 label="Ganancia bruta"
                 value={<NumeroDecimal valor={resumen.gananciaBrutaUsd} decimales={2} prefijo="$" />}
                 valueTone={resumen.gananciaBrutaUsd >= 0 ? 'success' : 'danger'}
+              />
+              <KeyValueRow
+                label="Mermas de inventario"
+                value={<NumeroDecimal valor={resumen.mermasUsd} decimales={2} prefijo="-$" />}
+                valueTone="danger"
               />
               <View style={styles.divider} />
               <KeyValueRow

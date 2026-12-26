@@ -25,7 +25,7 @@ import {
 import { TecladoSeguro } from '../../src/components/TecladoSeguro';
 import { ModalProducto } from '../../src/components/ModalProducto';
 import { hoyFechaInput, parsearFechaInput } from '../../src/lib/format';
-import { parsearMonto } from '../../src/lib/numeros';
+import { parsearDecimal } from '../../src/lib/numeros';
 import { descripcionPersona } from '../../src/lib/personas';
 import type { PersonaConSaldo } from '../../src/db/repositories/personaRepo';
 import type {
@@ -131,7 +131,7 @@ export default function NuevoPedido() {
       return;
     }
 
-    const cantidadNum = parsearMonto(cantidad) ?? 0;
+    const cantidadNum = parsearDecimal(cantidad) ?? 0;
     if (cantidadNum <= 0) {
       Alert.alert('Cantidad inválida', 'Escribe una cantidad mayor a 0.');
       return;

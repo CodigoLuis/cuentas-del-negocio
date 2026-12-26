@@ -609,7 +609,7 @@ export default function DetalleFactura() {
           value={<NumeroDecimal valor={Number(factura.totalUsd)} decimales={2} prefijo="$" />}
         />
         <KeyValueRow
-          label="Total en bolívares"
+          label="Total en bolívares (tasa de la factura)"
           value={<NumeroDecimal valor={totalBs} decimales={2} prefijo="Bs. " />}
         />
         <Button
@@ -811,7 +811,16 @@ export default function DetalleFactura() {
             />
             <Text style={styles.saldoBs}>
               ≈{' '}
-              <NumeroDecimal valor={detalle.saldoUsd * tasaFactura} decimales={2} prefijo="Bs. " />
+              <NumeroDecimal
+                valor={detalle.saldoUsd * (tasaActual > 0 ? tasaActual : tasaFactura)}
+                decimales={2}
+                prefijo="Bs. "
+              />
+            </Text>
+            <Text style={styles.saldoHint}>
+              {tasaActual > 0
+                ? 'Saldo convertido con la tasa vigente (precio del dólar de hoy).'
+                : 'Saldo convertido con la tasa de la factura.'}
             </Text>
           </Card>
         </>
@@ -1120,6 +1129,7 @@ const styles = StyleSheet.create({
   saldoLabel: { fontSize: 10, fontWeight: '800', color: COLORS.textMuted, letterSpacing: 1 },
   saldoValue: { fontSize: 32, fontWeight: '800', color: COLORS.accent, marginVertical: 4 },
   saldoBs: { fontSize: 12, color: COLORS.textSecondary },
+  saldoHint: { fontSize: 10, color: COLORS.textMuted, marginTop: 4, textAlign: 'center' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalContent: {
     backgroundColor: COLORS.card,

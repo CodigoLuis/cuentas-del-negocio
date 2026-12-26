@@ -29,7 +29,7 @@ import {
   Input,
   Select,
 } from '../../src/components/ui';
-import { formatearFecha } from '../../src/lib/format';
+import { formatearFecha, hoyFechaInput } from '../../src/lib/format';
 import { fechaEnRango, type RangoExportacion } from '../../src/lib/rangoFechas';
 import { etiquetaFormaPago } from '../../src/lib/pagos';
 import type { FacturaVentaListado } from '../../src/db/repositories/ventaRepo';
@@ -81,6 +81,8 @@ export default function Facturas() {
   const [compartiendoPdf, setCompartiendoPdf] = useState(false);
   const [modalRango, setModalRango] = useState(false);
   const [modalFiltros, setModalFiltros] = useState(false);
+  const [diaRapido, setDiaRapido] = useState('');
+  const [tasaActual, setTasaActual] = useState(0);
 
   const {
     preset,
@@ -98,6 +100,7 @@ export default function Facturas() {
     try {
       setError(null);
       const contexto = await requerirContexto();
+      setTasaActual(Number(contexto.tasa?.tasaBsUsd) || 0);
       const data = await listarFacturasVenta(contexto.negocio.id, rango ?? undefined);
       setFacturas(data);
     } catch (e: any) {
@@ -131,10 +134,40 @@ export default function Facturas() {
       if (filtro === 'vencidas' && semaforo.tone !== 'danger') return false;
       if (filtro === 'pagadas' && semaforo.tone !== 'success') return false;
       if (personaFiltro && factura.personaId !== personaFiltro) return false;
-      if (texto && !factura.cliente.toLowerCase().includes(texto)) return false;
+      if (texto) {
+        const textoFactura = `${factura.cliente} ${
+          factura.numeroFactura ?? `factura #${factura.id}`
+        }`.toLowerCase();
+        if (!textoFactura.includes(texto)) return false;
+      }
       return true;
     });
   }, [busqueda, facturas, filtro, personaFiltro, rango]);
+
+  const cambiarDia = (valor: string) => {
+    setDiaCustom(valor);
+    setDiaRapido(valor);
+    setPreset('dia');
+  };
+
+  const aplicarDiaRapido = (valor: string) => {
+    setDiaRapido(valor);
+    const limpio = valor.trim();
+    if (
+      /^\d{4}-\d{2}-\d{2}$/.test(limpio) &&
+      !Number.isNaN(new Date(`${limpio}T12:00:00`).getTime())
+    ) {
+      setDiaCustom(limpio);
+      setPreset('dia');
+    }
+  };
+
+  const buscarHoy = () => {
+    const hoy = hoyFechaInput();
+    setDiaRapido(hoy);
+    setDiaCustom(hoy);
+    setPreset('dia');
+  };
 
   const listaVisible = useListaVisible(filtradas, {
     resetKey: `${rango?.desde ?? ''}|${rango?.hasta ?? ''}|${busqueda}|${filtro}|${personaFiltro ?? ''}`,
@@ -247,6 +280,7 @@ export default function Facturas() {
     setFiltro('todas');
     setBusqueda('');
     setPersonaFiltro(null);
+    setDiaRapido('');
     setPreset('mes');
   };
 
@@ -301,6 +335,12 @@ export default function Facturas() {
               Pendiente por cobrar:{' '}
               <NumeroDecimal valor={totalPendiente} decimales={2} prefijo="$" />
             </Text>
+            {tasaActual > 0 ? (
+              <Text style={styles.subtitle}>
+                ≈ <NumeroDecimal valor={totalPendiente * tasaActual} decimales={2} prefijo="Bs. " />{' '}
+                a la tasa de hoy
+              </Text>
+            ) : null}
           </View>
           <Button label="+ Nueva" compact onPress={() => router.push('/venta/nueva')} />
         </View>
@@ -326,6 +366,32 @@ export default function Facturas() {
         <Text style={styles.filterSummary}>
           {resumenFiltros} · {filtradas.length} facturas
         </Text>
+        <View style={styles.quickRow}>
+          <Input
+            label="Buscar por N° de factura o cliente"
+            placeholder="F-00001 o nombre del cliente..."
+            value={busqueda}
+            onChangeText={setBusqueda}
+            containerStyle={styles.quickSearch}
+          />
+        </View>
+        <View style={styles.quickRow}>
+          <Input
+            label="Buscar facturas por día"
+            placeholder="AAAA-MM-DD"
+            value={diaRapido}
+            onChangeText={aplicarDiaRapido}
+            keyboardType="numbers-and-punctuation"
+            containerStyle={styles.quickDay}
+          />
+          <Button
+            label="Hoy"
+            compact
+            variant="outline"
+            onPress={buscarHoy}
+            style={styles.quickToday}
+          />
+        </View>
         <Button
           label="Compartir cuentas por cobrar (PDF)"
           variant="outline"
@@ -447,7 +513,7 @@ export default function Facturas() {
           preset={preset}
           onPreset={setPreset}
           dia={diaCustom}
-          onDia={setDiaCustom}
+          onDia={cambiarDia}
           desde={desdeCustom}
           onDesde={setDesdeCustom}
           hasta={hastaCustom}
@@ -456,8 +522,8 @@ export default function Facturas() {
           resumen={`${filtradas.length} facturas`}
         />
         <Input
-          label="Buscar por cliente"
-          placeholder="Nombre del cliente..."
+          label="Buscar por factura o cliente"
+          placeholder="N° de factura o nombre del cliente..."
           value={busqueda}
           onChangeText={setBusqueda}
         />
@@ -512,6 +578,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontWeight: '600',
   },
+  quickRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
+  quickSearch: { flex: 1, marginBottom: 0 },
+  quickDay: { flex: 1, marginBottom: 0 },
+  quickToday: { marginBottom: 0 },
   modalSection: {
     fontSize: 13,
     fontWeight: '700',

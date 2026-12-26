@@ -3,10 +3,11 @@ import { startOfMonth, subMonths } from 'date-fns';
 import { db } from '../client';
 import { factura, merma, negocio, tasaCambio } from '../schema';
 import { redondear } from '../../lib/numeros';
-import { obtenerBolsillos, listarMovimientos, type MovimientoCaja } from './cajaRepo';
+import { obtenerBolsillos, listarMovimientos, type MovimientoCajaDetallado } from './cajaRepo';
 import { totalesGastos } from './gastoRepo';
 import { expresionSaldoFactura } from './facturaSql';
 import { contarProductosStock } from './productoRepo';
+import { calcularGananciaNeta } from '../../lib/rentabilidad';
 
 export interface ResumenDashboard {
   negocio: typeof negocio.$inferSelect;
@@ -21,6 +22,7 @@ export interface ResumenDashboard {
   porCobrarUsd: number;
   porPagarUsd: number;
   gananciaBrutaUsd: number;
+  mermasUsd: number;
   gastosOperativosUsd: number;
   gastosPersonalesUsd: number;
   gananciaNetaUsd: number;
@@ -31,7 +33,7 @@ export interface ResumenDashboard {
   facturasVencidas: number;
   productosSinStock: number;
   totalProductos: number;
-  movimientosRecientes: MovimientoCaja[];
+  movimientosRecientes: MovimientoCajaDetallado[];
 }
 
 function saldoFacturaSql() {
@@ -179,6 +181,11 @@ export async function obtenerResumenDashboard(): Promise<ResumenDashboard | null
       )
     );
 
+  const [mermasTotales] = await db
+    .select({ total: sql<number>`COALESCE(SUM(costo_usd), 0)` })
+    .from(merma)
+    .where(and(eq(merma.negocioId, negocioActual.id), eq(merma.anulada, false)));
+
   const gastos = await totalesGastos(negocioActual.id);
 
   const inicioHoy = new Date();
@@ -199,6 +206,7 @@ export async function obtenerResumenDashboard(): Promise<ResumenDashboard | null
   const productosSinStock = productos.sinStock;
 
   const gananciaBrutaUsd = redondear(Number(ganancia?.total) || 0, 4);
+  const mermasUsd = redondear(Number(mermasTotales?.total) || 0, 4);
   const gastosOperativosUsd = redondear(gastos.operativosUsd, 4);
   const ventasMesUsd = redondear(Number(ventasMes?.total) || 0, 4);
   const cantidadVentasMes = Number(ventasMes?.cantidad) || 0;
@@ -212,9 +220,10 @@ export async function obtenerResumenDashboard(): Promise<ResumenDashboard | null
     porCobrarUsd: redondear(Number(porCobrar?.total) || 0, 4),
     porPagarUsd: redondear(Number(porPagar?.total) || 0, 4),
     gananciaBrutaUsd,
+    mermasUsd,
     gastosOperativosUsd,
     gastosPersonalesUsd: redondear(gastos.personalesUsd, 4),
-    gananciaNetaUsd: redondear(gananciaBrutaUsd - gastosOperativosUsd, 4),
+    gananciaNetaUsd: calcularGananciaNeta(gananciaBrutaUsd, mermasUsd, gastosOperativosUsd),
     ventasMesUsd,
     ticketPromedioUsd: cantidadVentasMes > 0 ? redondear(ventasMesUsd / cantidadVentasMes, 4) : 0,
     mermasMesUsd: redondear(Number(mermasMes?.total) || 0, 4),

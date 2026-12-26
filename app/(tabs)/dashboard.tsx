@@ -24,8 +24,8 @@ import {
   SectionTitle,
 } from '../../src/components/ui';
 import { etiquetaBolsillo, formatearFecha, formatearFechaHora } from '../../src/lib/format';
-import { esEntrada, type MovimientoCaja } from '../../src/db/repositories/cajaRepo';
-import { etiquetaMovimiento } from '../../src/lib/movimientosCaja';
+import { esEntrada, type MovimientoCajaDetallado } from '../../src/db/repositories/cajaRepo';
+import { etiquetaMovimiento, facturaDeMovimiento } from '../../src/lib/movimientosCaja';
 
 const TASA_PROMPT_KEY = 'tasa_prompt_fecha';
 const VENTANA_RECORDATORIO_TASA_MS = 24 * 60 * 60 * 1000;
@@ -70,12 +70,30 @@ function BolsilloRow({
   );
 }
 
-function MovimientoRow({ movimiento, ultimo }: { movimiento: MovimientoCaja; ultimo: boolean }) {
+function MovimientoRow({
+  movimiento,
+  ultimo,
+}: {
+  movimiento: MovimientoCajaDetallado;
+  ultimo: boolean;
+}) {
+  const router = useRouter();
   const entrada = esEntrada(movimiento.tipo);
   const moneda = movimiento.moneda === 'USD' ? '$' : 'Bs. ';
+  const factura = facturaDeMovimiento(movimiento);
 
   return (
-    <View style={[styles.movementRow, !ultimo && styles.movementRowBorder]}>
+    <Pressable
+      disabled={!factura}
+      accessibilityRole={factura ? 'button' : undefined}
+      accessibilityLabel={factura ? `Ver ${factura.etiqueta}` : undefined}
+      onPress={() => {
+        if (factura) {
+          router.push({ pathname: '/factura/[id]', params: { id: String(factura.id) } });
+        }
+      }}
+      style={[styles.movementRow, !ultimo && styles.movementRowBorder]}
+    >
       <View
         style={[
           styles.movementDot,
@@ -87,6 +105,12 @@ function MovimientoRow({ movimiento, ultimo }: { movimiento: MovimientoCaja; ult
         <Text style={styles.movementSubtitle}>
           {etiquetaBolsillo(movimiento.ubicacion)} · {formatearFechaHora(movimiento.fecha)}
         </Text>
+        {factura ? (
+          <Text style={styles.movementFactura}>
+            {factura.etiqueta}
+            {movimiento.personaNombre ? ` · ${movimiento.personaNombre}` : ''} ›
+          </Text>
+        ) : null}
       </View>
       <View style={{ alignItems: 'flex-end', maxWidth: '45%' }}>
         <NumeroDecimal
@@ -104,7 +128,7 @@ function MovimientoRow({ movimiento, ultimo }: { movimiento: MovimientoCaja; ult
           />
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -482,6 +506,7 @@ const styles = StyleSheet.create({
   movementDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5 },
   movementTitle: { fontSize: 13, fontWeight: '800', color: COLORS.text },
   movementSubtitle: { fontSize: 11, color: COLORS.textSecondary, marginTop: 3 },
+  movementFactura: { fontSize: 10.5, fontWeight: '700', color: COLORS.primaryLight, marginTop: 2 },
   movementAmount: { fontSize: 13, fontWeight: '800', textAlign: 'right' },
   movementUsd: { fontSize: 10, color: COLORS.textMuted, marginTop: 2 },
   emptyText: { fontSize: 13, color: COLORS.textMuted, fontStyle: 'italic' },

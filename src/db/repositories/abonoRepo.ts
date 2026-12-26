@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '../client';
 import { abono, cajaMovimiento, factura, tasaCambio } from '../schema';
 import { redondear } from '../../lib/numeros';
@@ -45,6 +45,14 @@ function resolverBolsillo(metodo: MetodoPago): {
   if (metodo === 'divisas') return { moneda: 'USD', ubicacion: 'divisas' };
   if (metodo === 'banco' || metodo === 'pago_movil') return { moneda: 'VES', ubicacion: 'banco' };
   return { moneda: 'VES', ubicacion: 'efectivo' };
+}
+
+/** Separa las referencias guardadas en un abono (pueden venir unidas por "·"). */
+function separarReferencias(texto: string | null | undefined): string[] {
+  return (texto ?? '')
+    .split('·')
+    .map((parte) => parte.trim())
+    .filter(Boolean);
 }
 
 /**
@@ -115,9 +123,8 @@ export async function registrarAbono(data: RegistrarAbonoData) {
 
       const usadas = new Set<string>();
       for (const fila of existentes) {
-        for (const parte of (fila.referencia ?? '').split('·')) {
-          const ref = parte.trim();
-          if (ref) usadas.add(ref);
+        for (const ref of separarReferencias(fila.referencia)) {
+          usadas.add(ref);
         }
       }
 
@@ -282,16 +289,15 @@ export async function registrarAbonosLote(data: RegistrarAbonosLoteData) {
       const existentes = await tx
         .select({ referencia: abono.referencia })
         .from(abono)
-        .where(
-          and(
-            eq(abono.facturaId, data.facturaId),
-            eq(abono.anulado, false),
-            inArray(abono.referencia, referencias)
-          )
-        )
-        .limit(1);
-      if (existentes.length > 0) {
-        throw new Error(`La referencia ${existentes[0].referencia} ya está registrada.`);
+        .where(and(eq(abono.facturaId, data.facturaId), eq(abono.anulado, false)));
+
+      const usadas = new Set<string>();
+      for (const fila of existentes) {
+        for (const ref of separarReferencias(fila.referencia)) usadas.add(ref);
+      }
+      const repetida = referencias.find((ref) => usadas.has(ref));
+      if (repetida) {
+        throw new Error(`La referencia ${repetida} ya está registrada.`);
       }
     }
 
